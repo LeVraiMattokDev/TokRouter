@@ -49,3 +49,24 @@ export async function getUserWithBalance(userId: string) {
     .limit(1);
   return u;
 }
+
+export async function getUserSubscription(userId: string) {
+  const [sub] = await db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.userId, userId),
+        or(
+          eq(subscriptions.status, "active"),
+          eq(subscriptions.status, "trialing"),
+        ),
+        or(
+          isNull(subscriptions.currentPeriodEnd),
+          gt(subscriptions.currentPeriodEnd, new Date()),
+        ),
+      ),
+    )
+    .limit(1);
+  return sub ?? null;
+}

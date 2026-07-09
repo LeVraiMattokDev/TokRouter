@@ -66,10 +66,6 @@ export async function POST(req: NextRequest) {
   if (!session) return openAiError(401, "Non authentifié.", "unauthorized");
   const userId = session.user.id;
 
-  if (!(await hasActiveSubscription(userId))) {
-    return openAiError(402, "Abonnement requis.", "subscription_required");
-  }
-
   let body: ParsedChatBody;
   try {
     body = await parseChatBody(req);
@@ -77,6 +73,10 @@ export async function POST(req: NextRequest) {
     return openAiError(400, "Requête invalide.", "invalid_request");
   }
   const { conversationId, model, content, files } = body;
+
+  const { checkFreeTierLimits } = await import("@/lib/limits");
+  const limitError = await checkFreeTierLimits(userId, content, "web");
+  if (limitError) return limitError;
   if (!model || (!content.trim() && files.length === 0)) {
     return openAiError(
       400,

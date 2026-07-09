@@ -1,7 +1,8 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, desc } from "drizzle-orm";
 import { db } from "@/db";
 import {
   conversations,
@@ -9,6 +10,10 @@ import {
   plans,
   subscriptions,
   user as userTable,
+  session,
+  creditTransactions,
+  usageRecords,
+  apiKeys,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import { grantCredits } from "./credits";
@@ -16,7 +21,7 @@ import { syncModels } from "./openrouter";
 import { isDevMode } from "./dev-mode";
 import { getSession, isAdmin, requireUser } from "./session";
 import { setSetting } from "./settings";
-import { getStripe } from "./stripe";
+import { ADMIN_FORCED_PREFIX, getStripe, isStripeResourceMissing } from "./stripe";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("FORBIDDEN");
@@ -31,6 +36,10 @@ export async function createApiKeyAction(
   format: ApiKeyFormat = "openai",
 ) {
   const user = await requireUser();
+  const { hasActiveSubscription } = await import("./session");
+  const isSubscribed = await hasActiveSubscription(user.id);
+  if (!isSubscribed) throw new Error("Vous devez disposer d'un abonnement actif pour créer des clés API.");
+
   const trimmed = name.trim().slice(0, 60) || "Ma clé";
   const { key } = await createApiKey(user.id, trimmed, format);
   revalidatePath("/settings");
@@ -76,6 +85,15 @@ export async function setModelEnabledAction(modelId: string, enabled: boolean) {
   await db
     .update(models)
     .set({ enabled, updatedAt: new Date() })
+    .where(eq(models.id, modelId));
+  revalidatePath("/admin/models");
+}
+
+export async function setModelFreeTierAccessAction(modelId: string, freeTierAccess: boolean) {
+  await requireAdmin();
+  await db
+    .update(models)
+    .set({ freeTierAccess, updatedAt: new Date() })
     .where(eq(models.id, modelId));
   revalidatePath("/admin/models");
 }
@@ -139,6 +157,24 @@ export async function setChatBaseCreditsAction(credits: number) {
   }
   await setSetting("chat_base_credits", credits.toFixed(8));
   revalidatePath("/admin/models");
+  revalidatePath("/admin/settings");
+}
+
+export async function setFreeTierCharLimitAction(limit: number) {
+  await requireAdmin();
+  if (!Number.isFinite(limit) || limit < 1) {
+    throw new Error("Limite de caractères invalide");
+  }
+  await setSetting("free_tier_char_limit", String(Math.round(limit)));
+  revalidatePath("/admin/settings");
+}
+
+export async function setFreeTierMsgLimitAction(limit: number) {
+  await requireAdmin();
+  if (!Number.isFinite(limit) || limit < 0) {
+    throw new Error("Limite de messages invalide");
+  }
+  await setSetting("free_tier_msg_limit", String(Math.round(limit)));
   revalidatePath("/admin/settings");
 }
 
@@ -218,16 +254,38 @@ export async function updatePlanAction(input: {
   if (!plan) throw new Error("Plan introuvable");
 
   const nextPriceCents = Math.round(input.priceEuros * 100);
+  let stripeProductId = plan.stripeProductId;
   let stripePriceId = plan.stripePriceId;
 
   if (!isDevMode()) {
-    await getStripe().products.update(plan.stripeProductId, {
-      name: `TokRouter — ${name}`,
-      description: description || undefined,
-      active: input.active,
-    });
+    let productMissing = false;
+    try {
+      await getStripe().products.update(plan.stripeProductId, {
+        name: `TokRouter — ${name}`,
+        description: description || undefined,
+        active: input.active,
+      });
+    } catch (err) {
+      if (!isStripeResourceMissing(err)) throw err;
+      // Le produit référencé n'existe plus côté Stripe (ex : identifiant issu
+      // d'un autre mode test/live) : on recrée le produit et le prix à neuf.
+      productMissing = true;
+    }
 
-    if (nextPriceCents !== plan.priceCents) {
+    if (productMissing) {
+      const product = await getStripe().products.create({
+        name: `TokRouter — ${name}`,
+        description: description || undefined,
+      });
+      const price = await getStripe().prices.create({
+        product: product.id,
+        unit_amount: nextPriceCents,
+        currency: plan.currency,
+        recurring: { interval: "month" },
+      });
+      stripeProductId = product.id;
+      stripePriceId = price.id;
+    } else if (nextPriceCents !== plan.priceCents) {
       const price = await getStripe().prices.create({
         product: plan.stripeProductId,
         unit_amount: nextPriceCents,
@@ -246,6 +304,7 @@ export async function updatePlanAction(input: {
       priceCents: nextPriceCents,
       creditsPerMonth: input.creditsPerMonth.toFixed(8),
       active: input.active,
+      stripeProductId,
       stripePriceId,
     })
     .where(eq(plans.id, input.planId));
@@ -268,7 +327,12 @@ export async function deletePlanAction(planId: string) {
   }
 
   if (!isDevMode()) {
-    await getStripe().products.update(plan.stripeProductId, { active: false });
+    try {
+      await getStripe().products.update(plan.stripeProductId, { active: false });
+    } catch (err) {
+      // Le produit n'existe déjà plus côté Stripe : rien à désactiver.
+      if (!isStripeResourceMissing(err)) throw err;
+    }
   }
 
   await db.delete(plans).where(eq(plans.id, planId));
@@ -297,5 +361,140 @@ export async function adjustCreditsAction(userId: string, amount: number) {
     type: "adjustment",
     description: "Ajustement manuel (admin)",
   });
+  revalidatePath("/admin/users");
+}
+
+export async function resetCreditsAction(userId: string) {
+  await requireAdmin();
+  const [user] = await db
+    .select()
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  if (!user) throw new Error("Utilisateur introuvable");
+  const balance = Number(user.creditBalance);
+  if (balance === 0) return;
+  await grantCredits({
+    userId,
+    amount: -balance,
+    type: "adjustment",
+    description: "Remise à zéro (admin)",
+  });
+  revalidatePath("/admin/users");
+}
+
+export async function getUserLogsAction(userId: string) {
+  await requireAdmin();
+
+  // 1. Sessions (IP / User Agent)
+  const sessionsList = await db
+    .select({
+      ipAddress: session.ipAddress,
+      userAgent: session.userAgent,
+      createdAt: session.createdAt,
+    })
+    .from(session)
+    .where(eq(session.userId, userId))
+    .orderBy(desc(session.createdAt))
+    .limit(10);
+
+  // 2. Usage (Request logs)
+  const usageList = await db
+    .select({
+      id: usageRecords.id,
+      modelId: usageRecords.modelId,
+      source: usageRecords.source,
+      promptTokens: usageRecords.promptTokens,
+      completionTokens: usageRecords.completionTokens,
+      creditsCharged: usageRecords.creditsCharged,
+      createdAt: usageRecords.createdAt,
+    })
+    .from(usageRecords)
+    .where(eq(usageRecords.userId, userId))
+    .orderBy(desc(usageRecords.createdAt))
+    .limit(10);
+
+  // 3. Transactions (Credit history)
+  const transactionsList = await db
+    .select({
+      id: creditTransactions.id,
+      amount: creditTransactions.amount,
+      type: creditTransactions.type,
+      description: creditTransactions.description,
+      createdAt: creditTransactions.createdAt,
+    })
+    .from(creditTransactions)
+    .where(eq(creditTransactions.userId, userId))
+    .orderBy(desc(creditTransactions.createdAt))
+    .limit(10);
+
+  return {
+    sessions: sessionsList.map(s => ({
+      ipAddress: s.ipAddress ?? "—",
+      userAgent: s.userAgent ?? "—",
+      createdAt: s.createdAt.toISOString(),
+    })),
+    usage: usageList.map(u => ({
+      id: u.id,
+      modelId: u.modelId,
+      source: u.source,
+      tokens: u.promptTokens + u.completionTokens,
+      creditsCharged: Number(u.creditsCharged).toFixed(4),
+      createdAt: u.createdAt.toISOString(),
+    })),
+    transactions: transactionsList.map(t => ({
+      id: t.id,
+      amount: Number(t.amount).toFixed(4),
+      type: t.type,
+      description: t.description ?? "—",
+      createdAt: t.createdAt.toISOString(),
+    })),
+  };
+}
+
+export async function forceUserPlanAction(
+  userId: string,
+  planId: string | null,
+) {
+  await requireAdmin();
+
+  if (!planId) {
+    // Delete the subscription to set it to "None"
+    await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
+    await db.delete(apiKeys).where(eq(apiKeys.userId, userId));
+  } else {
+    const oneMonthFromNow = new Date();
+    oneMonthFromNow.setMonth(oneMonthFromNow.getMonth() + 1);
+
+    // Check if subscription exists
+    const [sub] = await db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId))
+      .limit(1);
+
+    if (sub) {
+      await db
+        .update(subscriptions)
+        .set({
+          planId,
+          status: "active",
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: oneMonthFromNow,
+          updatedAt: new Date(),
+        })
+        .where(eq(subscriptions.id, sub.id));
+    } else {
+      await db.insert(subscriptions).values({
+        userId,
+        planId,
+        stripeSubscriptionId: `${ADMIN_FORCED_PREFIX}${randomUUID()}`,
+        status: "active",
+        cancelAtPeriodEnd: false,
+        currentPeriodEnd: oneMonthFromNow,
+      });
+    }
+  }
+
   revalidatePath("/admin/users");
 }

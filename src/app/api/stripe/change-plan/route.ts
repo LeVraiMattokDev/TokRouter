@@ -1,0 +1,178 @@
+import { randomUUID } from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { db } from "@/db";
+import { plans, subscriptions } from "@/db/schema";
+import { grantCredits } from "@/lib/credits";
+import { isDevMode } from "@/lib/dev-mode";
+import { getSession } from "@/lib/session";
+import { getStripe, isAdminForcedSubscription } from "@/lib/stripe";
+
+/**
+ * POST /api/stripe/change-plan
+ * Body: { planId: string }
+ *
+ * Monte ou descend d'abonnement :
+ * - Montée  : prorata du mois en cours (l'utilisateur ne paie que la différence
+ *             pour les jours restants).
+ * - Descente : changement immédiat sans remboursement.
+ */
+export async function POST(req: NextRequest) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const userId = session.user.id;
+
+  const { planId } = (await req.json()) as { planId?: string };
+  if (!planId) {
+    return NextResponse.json({ error: "planId requis" }, { status: 400 });
+  }
+
+  // Vérifier que le nouveau plan existe
+  const [newPlan] = await db
+    .select()
+    .from(plans)
+    .where(and(eq(plans.id, planId), eq(plans.active, true)))
+    .limit(1);
+  if (!newPlan) {
+    return NextResponse.json({ error: "plan introuvable" }, { status: 404 });
+  }
+
+  // Trouver l'abonnement actif de l'utilisateur
+  const [sub] = await db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.userId, userId),
+        or(
+          eq(subscriptions.status, "active"),
+          eq(subscriptions.status, "trialing"),
+        ),
+        or(
+          isNull(subscriptions.currentPeriodEnd),
+          gt(subscriptions.currentPeriodEnd, new Date()),
+        ),
+      ),
+    )
+    .limit(1);
+  if (!sub) {
+    return NextResponse.json(
+      { error: "Aucun abonnement actif." },
+      { status: 400 },
+    );
+  }
+
+  // Même plan ? Rien à faire, sauf si l'abonnement est annulé et doit être réactivé
+  if (sub.planId === planId && !sub.cancelAtPeriodEnd) {
+    return NextResponse.json({ ok: true, same: true });
+  }
+
+  // Récupérer l'ancien plan
+  const oldPlan = sub.planId
+    ? (await db.select().from(plans).where(eq(plans.id, sub.planId)).limit(1))[0] ?? null
+    : null;
+
+  const newCredits = Number(newPlan.creditsPerMonth);
+  const oldCredits = oldPlan ? Number(oldPlan.creditsPerMonth) : 0;
+  const isUpgrade = newCredits > oldCredits;
+
+  // --- Mode dev, ou abonnement accordé manuellement par un admin (pas de
+  // contrepartie Stripe réelle à modifier) : mise à jour locale uniquement. ---
+  if (isDevMode() || isAdminForcedSubscription(sub.stripeSubscriptionId)) {
+    await db
+      .update(subscriptions)
+      .set({ planId: newPlan.id, cancelAtPeriodEnd: false, updatedAt: new Date() })
+      .where(eq(subscriptions.id, sub.id));
+
+    if (isUpgrade) {
+      // Prorata : diff de crédits × (jours restants / total période)
+      const now = new Date();
+      const end = sub.currentPeriodEnd ?? new Date(Date.now() + 30 * 24 * 3600 * 1000);
+      const totalDays = Math.max(
+        1,
+        (end.getTime() - (end.getTime() - 30 * 24 * 3600 * 1000)) /
+          (24 * 3600 * 1000),
+      );
+      const remainingDays = Math.max(
+        0,
+        Math.min(totalDays, (end.getTime() - now.getTime()) / (24 * 3600 * 1000)),
+      );
+      const prorated = (newCredits - oldCredits) * (remainingDays / totalDays);
+      if (prorated > 0) {
+        const ref = `dev_change:${sub.id}:${newPlan.id}:${Date.now()}`;
+        await grantCredits({
+          userId,
+          amount: prorated,
+          description: `Prorata montée → ${newPlan.name} (${prorated.toFixed(2)} crédits)`,
+          ref,
+        });
+      }
+    }
+    return NextResponse.json({ ok: true, upgraded: isUpgrade });
+  }
+
+  // --- Production : Stripe ---------------------------------------------------
+  try {
+    const stripe = getStripe();
+    const stripeSub = await stripe.subscriptions.retrieve(
+      sub.stripeSubscriptionId,
+    );
+    const itemId = stripeSub.items.data[0]?.id;
+    if (!itemId) {
+      return NextResponse.json(
+        { error: "Abonnement Stripe invalide (aucun item)." },
+        { status: 500 },
+      );
+    }
+
+    await stripe.subscriptions.update(sub.stripeSubscriptionId, {
+      items: [{ id: itemId, price: newPlan.stripePriceId }],
+      proration_behavior: isUpgrade ? "create_prorations" : "none",
+      metadata: { userId, planId: newPlan.id },
+      cancel_at_period_end: false,
+    });
+
+    // Met à jour le planId local (le webhook fera le reste)
+    await db
+      .update(subscriptions)
+      .set({ planId: newPlan.id, cancelAtPeriodEnd: false, updatedAt: new Date() })
+      .where(eq(subscriptions.id, sub.id));
+
+    // Pour les montées, on accorde le prorata de crédits immédiatement
+    // (le webhook invoice.paid ne doit PAS accorder de crédits pour les
+    //  prorations — voir le fix dans webhook/route.ts).
+    if (isUpgrade && sub.currentPeriodEnd) {
+      const now = new Date();
+      const end = sub.currentPeriodEnd;
+      const totalDays = Math.max(
+        1,
+        (end.getTime() - (end.getTime() - 30 * 24 * 3600 * 1000)) /
+          (24 * 3600 * 1000),
+      );
+      const remainingDays = Math.max(
+        0,
+        Math.min(totalDays, (end.getTime() - now.getTime()) / (24 * 3600 * 1000)),
+      );
+      const prorated = (newCredits - oldCredits) * (remainingDays / totalDays);
+      if (prorated > 0) {
+        const ref = `change:${sub.stripeSubscriptionId}:${newPlan.id}:${Math.floor(Date.now() / 1000)}`;
+        await grantCredits({
+          userId,
+          amount: prorated,
+          description: `Prorata montée → ${newPlan.name} (${prorated.toFixed(2)} crédits)`,
+          ref,
+        });
+      }
+    }
+
+    return NextResponse.json({ ok: true, upgraded: isUpgrade });
+  } catch (err) {
+    console.error("Erreur changement de plan Stripe:", err);
+    return NextResponse.json(
+      { error: "Échec du changement de plan Stripe." },
+      { status: 500 },
+    );
+  }
+}

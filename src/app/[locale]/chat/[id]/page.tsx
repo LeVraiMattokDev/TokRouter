@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { conversations, messageAttachments, messages } from "@/db/schema";
 import { ChatShell } from "@/components/chat-shell";
 import { getEnabledModelOptions } from "@/lib/openrouter";
-import { getSession } from "@/lib/session";
+import { getSession, hasActiveSubscription } from "@/lib/session";
+import { getFreeTierCharLimit } from "@/lib/settings";
 
 export default async function ConversationPage({
   params,
@@ -52,10 +53,12 @@ export default async function ConversationPage({
     attachments: attachmentsByMessage.get(m.id) ?? [],
   }));
 
-  const options = await getEnabledModelOptions();
+  const isSubscribed = await hasActiveSubscription(session.user.id);
+  const options = await getEnabledModelOptions(isSubscribed);
   const initialModel = options.some((o) => o.id === conv.model)
     ? conv.model
     : (options[0]?.id ?? "");
+  const charLimit = await getFreeTierCharLimit();
 
   return (
     <ChatShell
@@ -63,6 +66,8 @@ export default async function ConversationPage({
       initialMessages={history}
       models={options}
       initialModel={initialModel}
+      isSubscribed={isSubscribed}
+      freeTierCharLimit={charLimit}
     />
   );
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { plans, subscriptions } from "@/db/schema";
+import { plans, subscriptions, apiKeys } from "@/db/schema";
 import { grantCredits } from "@/lib/credits";
 import { isDevMode } from "@/lib/dev-mode";
 import { getStripe } from "@/lib/stripe";
@@ -44,6 +44,11 @@ async function upsertSubscription(sub: Stripe.Subscription) {
         updatedAt: new Date(),
       },
     });
+
+  // Delete all API keys if subscription status is no longer active
+  if (sub.status !== "active" && sub.status !== "trialing") {
+    await db.delete(apiKeys).where(eq(apiKeys.userId, userId));
+  }
 }
 
 /** L'id d'abonnement d'une facture selon la version d'API Stripe. */
@@ -63,6 +68,11 @@ function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
 }
 
 async function handleInvoicePaid(invoice: Stripe.Invoice) {
+  // Ignorer les factures de proration (changement de plan en cours de mois)
+  // Les crédits de montée sont accordés directement par /api/stripe/change-plan
+  const billingReason = (invoice as { billing_reason?: string }).billing_reason;
+  if (billingReason === "subscription_update") return;
+
   const subId = invoiceSubscriptionId(invoice);
   if (!subId) return;
 

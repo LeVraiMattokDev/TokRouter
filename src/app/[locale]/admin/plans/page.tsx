@@ -1,11 +1,12 @@
 import { asc, sql } from "drizzle-orm";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
 import { plans, subscriptions } from "@/db/schema";
 import { PlansManager } from "@/components/admin/plans-manager";
 
 export default async function AdminPlansPage() {
   const locale = await getLocale();
+  setRequestLocale(locale);
   const t = await getTranslations("admin");
   const allPlans = await db
     .select({

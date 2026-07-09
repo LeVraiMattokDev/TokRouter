@@ -34,14 +34,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!(await hasActiveSubscription(apiKey.userId))) {
-    return anthropicError(
-      402,
-      "invalid_request_error",
-      "An active subscription is required to use the API.",
-    );
-  }
-
   let body: AnthropicRequest;
   try {
     body = await req.json();
@@ -55,6 +47,28 @@ export async function POST(req: NextRequest) {
       "`model` (string) and `messages` (array) are required.",
     );
   }
+
+  // Extract message content for limit checking
+  const userMessages = body.messages.filter((m: any) => m?.role === "user");
+  const lastUserMsg = userMessages[userMessages.length - 1];
+  let lastContent = "";
+  if (lastUserMsg) {
+    if (typeof lastUserMsg.content === "string") {
+      lastContent = lastUserMsg.content;
+    } else if (Array.isArray(lastUserMsg.content)) {
+      lastContent = lastUserMsg.content
+        .map((p: any) => {
+          if (typeof p === "string") return p;
+          if (p && typeof p === "object" && p.type === "text" && typeof p.text === "string") return p.text;
+          return "";
+        })
+        .join("");
+    }
+  }
+
+  const { checkFreeTierLimits } = await import("@/lib/limits");
+  const limitError = await checkFreeTierLimits(apiKey.userId, lastContent, "anthropic");
+  if (limitError) return limitError;
 
   const accessError = await checkModelAndBalance(body.model, apiKey.userId);
   if (accessError) {

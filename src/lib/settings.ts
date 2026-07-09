@@ -9,6 +9,10 @@ const DEFAULTS: Record<string, string> = {
   topup_cents_per_credit: "100",
   // Frais fixe en crédits appliqué à chaque chat/requête, avant override modèle
   chat_base_credits: "0",
+  // Limite de caractères par message en version gratuite
+  free_tier_char_limit: "100",
+  // Limite de messages gratuits par jour en version gratuite
+  free_tier_msg_limit: "5",
 };
 
 export async function getSetting(key: string): Promise<string> {
@@ -43,4 +47,16 @@ export async function getChatBaseCredits(): Promise<number> {
   const raw = await getSetting("chat_base_credits");
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+export async function getFreeTierCharLimit(): Promise<number> {
+  const raw = await getSetting("free_tier_char_limit");
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 100;
+}
+
+export async function getFreeTierMsgLimit(): Promise<number> {
+  const raw = await getSetting("free_tier_msg_limit");
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 5;
 }

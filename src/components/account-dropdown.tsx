@@ -1,0 +1,82 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import { Link, useRouter } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
+
+type AccountDropdownProps = {
+  isAdmin: boolean;
+  translations: {
+    account: string;
+    settings: string;
+    admin: string;
+    logout: string;
+  };
+};
+
+export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  async function handleLogout() {
+    setIsOpen(false);
+    await authClient.signOut();
+    router.push("/");
+    router.refresh();
+  }
+
+  return (
+    <div className="relative inline-block text-left" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center gap-1 hover:bg-pink px-1 py-1 cursor-pointer rounded"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+      >
+        {translations.account}
+        <span className={`transition-transform duration-200 inline-block text-[10px] ${isOpen ? "rotate-180" : ""}`}>
+          ▼
+        </span>
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-48 nb-card bg-card z-50 py-1 origin-top-right flex flex-col overflow-hidden">
+          <Link
+            href="/settings"
+            onClick={() => setIsOpen(false)}
+            className="px-4 py-2 text-sm text-ink font-bold hover:bg-pink text-left border-b-2 border-ink last:border-0"
+          >
+            {translations.settings}
+          </Link>
+          {isAdmin && (
+            <Link
+              href="/admin"
+              onClick={() => setIsOpen(false)}
+              className="px-4 py-2 text-sm text-ink font-bold hover:bg-green text-left border-b-2 border-ink last:border-0"
+            >
+              {translations.admin}
+            </Link>
+          )}
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2 text-sm text-ink font-bold hover:bg-red hover:text-card text-left cursor-pointer border-b-2 border-ink last:border-0"
+          >
+            {translations.logout}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

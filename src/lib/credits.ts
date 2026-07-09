@@ -64,6 +64,38 @@ export async function debitCredits(opts: {
   });
 }
 
+/**
+ * Confisque l'intégralité du solde de crédits d'un utilisateur (remise à
+ * zéro), avec une écriture d'ajustement négative dans le ledger pour
+ * traçabilité. N'a aucun effet si le solde est déjà nul ou négatif.
+ */
+export async function confiscateCredits(opts: {
+  userId: string;
+  description?: string;
+}) {
+  const { userId, description } = opts;
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ balance: user.creditBalance })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+    const balance = row ? Number(row.balance) : 0;
+    if (balance <= 0) return;
+    await tx.insert(creditTransactions).values({
+      userId,
+      amount: (-balance).toFixed(8),
+      type: "adjustment",
+      description:
+        description ?? "Confiscation des crédits — annulation de l'abonnement",
+    });
+    await tx
+      .update(user)
+      .set({ creditBalance: "0" })
+      .where(eq(user.id, userId));
+  });
+}
+
 export async function getBalance(userId: string): Promise<number> {
   const [row] = await db
     .select({ balance: user.creditBalance })

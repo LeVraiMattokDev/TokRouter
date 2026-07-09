@@ -1,11 +1,11 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, and, gt, sql } from "drizzle-orm";
 import {
   getLocale,
   getTranslations,
   setRequestLocale,
 } from "next-intl/server";
 import { db } from "@/db";
-import { conversations } from "@/db/schema";
+import { conversations, usageRecords } from "@/db/schema";
 import { Link, redirect } from "@/i18n/navigation";
 import {
   getSession,
@@ -26,14 +26,28 @@ export default async function ChatLayout({
   const session = await getSession();
   if (!session) redirect({ href: "/login", locale });
   const userId = session!.user.id;
-  if (!(await hasActiveSubscription(userId))) {
-    redirect({ href: "/subscribe", locale });
-  }
+  const isSubscribed = await hasActiveSubscription(userId);
 
   const t = await getTranslations("chat");
   const tNav = await getTranslations("nav");
   const tSettings = await getTranslations("settings");
   const user = await getUserWithBalance(userId);
+
+  let freeTierMsgsLeft = 5;
+  if (!isSubscribed) {
+    const startOfToday = new Date();
+    startOfToday.setUTCHours(0, 0, 0, 0);
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(usageRecords)
+      .where(
+        and(
+          eq(usageRecords.userId, userId),
+          gt(usageRecords.createdAt, startOfToday),
+        ),
+      );
+    freeTierMsgsLeft = Math.max(0, 5 - (row?.count ?? 0));
+  }
 
   const convs = await db
     .select({
@@ -46,17 +60,26 @@ export default async function ChatLayout({
     .limit(100);
 
   return (
-    <div className="h-screen flex">
-      <aside className="w-64 shrink-0 border-r-2 border-ink bg-card flex flex-col">
+    <div className="h-full flex chat-layout-root">
+      {/* Mobile overlay */}
+      <input type="checkbox" id="sidebar-toggle" className="peer hidden" />
+      <label
+        htmlFor="sidebar-toggle"
+        className="fixed inset-0 bg-ink/30 z-30 hidden peer-checked:block lg:hidden"
+      />
+
+      <aside className="fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 border-r-2 border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
         <div className="p-3 border-b-2 border-ink">
-          <span className="block text-center font-black text-sm mb-3 pt-1">
-            Tok<span className="bg-yellow px-0.5">Router</span>
-          </span>
           <Link href="/chat" className="nb-btn bg-blue w-full">
             + {t("newChat")}
           </Link>
         </div>
         <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+          {convs.length === 0 && (
+            <p className="text-xs text-muted text-center py-4 font-medium">
+              {t("emptyTitle")}
+            </p>
+          )}
           {convs.map((c) => (
             <div
               key={c.id}
@@ -72,28 +95,27 @@ export default async function ChatLayout({
             </div>
           ))}
         </nav>
-        <div className="border-t-2 border-ink p-3 space-y-3 text-sm">
-          <Link
-            href="/settings"
-            className="nb-tag bg-yellow block text-center hover:-rotate-1"
-            title={tSettings("buyCredits")}
-          >
-            {t("balance")} : {Number(user?.creditBalance ?? 0).toFixed(2)} +
-          </Link>
-          <div className="flex items-center justify-between font-bold">
-            <Link href="/settings" className="hover:bg-yellow px-1">
-              {tNav("settings")}
+        <div className="border-t-2 border-ink p-3 text-sm">
+          {!isSubscribed ? (
+            <Link
+              href="/subscribe"
+              className="nb-tag bg-pink block text-center hover:-rotate-1 font-bold text-ink"
+              title={t("freeTierTag")}
+            >
+              {t("freeTierStatus", { count: freeTierMsgsLeft })}
             </Link>
-            {session!.user.role === "admin" && (
-              <Link href="/admin" className="hover:bg-green px-1">
-                {tNav("admin")}
-              </Link>
-            )}
-            <LogoutButton label={tNav("logout")} />
-          </div>
+          ) : (
+            <Link
+              href="/settings"
+              className="nb-tag bg-yellow block text-center hover:-rotate-1"
+              title={tSettings("buyCredits")}
+            >
+              {t("balance")} : {Number(user?.creditBalance ?? 0).toFixed(2)} +
+            </Link>
+          )}
         </div>
       </aside>
-      <main className="flex-1 min-w-0">{children}</main>
+      <main className="flex-1 min-w-0 h-full flex flex-col">{children}</main>
     </div>
   );
 }

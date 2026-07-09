@@ -4,10 +4,12 @@ import { db } from "@/db";
 import { apiKeys, plans, subscriptions, usageRecords } from "@/db/schema";
 import { Link, redirect } from "@/i18n/navigation";
 import { isDevMode } from "@/lib/dev-mode";
-import { getSession, getUserWithBalance } from "@/lib/session";
+import { getSession, getUserWithBalance, hasActiveSubscription } from "@/lib/session";
 import { getTopupCentsPerCredit } from "@/lib/settings";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { BuyCredits } from "@/components/buy-credits";
+import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
+import { LogoutButton } from "@/components/logout-button";
 import { PortalButton } from "@/components/portal-button";
 
 export default async function SettingsPage({
@@ -25,11 +27,13 @@ export default async function SettingsPage({
   const { topup } = await searchParams;
   const user = await getUserWithBalance(userId);
   const centsPerCredit = await getTopupCentsPerCredit();
+  const isSubscribed = await hasActiveSubscription(userId);
 
   const [sub] = await db
     .select({
       status: subscriptions.status,
       currentPeriodEnd: subscriptions.currentPeriodEnd,
+      cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
       planName: plans.name,
     })
     .from(subscriptions)
@@ -66,9 +70,12 @@ export default async function SettingsPage({
     <div className="min-h-screen max-w-3xl mx-auto px-6 py-10 space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-black">{t("title")}</h1>
-        <Link href="/chat" className="nb-btn bg-blue">
-          ← Chat
-        </Link>
+        <div className="flex items-center gap-2">
+          <LogoutButton label={t("logout")} />
+          <Link href="/chat" className="nb-btn bg-blue">
+            ← Chat
+          </Link>
+        </div>
       </div>
 
       <section className="nb-card p-6">
@@ -82,6 +89,9 @@ export default async function SettingsPage({
             {Number(user?.creditBalance ?? 0).toFixed(4)}
           </span>
         </p>
+        <p className="mt-2 text-xs text-muted font-medium">
+          {t("balanceHint")}
+        </p>
       </section>
 
       <section className="nb-card bg-yellow p-6">
@@ -89,16 +99,22 @@ export default async function SettingsPage({
         <p className="text-sm font-medium mb-4">
           {t("buyCreditsDesc", { rate: (centsPerCredit / 100).toFixed(2) })}
         </p>
-        <BuyCredits
-          centsPerCredit={centsPerCredit}
-          success={topup === "success"}
-          labels={{
-            amountLabel: t("amountLabel"),
-            youGet: t("youGet", { credits: "{credits}" }),
-            buy: t("buy"),
-            topupSuccess: t("topupSuccess"),
-          }}
-        />
+        {isSubscribed ? (
+          <BuyCredits
+            centsPerCredit={centsPerCredit}
+            success={topup === "success"}
+            labels={{
+              amountLabel: t("amountLabel"),
+              youGet: t("youGet", { credits: "{credits}" }),
+              buy: t("buy"),
+              topupSuccess: t("topupSuccess"),
+            }}
+          />
+        ) : (
+          <div className="p-4 bg-white/80 border-2 border-ink rounded font-bold text-sm text-center">
+            ⚠️ {t("buyCreditsRequireSub")}
+          </div>
+        )}
       </section>
 
       <section className="nb-card p-6">
@@ -107,7 +123,9 @@ export default async function SettingsPage({
           <div className="text-sm space-y-2 font-medium">
             <p>
               {sub.planName ?? "—"}{" "}
-              <span className="nb-tag bg-green ml-2">{sub.status}</span>
+              <span className={`nb-tag ml-2 ${sub.cancelAtPeriodEnd ? "bg-pink" : "bg-green"}`}>
+                {sub.cancelAtPeriodEnd ? t("cancelled") : sub.status}
+              </span>
             </p>
             {sub.currentPeriodEnd && (
               <p className="text-muted">
@@ -121,62 +139,84 @@ export default async function SettingsPage({
             {t("noSubscription")}
           </p>
         )}
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {sub && !sub.cancelAtPeriodEnd && (
+            <CancelSubscriptionButton
+              labels={{
+                cancelSubscription: t("cancelSubscription"),
+                cancelSubscriptionConfirm: t("cancelSubscriptionConfirm"),
+                cancelSubscriptionExplain: t("cancelSubscriptionExplain"),
+              }}
+            />
+          )}
+          {(!sub || sub.cancelAtPeriodEnd) && (
+            <Link href="/subscribe" className="nb-btn bg-green text-ink font-bold">
+              {t("choosePlan")}
+            </Link>
+          )}
           {isDevMode() ? (
             <p className="text-xs text-muted font-medium">
               {t("devModeNote")}
             </p>
           ) : (
-            <PortalButton label={t("manageSubscription")} />
+            sub && <PortalButton label={t("manageSubscription")} />
           )}
         </div>
       </section>
 
       <section id="api-keys" className="nb-card bg-pink p-6 scroll-mt-6">
         <h2 className="font-black text-lg mb-1">{t("apiKeys")}</h2>
-        <p className="text-sm font-medium mb-3">
-          {t("apiKeysDesc", { baseUrl: `${appUrl}/api/v1` })}
-        </p>
-        <div className="grid gap-3 mb-4">
-          <div className="nb-flat p-3 overflow-x-auto">
-            <p className="text-sm font-bold mb-2">{t("openaiSnippet")}</p>
-            <pre className="text-xs font-mono leading-relaxed">
-              {`OPENAI_API_KEY=sk-tok-...
+        {isSubscribed ? (
+          <>
+            <p className="text-sm font-medium mb-3">
+              {t("apiKeysDesc", { baseUrl: `${appUrl}/api/v1` })}
+            </p>
+            <div className="grid gap-3 mb-4">
+              <div className="nb-flat p-3 overflow-x-auto">
+                <p className="text-sm font-bold mb-2">{t("openaiSnippet")}</p>
+                <pre className="text-xs font-mono leading-relaxed">
+                  {`OPENAI_API_KEY=sk-tok-...
 OPENAI_BASE_URL=${appUrl}/api/v1`}
-            </pre>
-          </div>
-          <div className="nb-flat p-3 overflow-x-auto">
-            <p className="text-sm font-bold mb-2">{t("anthropicSnippet")}</p>
-            <pre className="text-xs font-mono leading-relaxed">
-              {`ANTHROPIC_BASE_URL=${appUrl}/api
+                </pre>
+              </div>
+              <div className="nb-flat p-3 overflow-x-auto">
+                <p className="text-sm font-bold mb-2">{t("anthropicSnippet")}</p>
+                <pre className="text-xs font-mono leading-relaxed">
+                  {`ANTHROPIC_BASE_URL=${appUrl}/api
 ANTHROPIC_AUTH_TOKEN=sk-ant-tok-...
 ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5
 claude`}
-            </pre>
+                </pre>
+              </div>
+            </div>
+            <ApiKeysManager
+              keys={keys.map((k) => ({
+                id: k.id,
+                name: k.name,
+                format: k.format,
+                prefix: k.keyPrefix,
+                lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
+                revoked: !!k.revokedAt,
+              }))}
+              labels={{
+                createKey: t("createKey"),
+                keyName: t("keyName"),
+                keyCreated: t("keyCreated"),
+                format: t("format"),
+                openai: t("openai"),
+                anthropic: t("anthropic"),
+                revoke: t("revoke"),
+                revoked: t("revoked"),
+                lastUsed: t("lastUsed"),
+                never: t("never"),
+              }}
+            />
+          </>
+        ) : (
+          <div className="p-4 bg-white/85 border-2 border-ink rounded font-bold text-sm text-center">
+            ⚠️ {t("apiKeysRequireSub")}
           </div>
-        </div>
-        <ApiKeysManager
-          keys={keys.map((k) => ({
-            id: k.id,
-            name: k.name,
-            format: k.format,
-            prefix: k.keyPrefix,
-            lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
-            revoked: !!k.revokedAt,
-          }))}
-          labels={{
-            createKey: t("createKey"),
-            keyName: t("keyName"),
-            keyCreated: t("keyCreated"),
-            format: t("format"),
-            openai: t("openai"),
-            anthropic: t("anthropic"),
-            revoke: t("revoke"),
-            revoked: t("revoked"),
-            lastUsed: t("lastUsed"),
-            never: t("never"),
-          }}
-        />
+        )}
       </section>
 
       <section className="nb-card p-6">

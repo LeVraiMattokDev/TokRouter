@@ -39,7 +39,14 @@ export function ApiKeysManager({
   const [newKey, setNewKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const nameError = name.trim() === "" && name !== "" ? "Nom requis." : null;
+
   async function create() {
+    if (!name.trim()) {
+      // force l'affichage de l'erreur
+      setName(name);
+      return;
+    }
     setLoading(true);
     try {
       const { key } = await createApiKeyAction(name || "Ma clé", format);
@@ -54,12 +61,17 @@ export function ApiKeysManager({
   return (
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={labels.keyName}
-          className="nb-input flex-1"
-        />
+        <div>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={labels.keyName}
+            className={`nb-input w-full ${nameError ? "border-red bg-pink/20" : ""}`}
+          />
+          {nameError && (
+            <p className="text-xs font-bold text-red mt-1">{nameError}</p>
+          )}
+        </div>
         <label className="sr-only" htmlFor="api-key-format">
           {labels.format}
         </label>

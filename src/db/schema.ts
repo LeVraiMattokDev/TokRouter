@@ -22,6 +22,7 @@ export const user = pgTable("user", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   role: text("role").notNull().default("user"),
+  signupIp: text("signup_ip"),
   // Solde de crédits (1 crédit = 1 USD de valeur facturée, marge incluse)
   creditBalance: numeric("credit_balance", { precision: 16, scale: 8 })
     .notNull()
@@ -150,6 +151,7 @@ export const models = pgTable("models", {
   // Frais fixe par requête/chat pour ce modèle. Null = réglage global.
   chatBaseCredits: numeric("chat_base_credits", { precision: 16, scale: 8 }),
   enabled: boolean("enabled").notNull().default(false),
+  freeTierAccess: boolean("free_tier_access").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

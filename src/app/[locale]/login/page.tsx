@@ -5,37 +5,72 @@ import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
 
+type FieldErrors = { email?: string; password?: string };
+
+function validate(email: string, password: string, t: ReturnType<typeof useTranslations<"auth">>): FieldErrors {
+  const errs: FieldErrors = {};
+  if (!email.trim() || !email.includes("@")) errs.email = t("emailInvalid");
+  if (!password) errs.password = t("passwordTooShort");
+  return errs;
+}
+
 export default function LoginPage() {
   const t = useTranslations("auth");
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  function handleBlur() {
+    setErrors(validate(email, password, t));
+  }
+
+  function handleChange(field: "email" | "password", value: string) {
+    if (field === "email") setEmail(value);
+    else setPassword(value);
+    // Re-validate si une erreur existe déjà pour ce champ
+    setErrors((prev) => {
+      const next = { ...prev };
+      const e = validate(
+        field === "email" ? value : email,
+        field === "password" ? value : password,
+        t,
+      );
+      if (e.email) next.email = e.email; else delete next.email;
+      if (e.password) next.password = e.password; else delete next.password;
+      return next;
+    });
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget as HTMLFormElement);
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "");
+    const errs = validate(email, password, t);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
 
     setLoading(true);
-    setError(null);
-    const { error } = await authClient.signIn.email({ email, password });
+    setServerError(null);
+    const { error } = await authClient.signIn.email({ email: email.trim(), password });
     setLoading(false);
     if (error) {
-      setError(t("invalidCredentials"));
+      setServerError(t("invalidCredentials"));
       return;
     }
     router.push("/chat");
     router.refresh();
   }
 
+  const hasErrors = Object.keys(errors).length > 0;
+
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">{t("loginTitle")}</h1>
-        {error && (
+        {serverError && (
           <p className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
-            {error}
+            {serverError}
           </p>
         )}
         <div>
@@ -43,30 +78,40 @@ export default function LoginPage() {
             {t("email")}
           </label>
           <input
-            id="email"
             name="email"
             type="email"
             required
             autoComplete="email"
-            className="nb-input w-full"
+            value={email}
+            onChange={(e) => handleChange("email", e.target.value)}
+            onBlur={handleBlur}
+            className={`nb-input w-full ${errors.email ? "border-red bg-pink/20" : ""}`}
           />
+          {errors.email && (
+            <p className="text-xs font-bold text-red mt-1">{errors.email}</p>
+          )}
         </div>
         <div>
           <label className="block text-xs font-bold uppercase mb-1">
             {t("password")}
           </label>
           <input
-            id="password"
             name="password"
             type="password"
             required
             autoComplete="current-password"
-            className="nb-input w-full"
+            value={password}
+            onChange={(e) => handleChange("password", e.target.value)}
+            onBlur={handleBlur}
+            className={`nb-input w-full ${errors.password ? "border-red bg-pink/20" : ""}`}
           />
+          {errors.password && (
+            <p className="text-xs font-bold text-red mt-1">{errors.password}</p>
+          )}
         </div>
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || hasErrors}
           className="nb-btn bg-blue w-full disabled:opacity-50"
         >
           {loading ? "…" : t("loginButton")}

@@ -5,6 +5,28 @@ import { user as userTable } from "@/db/schema";
 
 let stripeClient: Stripe | null = null;
 
+/** Préfixe des abonnements accordés manuellement par un admin (pas de contrepartie Stripe réelle). */
+export const ADMIN_FORCED_PREFIX = "admin_forced_";
+
+/** Un abonnement "admin_forced_*" n'existe pas côté Stripe : il ne faut jamais l'appeler via l'API. */
+export function isAdminForcedSubscription(stripeSubscriptionId: string): boolean {
+  return stripeSubscriptionId.startsWith(ADMIN_FORCED_PREFIX);
+}
+
+/**
+ * Vrai si l'erreur Stripe signifie que l'objet visé (produit, prix, abonnement…)
+ * n'existe plus côté Stripe — typiquement un identifiant issu d'un autre mode
+ * (test/live) ou supprimé manuellement dans le dashboard.
+ */
+export function isStripeResourceMissing(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: string }).code === "resource_missing"
+  );
+}
+
 /** Client Stripe paresseux — n'exige la clé qu'au premier usage réel. */
 export function getStripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;

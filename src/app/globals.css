@@ -252,3 +252,54 @@ a:focus-visible {
 .prose-chat a:hover {
   background: var(--yellow);
 }
+
+/* --- Animation de chargement "bulle de réflexion" ------------------------- */
+@keyframes thinking-spin {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.thinking-bubble {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+}
+.thinking-bubble::before {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  border: 3px solid var(--blue);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: thinking-spin 0.7s linear infinite;
+}
+.thinking-bubble::after {
+  content: "…";
+  color: var(--muted-ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+}
+
+/* --- Masquage du footer global et verrouillage du viewport pour le chat --- */
+body:has(.chat-layout-root) .global-footer {
+  display: none !important;
+}
+body:has(.chat-layout-root) {
+  overflow: hidden !important;
+  height: 100vh !important;
+}
+body:has(.chat-layout-root) .flex.min-h-screen.flex-col {
+  height: 100vh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.chat-layout-root {
+  overflow: hidden;
+}

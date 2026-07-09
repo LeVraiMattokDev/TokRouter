@@ -73,12 +73,13 @@ export function PlansManager({
 
   return (
     <div className="space-y-6">
+      {/* Create form */}
       <form
         onSubmit={create}
-        className="nb-card p-4 grid gap-3 items-end sm:p-5 md:grid-cols-5"
+        className="nb-card p-4 grid gap-3 sm:p-5 md:grid-cols-5"
       >
         <div className="md:col-span-2">
-          <label className="block text-xs text-muted mb-1">
+          <label className="block text-xs font-bold uppercase mb-1">
             {labels.planName}
           </label>
           <input
@@ -86,11 +87,12 @@ export function PlansManager({
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="nb-input w-full"
+            placeholder="ex: Starter"
           />
         </div>
         <div>
-          <label className="block text-xs text-muted mb-1">
-            {labels.planPrice}
+          <label className="block text-xs font-bold uppercase mb-1">
+            {labels.planPrice} (€)
           </label>
           <input
             required
@@ -99,11 +101,12 @@ export function PlansManager({
             step="0.01"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            className="nb-input w-full"
+            className="nb-input w-full font-mono"
+            placeholder="9.99"
           />
         </div>
         <div>
-          <label className="block text-xs text-muted mb-1">
+          <label className="block text-xs font-bold uppercase mb-1">
             {labels.planCredits}
           </label>
           <input
@@ -113,37 +116,44 @@ export function PlansManager({
             step="0.01"
             value={credits}
             onChange={(e) => setCredits(e.target.value)}
-            className="nb-input w-full"
+            className="nb-input w-full font-mono"
+            placeholder="100"
           />
         </div>
-        <button
-          disabled={busy}
-          className="nb-btn bg-green disabled:opacity-50"
-        >
-          {busy ? "…" : labels.createPlan}
-        </button>
         <div className="md:col-span-5">
+          <label className="block text-xs font-bold uppercase mb-1">
+            Description
+          </label>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Description (optionnelle)"
             className="nb-input w-full"
           />
+        </div>
+        <div className="flex items-end gap-2 md:col-span-5">
+          <button
+            disabled={busy}
+            className="nb-btn bg-green disabled:opacity-50"
+          >
+            {busy ? "…" : labels.createPlan}
+          </button>
           {error && (
-            <p className="mt-2 text-sm font-bold text-red">{error}</p>
+            <p className="text-sm font-bold text-red">{error}</p>
           )}
         </div>
       </form>
 
-      <div className="nb-card p-3 overflow-x-auto sm:p-5">
-        <table className="min-w-[920px] w-full text-sm">
+      {/* Desktop table */}
+      <div className="hidden md:block nb-card p-3 overflow-x-auto sm:p-5">
+        <table className="min-w-[760px] w-full text-sm">
           <thead>
             <tr className="text-left border-b-2 border-ink">
-              <th className="py-2">{labels.planName}</th>
-              <th className="py-2 text-right">{labels.planPrice}</th>
-              <th className="py-2 text-right">{labels.planCredits}</th>
-              <th className="py-2 text-right">{labels.planActive}</th>
-              <th className="py-2 text-right">Actions</th>
+              <th className="py-2 font-black">{labels.planName}</th>
+              <th className="py-2 text-right font-black">{labels.planPrice}</th>
+              <th className="py-2 text-right font-black">{labels.planCredits}</th>
+              <th className="py-2 text-right font-black">{labels.planActive}</th>
+              <th className="py-2 text-right font-black">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -152,6 +162,96 @@ export function PlansManager({
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile cards */}
+      <div className="grid gap-3 md:hidden">
+        {plans.map((p) => (
+          <PlanCard key={p.id} plan={p} labels={labels} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PlanCard({
+  plan,
+  labels,
+}: {
+  plan: PlanRow;
+  labels: Labels;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [active, setActive] = useState(plan.active);
+
+  async function remove() {
+    if (plan.hasSubscriptions) {
+      setError(labels.deleteBlocked);
+      return;
+    }
+    if (!window.confirm(labels.deleteConfirm)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await deletePlanAction(plan.id);
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message || "Suppression impossible.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="nb-card p-4 space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-bold text-sm">{plan.name}</p>
+          {plan.description && (
+            <p className="text-xs text-muted mt-0.5">{plan.description}</p>
+          )}
+        </div>
+        <span className={`nb-tag text-xs ${plan.active ? "bg-green" : "bg-pink"}`}>
+          {plan.active ? "✓" : "✕"}
+        </span>
+      </div>
+      <div className="flex items-center gap-4 text-sm">
+        <span className="font-mono font-bold">{plan.price}</span>
+        <span className="text-muted">{plan.credits} crédits</span>
+      </div>
+      <div className="flex items-center gap-2 text-xs">
+        <label className="flex items-center gap-1.5">
+          <input
+            type="checkbox"
+            checked={active}
+            className="nb-check"
+            onChange={async (e) => {
+              const next = e.target.checked;
+              setActive(next);
+              await setPlanActiveAction(plan.id, next);
+              router.refresh();
+            }}
+          />
+          <span className="font-bold">{labels.planActive}</span>
+        </label>
+        {plan.hasSubscriptions && (
+          <span className="nb-tag bg-yellow text-xs">
+            👥
+          </span>
+        )}
+      </div>
+      {error && <p className="text-xs font-bold text-red">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={remove}
+          className="nb-btn bg-pink py-1 px-2 text-xs disabled:opacity-50"
+          title={plan.hasSubscriptions ? labels.deleteBlocked : undefined}
+        >
+          {labels.delete}
+        </button>
       </div>
     </div>
   );
@@ -211,18 +311,18 @@ function PlanTableRow({
   }
 
   return (
-    <tr className="border-b border-ink/20 align-top">
+    <tr className="border-b border-ink/20 align-top hover:bg-yellow/10">
       <td className="py-2 pr-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="nb-input w-full"
+          className="nb-input w-full text-sm"
         />
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Description"
-          className="nb-input mt-2 w-full"
+          className="nb-input mt-2 w-full text-sm"
         />
         {error && <p className="mt-2 text-xs font-bold text-red">{error}</p>}
       </td>
@@ -233,7 +333,7 @@ function PlanTableRow({
           step="0.01"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
-          className="nb-input w-28 text-right"
+          className="nb-input w-28 text-right font-mono text-sm"
         />
         <p className="mt-1 text-xs text-muted">{plan.price}</p>
       </td>
@@ -244,7 +344,7 @@ function PlanTableRow({
           step="0.01"
           value={credits}
           onChange={(e) => setCredits(e.target.value)}
-          className="nb-input w-28 text-right"
+          className="nb-input w-28 text-right font-mono text-sm"
         />
         <p className="mt-1 text-xs text-muted">{plan.credits}</p>
       </td>
@@ -267,7 +367,7 @@ function PlanTableRow({
             type="button"
             disabled={busy}
             onClick={save}
-            className="nb-btn bg-green px-3 py-1.5 disabled:opacity-50"
+            className="nb-btn bg-green px-3 py-1.5 disabled:opacity-50 text-xs"
           >
             {busy ? "…" : labels.save}
           </button>
@@ -275,7 +375,7 @@ function PlanTableRow({
             type="button"
             disabled={busy}
             onClick={remove}
-            className="nb-btn bg-pink px-3 py-1.5 disabled:opacity-50"
+            className="nb-btn bg-pink px-3 py-1.5 disabled:opacity-50 text-xs"
             title={plan.hasSubscriptions ? labels.deleteBlocked : undefined}
           >
             {labels.delete}

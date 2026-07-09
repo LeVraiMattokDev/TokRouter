@@ -81,11 +81,15 @@ function displayNameSql() {
   return sql<string>`coalesce(${models.displayName}, ${models.name})`;
 }
 
-export async function getEnabledModelOptions() {
+export async function getEnabledModelOptions(isSubscribed: boolean = true) {
+  const conditions = [eq(models.enabled, true)];
+  if (!isSubscribed) {
+    conditions.push(eq(models.freeTierAccess, true));
+  }
   return db
     .select({ id: models.id, name: displayNameSql() })
     .from(models)
-    .where(eq(models.enabled, true))
+    .where(and(...conditions))
     .orderBy(displayNameSql());
 }
 
@@ -99,14 +103,14 @@ export type Usage = {
   cost?: number;
 };
 
-/** Vérifie que le modèle est exposé et que l'utilisateur a du solde.
+/** Vérifie que le modèle est exposé et que l'utilisateur a du solde (> 0).
  *  Retourne une erreur au format OpenAI, ou null si tout est bon. */
 export async function checkModelAndBalance(
   modelId: string,
   userId: string,
 ): Promise<Response | null> {
   const [model] = await db
-    .select({ id: models.id, chatBaseCredits: models.chatBaseCredits })
+    .select({ id: models.id, freeTierAccess: models.freeTierAccess })
     .from(models)
     .where(and(eq(models.id, modelId), eq(models.enabled, true)))
     .limit(1);
@@ -117,15 +121,24 @@ export async function checkModelAndBalance(
       "model_not_found",
     );
   }
-  const balance = await getBalance(userId);
-  const globalBaseCredits = await getChatBaseCredits();
-  const baseCredits = Number(model.chatBaseCredits ?? globalBaseCredits);
-  if (balance <= 0 || (baseCredits > 0 && balance < baseCredits)) {
+  const { hasActiveSubscription } = await import("./session");
+  const isSubscribed = await hasActiveSubscription(userId);
+  if (!isSubscribed && !model.freeTierAccess) {
     return openAiError(
-      402,
-      "Insufficient credits. Your balance will renew at the next billing cycle.",
-      "insufficient_credits",
+      403,
+      `The model \`${modelId}\` is reserved for subscribed users.`,
+      "subscription_required",
     );
+  }
+  if (isSubscribed) {
+    const balance = await getBalance(userId);
+    if (balance <= 0) {
+      return openAiError(
+        402,
+        `Insufficient credits (balance: ${balance.toFixed(2)}). Your balance will renew at the next billing cycle.`,
+        "insufficient_credits",
+      );
+    }
   }
   return null;
 }
@@ -206,11 +219,15 @@ export async function recordUsageAndDebit(opts: {
     costUsd: costUsd.toFixed(10),
     creditsCharged: credits.toFixed(8),
   });
-  await debitCredits({
-    userId,
-    amount: credits,
-    description: `${source}:${modelId}`,
-  });
+  const { hasActiveSubscription } = await import("./session");
+  const isSubscribed = await hasActiveSubscription(userId);
+  if (isSubscribed) {
+    await debitCredits({
+      userId,
+      amount: credits,
+      description: `${source}:${modelId}`,
+    });
+  }
 }
 
 export type CompletionContext = {

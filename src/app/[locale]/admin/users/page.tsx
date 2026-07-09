@@ -1,45 +1,91 @@
-import { desc } from "drizzle-orm";
-import { getLocale, getTranslations } from "next-intl/server";
+import { desc, or, eq, ilike } from "drizzle-orm";
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
-import { user } from "@/db/schema";
-import { UserRow } from "@/components/admin/user-row";
+import { user, subscriptions, plans } from "@/db/schema";
+import { UsersClient } from "@/components/admin/users-client";
 
-export default async function AdminUsersPage() {
+type UserWithSub = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  creditBalance: string;
+  createdAt: string;
+  subStatus: string | null;
+  subPlan: string | null;
+  subPlanId: string | null;
+};
+
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const locale = await getLocale();
+  setRequestLocale(locale);
   const t = await getTranslations("admin");
-  const users = await db.select().from(user).orderBy(desc(user.createdAt));
+
+  const { q } = await searchParams;
+  const query = q?.trim() || "";
+
+  // Build conditions
+  const conditions = query
+    ? or(
+        ilike(user.name, `%${query}%`),
+        ilike(user.email, `%${query}%`),
+      )
+    : undefined;
+
+  const rows = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      creditBalance: user.creditBalance,
+      createdAt: user.createdAt,
+      subStatus: subscriptions.status,
+      subPlan: plans.name,
+      subPlanId: subscriptions.planId,
+    })
+    .from(user)
+    .leftJoin(subscriptions, eq(subscriptions.userId, user.id))
+    .leftJoin(plans, eq(plans.id, subscriptions.planId))
+    .where(conditions)
+    .orderBy(desc(user.createdAt));
+
+  const allPlans = await db
+    .select({ id: plans.id, name: plans.name })
+    .from(plans)
+    .orderBy(plans.name);
+
+  const users: UserWithSub[] = rows.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    creditBalance: Number(u.creditBalance).toFixed(4),
+    createdAt: u.createdAt.toLocaleDateString(locale),
+    subStatus: u.subStatus,
+    subPlan: u.subPlan,
+    subPlanId: u.subPlanId,
+  }));
 
   return (
-    <div className="nb-card p-3 overflow-x-auto sm:p-5">
-      <table className="min-w-[680px] w-full text-sm">
-        <thead>
-          <tr className="text-left border-b-2 border-ink">
-            <th className="py-2 font-black">Email</th>
-            <th className="py-2 font-black">{t("role")}</th>
-            <th className="py-2 text-right font-black">Crédits</th>
-            <th className="py-2 text-right font-black">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <UserRow
-              key={u.id}
-              user={{
-                id: u.id,
-                name: u.name,
-                email: u.email,
-                role: u.role,
-                creditBalance: Number(u.creditBalance).toFixed(4),
-                createdAt: u.createdAt.toLocaleDateString(locale),
-              }}
-              labels={{
-                makeAdmin: t("makeAdmin"),
-                adjustCredits: t("adjustCredits"),
-              }}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <UsersClient
+      users={users}
+      plans={allPlans}
+      searchQuery={query}
+      labels={{
+        searchUsers: t("searchUsers"),
+        noUsers: t("noUsers"),
+        role: t("role"),
+        makeAdmin: t("makeAdmin"),
+        adjustCredits: t("adjustCredits"),
+        resetCredits: t("resetCredits"),
+        subscription: t("subscription"),
+        none: t("none"),
+      }}
+    />
   );
 }

@@ -27,6 +27,10 @@ export function BuyCredits({
     Number.isFinite(euros) && euros > 0
       ? (euros * 100) / centsPerCredit
       : 0;
+  const amountError =
+    amount !== "" && (!Number.isFinite(euros) || euros < 5 || euros > 500)
+      ? "Entre 5 € et 500 €"
+      : null;
 
   async function buy(e: React.FormEvent) {
     e.preventDefault();
@@ -70,8 +74,11 @@ export function BuyCredits({
             required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="nb-input w-32"
+            className={`nb-input w-32 ${amountError ? "border-red bg-pink/20" : ""}`}
           />
+          {amountError && (
+            <p className="text-xs font-bold text-red mt-1">{amountError}</p>
+          )}
         </div>
         <p className="text-sm font-medium pb-2.5">
           → {labels.youGet.replace("{credits}", credits.toFixed(2))}

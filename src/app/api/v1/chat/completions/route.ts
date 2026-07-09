@@ -17,14 +17,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!(await hasActiveSubscription(apiKey.userId))) {
-    return openAiError(
-      402,
-      "An active subscription is required to use the API.",
-      "subscription_required",
-    );
-  }
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
@@ -38,6 +30,24 @@ export async function POST(req: NextRequest) {
       "invalid_request",
     );
   }
+
+  // Extract message content for limit checking
+  const userMessages = body.messages.filter((m: any) => m?.role === "user");
+  const lastUserMsg = userMessages[userMessages.length - 1];
+  let lastContent = "";
+  if (lastUserMsg) {
+    if (typeof lastUserMsg.content === "string") {
+      lastContent = lastUserMsg.content;
+    } else if (Array.isArray(lastUserMsg.content)) {
+      lastContent = lastUserMsg.content
+        .map((p: any) => (p && typeof p === "object" && p.type === "text" && typeof p.text === "string" ? p.text : ""))
+        .join("");
+    }
+  }
+
+  const { checkFreeTierLimits } = await import("@/lib/limits");
+  const limitError = await checkFreeTierLimits(apiKey.userId, lastContent, "openai");
+  if (limitError) return limitError;
 
   return forwardChatCompletion(body, {
     userId: apiKey.userId,

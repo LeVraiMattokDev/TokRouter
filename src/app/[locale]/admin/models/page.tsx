@@ -40,6 +40,7 @@ export default async function AdminModelsPage() {
           completionCreditPrice: m.completionCreditPrice,
           chatBaseCredits: m.chatBaseCredits,
           enabled: m.enabled,
+          freeTierAccess: m.freeTierAccess,
           requests: u?.requests ?? 0,
           promptTokens: Number(u?.promptTokens ?? 0),
           completionTokens: Number(u?.completionTokens ?? 0),
@@ -50,6 +51,7 @@ export default async function AdminModelsPage() {
       labels={{
         syncModels: t("syncModels"),
         enabled: t("enabled"),
+        freeTierAccess: t("freeTierAccess"),
         save: t("save"),
         displayName: t("displayName"),
         modelPricingHelp: t("modelPricingHelp"),

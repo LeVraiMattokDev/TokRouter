@@ -54,6 +54,15 @@ export async function verifyApiKey(rawKey: string) {
     .where(and(eq(apiKeys.keyHash, hashKey(rawKey)), isNull(apiKeys.revokedAt)))
     .limit(1);
   if (!row) return null;
+
+  // Enforce subscription requirement
+  const { hasActiveSubscription } = await import("./session");
+  const isSubscribed = await hasActiveSubscription(row.userId);
+  if (!isSubscribed) {
+    await db.delete(apiKeys).where(eq(apiKeys.userId, row.userId));
+    return null;
+  }
+
   // Mise à jour asynchrone, sans bloquer la requête
   db.update(apiKeys)
     .set({ lastUsedAt: new Date() })

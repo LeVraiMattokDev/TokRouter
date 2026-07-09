@@ -6,13 +6,22 @@ import { getSession } from "@/lib/session";
 import { getTopupCentsPerCredit } from "@/lib/settings";
 import { getOrCreateStripeCustomer, getStripe } from "@/lib/stripe";
 
-const MIN_EUROS = 5;
+const MIN_EUROS = 10;
 const MAX_EUROS = 500;
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const { hasActiveSubscription } = await import("@/lib/session");
+  const isSubscribed = await hasActiveSubscription(session.user.id);
+  if (!isSubscribed) {
+    return NextResponse.json(
+      { error: "Vous devez être abonné pour acheter des crédits." },
+      { status: 403 },
+    );
   }
 
   const { amountEuros } = (await req.json()) as { amountEuros?: number };
