@@ -285,14 +285,25 @@ export async function updatePlanAction(input: {
       });
       stripeProductId = product.id;
       stripePriceId = price.id;
-    } else if (nextPriceCents !== plan.priceCents) {
-      const price = await getStripe().prices.create({
-        product: plan.stripeProductId,
-        unit_amount: nextPriceCents,
-        currency: plan.currency,
-        recurring: { interval: "month" },
-      });
-      stripePriceId = price.id;
+    } else {
+      let priceValid = false;
+      if (nextPriceCents === plan.priceCents) {
+        try {
+          const price = await getStripe().prices.retrieve(plan.stripePriceId);
+          priceValid = price.active && price.product === plan.stripeProductId;
+        } catch (err) {
+          if (!isStripeResourceMissing(err)) throw err;
+        }
+      }
+      if (!priceValid) {
+        const price = await getStripe().prices.create({
+          product: plan.stripeProductId,
+          unit_amount: nextPriceCents,
+          currency: plan.currency,
+          recurring: { interval: "month" },
+        });
+        stripePriceId = price.id;
+      }
     }
   }
 

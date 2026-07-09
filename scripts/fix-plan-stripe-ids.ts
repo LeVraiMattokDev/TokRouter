@@ -27,30 +27,54 @@ async function main() {
   }
 
   for (const plan of allPlans) {
+    let productId = plan.stripeProductId;
+
+    let productMissing = false;
     try {
-      await getStripe().products.retrieve(plan.stripeProductId);
-      console.log(`OK   ${plan.name} (${plan.id}) — produit Stripe valide`);
-      continue;
+      await getStripe().products.retrieve(productId);
     } catch (err) {
       if (!isStripeResourceMissing(err)) throw err;
+      productMissing = true;
     }
 
-    console.log(`FIX  ${plan.name} (${plan.id}) — produit manquant, recréation…`);
-    const product = await getStripe().products.create({
-      name: `TokRouter — ${plan.name}`,
-      description: plan.description ?? undefined,
-    });
+    if (productMissing) {
+      console.log(`FIX  ${plan.name} (${plan.id}) — produit manquant, recréation…`);
+      const product = await getStripe().products.create({
+        name: `TokRouter — ${plan.name}`,
+        description: plan.description ?? undefined,
+      });
+      productId = product.id;
+    }
+
+    let priceValid = false;
+    if (!productMissing) {
+      try {
+        const price = await getStripe().prices.retrieve(plan.stripePriceId);
+        priceValid = price.active && price.product === productId;
+      } catch (err) {
+        if (!isStripeResourceMissing(err)) throw err;
+      }
+    }
+
+    if (priceValid) {
+      console.log(`OK   ${plan.name} (${plan.id}) — produit et prix Stripe valides`);
+      continue;
+    }
+
+    if (!productMissing) {
+      console.log(`FIX  ${plan.name} (${plan.id}) — prix manquant/invalide, recréation…`);
+    }
     const price = await getStripe().prices.create({
-      product: product.id,
+      product: productId,
       unit_amount: plan.priceCents,
       currency: plan.currency,
       recurring: { interval: "month" },
     });
     await db
       .update(plans)
-      .set({ stripeProductId: product.id, stripePriceId: price.id })
+      .set({ stripeProductId: productId, stripePriceId: price.id })
       .where(eq(plans.id, plan.id));
-    console.log(`     -> nouveau produit ${product.id}, nouveau prix ${price.id}`);
+    console.log(`     -> produit ${productId}, nouveau prix ${price.id}`);
   }
 
   console.log("Terminé.");
