@@ -1,0 +1,269 @@
+import { and, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { models, usageRecords } from "@/db/schema";
+import { debitCredits, getBalance } from "./credits";
+import { getMarginPercent } from "./settings";
+
+export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
+
+export function openRouterHeaders() {
+  return {
+    Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    "Content-Type": "application/json",
+    "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+    "X-Title": "TokRouter",
+  };
+}
+
+export function openAiError(status: number, message: string, code: string) {
+  return Response.json(
+    { error: { message, type: "invalid_request_error", code, param: null } },
+    { status },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Synchronisation du catalogue de modèles
+// ---------------------------------------------------------------------------
+
+type OpenRouterModel = {
+  id: string;
+  name: string;
+  description?: string;
+  context_length?: number;
+  pricing?: { prompt?: string; completion?: string };
+};
+
+export async function syncModels() {
+  const res = await fetch(`${OPENROUTER_URL}/models`);
+  if (!res.ok) throw new Error(`OpenRouter /models a répondu ${res.status}`);
+  const { data } = (await res.json()) as { data: OpenRouterModel[] };
+
+  const rows = data.map((m) => ({
+    id: m.id,
+    name: m.name,
+    description: m.description ?? null,
+    contextLength: m.context_length ?? null,
+    promptPrice: m.pricing?.prompt ?? null,
+    completionPrice: m.pricing?.completion ?? null,
+    updatedAt: new Date(),
+  }));
+
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    await db
+      .insert(models)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: models.id,
+        set: {
+          name: sql`excluded.name`,
+          description: sql`excluded.description`,
+          contextLength: sql`excluded.context_length`,
+          promptPrice: sql`excluded.prompt_price`,
+          completionPrice: sql`excluded.completion_price`,
+          updatedAt: new Date(),
+        },
+      });
+  }
+  return rows.length;
+}
+
+export async function getEnabledModels() {
+  return db
+    .select()
+    .from(models)
+    .where(eq(models.enabled, true))
+    .orderBy(models.name);
+}
+
+// ---------------------------------------------------------------------------
+// Proxy chat completions avec facturation
+// ---------------------------------------------------------------------------
+
+export type Usage = {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  cost?: number;
+};
+
+/** Vérifie que le modèle est exposé et que l'utilisateur a du solde.
+ *  Retourne une erreur au format OpenAI, ou null si tout est bon. */
+export async function checkModelAndBalance(
+  modelId: string,
+  userId: string,
+): Promise<Response | null> {
+  const [model] = await db
+    .select({ id: models.id })
+    .from(models)
+    .where(and(eq(models.id, modelId), eq(models.enabled, true)))
+    .limit(1);
+  if (!model) {
+    return openAiError(
+      404,
+      `The model \`${modelId}\` does not exist or is not available.`,
+      "model_not_found",
+    );
+  }
+  const balance = await getBalance(userId);
+  if (balance <= 0) {
+    return openAiError(
+      402,
+      "Insufficient credits. Your balance will renew at the next billing cycle.",
+      "insufficient_credits",
+    );
+  }
+  return null;
+}
+
+/** Enregistre l'usage et débite les crédits (coût OpenRouter × (1 + marge)). */
+export async function recordUsageAndDebit(opts: {
+  userId: string;
+  apiKeyId?: string | null;
+  source: "web" | "api";
+  modelId: string;
+  usage: Usage;
+}) {
+  const { userId, apiKeyId, source, modelId, usage } = opts;
+  const margin = await getMarginPercent();
+  const costUsd = usage.cost ?? 0;
+  const credits = costUsd * (1 + margin / 100);
+  await db.insert(usageRecords).values({
+    userId,
+    modelId,
+    apiKeyId: apiKeyId ?? null,
+    source,
+    promptTokens: usage.prompt_tokens ?? 0,
+    completionTokens: usage.completion_tokens ?? 0,
+    costUsd: costUsd.toFixed(10),
+    creditsCharged: credits.toFixed(8),
+  });
+  await debitCredits({
+    userId,
+    amount: credits,
+    description: `${source}:${modelId}`,
+  });
+}
+
+export type CompletionContext = {
+  userId: string;
+  apiKeyId?: string;
+  source: "web" | "api";
+  /** Appelé à la fin avec le texte assistant complet (streaming inclus). */
+  onFinish?: (fullText: string) => Promise<void> | void;
+  /** En-têtes supplémentaires à joindre à la réponse. */
+  extraHeaders?: Record<string, string>;
+};
+
+/**
+ * Transfère une requête chat/completions à OpenRouter (format identique à
+ * OpenAI), en interceptant le bloc `usage` (incluant le coût exact en USD)
+ * pour débiter les crédits de l'utilisateur avec la marge configurée.
+ */
+export async function forwardChatCompletion(
+  body: Record<string, unknown>,
+  ctx: CompletionContext,
+): Promise<Response> {
+  const modelId = typeof body.model === "string" ? body.model : "";
+  const accessError = await checkModelAndBalance(modelId, ctx.userId);
+  if (accessError) return accessError;
+
+  const upstream = await fetch(`${OPENROUTER_URL}/chat/completions`, {
+    method: "POST",
+    headers: openRouterHeaders(),
+    body: JSON.stringify({ ...body, usage: { include: true } }),
+  });
+
+  if (!upstream.ok) {
+    // 401/403 d'OpenRouter = notre clé serveur est invalide, pas celle du client
+    if (upstream.status === 401 || upstream.status === 403) {
+      console.error(
+        `OpenRouter a refusé la clé serveur (${upstream.status}). Vérifier OPENROUTER_API_KEY et redémarrer le serveur.`,
+      );
+      return openAiError(
+        502,
+        "Configuration serveur invalide : la clé OpenRouter du site est manquante ou invalide. Contactez l'administrateur.",
+        "upstream_auth_error",
+      );
+    }
+    const text = await upstream.text();
+    try {
+      return Response.json(JSON.parse(text), { status: upstream.status });
+    } catch {
+      return openAiError(upstream.status, text.slice(0, 500), "upstream_error");
+    }
+  }
+
+  const record = (usage: Usage) =>
+    recordUsageAndDebit({
+      userId: ctx.userId,
+      apiKeyId: ctx.apiKeyId,
+      source: ctx.source,
+      modelId,
+      usage,
+    });
+
+  // --- Réponse non streamée -------------------------------------------------
+  if (body.stream !== true) {
+    const json = await upstream.json();
+    const usage: Usage | undefined = json.usage;
+    if (usage) await record(usage);
+    const text: string = json.choices?.[0]?.message?.content ?? "";
+    if (ctx.onFinish) await ctx.onFinish(text);
+    return Response.json(json, { headers: ctx.extraHeaders });
+  }
+
+  // --- Réponse streamée (SSE) ------------------------------------------------
+  // On transfère les octets tels quels (déjà au format OpenAI) tout en
+  // scannant les événements pour récupérer l'usage final et le texte complet.
+  let sseBuffer = "";
+  let usage: Usage | null = null;
+  let fullText = "";
+  const decoder = new TextDecoder();
+
+  const scanLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) return;
+    const data = trimmed.slice(5).trim();
+    if (!data || data === "[DONE]") return;
+    try {
+      const parsed = JSON.parse(data);
+      if (parsed.usage) usage = parsed.usage;
+      const delta = parsed.choices?.[0]?.delta?.content;
+      if (typeof delta === "string") fullText += delta;
+    } catch {
+      // fragment non JSON — ignoré
+    }
+  };
+
+  const transform = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      controller.enqueue(chunk);
+      sseBuffer += decoder.decode(chunk, { stream: true });
+      let idx;
+      while ((idx = sseBuffer.indexOf("\n")) !== -1) {
+        scanLine(sseBuffer.slice(0, idx));
+        sseBuffer = sseBuffer.slice(idx + 1);
+      }
+    },
+    async flush() {
+      if (sseBuffer) scanLine(sseBuffer);
+      try {
+        if (usage) await record(usage);
+        if (ctx.onFinish) await ctx.onFinish(fullText);
+      } catch (err) {
+        console.error("Erreur de facturation post-stream:", err);
+      }
+    },
+  });
+
+  return new Response(upstream.body!.pipeThrough(transform), {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+      ...ctx.extraHeaders,
+    },
+  });
+}

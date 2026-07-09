@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: tokrouter-db
+    environment:
+      POSTGRES_USER: tokrouter
+      POSTGRES_PASSWORD: tokrouter
+      POSTGRES_DB: tokrouter
+    ports:
+      - "5432:5432"
+    volumes:
+      - tokrouter-db:/var/lib/postgresql/data
+
+volumes:
+  tokrouter-db:

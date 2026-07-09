@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+ * TokRouter — néobrutalisme clair multicolore.
+ * Chaque couleur identifie une fonction : jaune = crédits/facturation,
+ * bleu = chat, rose = API, vert = admin.
+ * ------------------------------------------------------------------------- */
+
+:root {
+  --paper: oklch(0.962 0.006 255);
+  --card: oklch(1 0 0);
+  --ink: oklch(0.145 0 0);
+  --muted-ink: oklch(0.42 0.01 255);
+  --yellow: oklch(0.87 0.167 95);
+  --pink: oklch(0.76 0.16 355);
+  --blue: oklch(0.7 0.13 255);
+  --green: oklch(0.85 0.19 145);
+  --red: oklch(0.52 0.19 27);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted-ink);
+  --color-yellow: var(--yellow);
+  --color-pink: var(--pink);
+  --color-blue: var(--blue);
+  --color-green: var(--green);
+  --color-red: var(--red);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+/* --- Vocabulaire néobrutaliste ------------------------------------------- */
+
+.nb-card {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.nb-flat {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.nb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.nb-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.nb-btn:disabled {
+  cursor: not-allowed;
+}
+.nb-btn:focus-visible,
+.nb-input:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.nb-btn-lg {
+  padding: 0.75rem 1.75rem;
+  font-size: 1.05rem;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.nb-input {
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  transition: box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-input:focus {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.nb-input::placeholder {
+  color: var(--muted-ink);
+}
+
+.nb-tag {
+  display: inline-block;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 0.1rem 0.55rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+/* Case à cocher carrée, cochage franc */
+.nb-check {
+  appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--card);
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+}
+.nb-check:checked {
+  background: var(--green);
+}
+.nb-check:checked::before {
+  content: "✕";
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-btn,
+  .nb-input {
+    transition: none;
+  }
+  .nb-btn:hover:not(:disabled),
+  .nb-btn:active:not(:disabled) {
+    transform: none;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+}
+
+/* --- Rendu markdown des messages assistant -------------------------------- */
+
+.prose-chat {
+  line-height: 1.65;
+}
+.prose-chat p {
+  margin: 0.6em 0;
+}
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3 {
+  font-weight: 700;
+  margin: 1em 0 0.4em;
+}
+.prose-chat h1 { font-size: 1.25rem; }
+.prose-chat h2 { font-size: 1.15rem; }
+.prose-chat h3 { font-size: 1.05rem; }
+.prose-chat ul,
+.prose-chat ol {
+  margin: 0.6em 0;
+  padding-left: 1.4em;
+}
+.prose-chat ul { list-style: square; }
+.prose-chat ol { list-style: decimal; }
+.prose-chat li { margin: 0.25em 0; }
+.prose-chat code {
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.85em;
+}
+.prose-chat pre {
+  background: var(--ink);
+  color: oklch(0.95 0 0);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 oklch(0.145 0 0 / 0.25);
+  padding: 0.85em 1em;
+  overflow-x: auto;
+  margin: 0.8em 0;
+}
+.prose-chat pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: 0.85rem;
+}
+.prose-chat blockquote {
+  border-left: none;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  padding: 0.5em 1em;
+  margin: 0.8em 0;
+}
+.prose-chat table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  display: block;
+  overflow-x: auto;
+}
+.prose-chat th,
+.prose-chat td {
+  border: 2px solid var(--ink);
+  padding: 0.4em 0.7em;
+}
+.prose-chat th {
+  background: var(--yellow);
+  font-weight: 700;
+}
+.prose-chat a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+.prose-chat a:hover {
+  background: var(--yellow);
+}

@@ -1,0 +1,121 @@
+# TokRouter
+
+Plateforme SaaS d'accès aux modèles d'IA via [OpenRouter](https://openrouter.ai) :
+interface de chat type ChatGPT, abonnement obligatoire (Stripe), système de
+crédits, API compatible OpenAI avec clés personnelles, panneau d'administration
+complet. Interface FR/EN.
+
+## Stack
+
+- **Next.js 16** (App Router, TypeScript, Tailwind 4)
+- **PostgreSQL** + Drizzle ORM
+- **Better Auth** (email/mot de passe)
+- **Stripe** (abonnements + webhooks)
+- **next-intl** (FR/EN)
+
+## Démarrage
+
+```bash
+# 1. Base de données
+docker compose up -d
+
+# 2. Variables d'environnement (déjà créé — compléter les clés)
+#    OPENROUTER_API_KEY  -> https://openrouter.ai/settings/keys
+#    STRIPE_SECRET_KEY   -> https://dashboard.stripe.com/test/apikeys
+#    STRIPE_WEBHOOK_SECRET (voir section Webhooks)
+#    ADMIN_EMAIL         -> l'inscription avec cet email donne le rôle admin
+cp .env.example .env   # si .env n'existe pas
+
+# 3. Schéma de base
+npm run db:push
+
+# 4. Lancer
+npm run dev
+```
+
+## Mode développement (sans Stripe)
+
+Avec `DEV_MODE=true` dans `.env` (ou si `STRIPE_SECRET_KEY` est vide), les clés
+Stripe ne sont pas nécessaires :
+
+- Le bouton « S'abonner » simule le paiement : abonnement actif 30 jours et
+  crédits du plan accordés immédiatement.
+- La création de plans dans l'admin ne crée pas de produit Stripe.
+- Le portail de facturation et le webhook sont désactivés.
+
+Mettre `DEV_MODE=false` (avec de vraies clés Stripe) pour la production.
+
+## Mise en route fonctionnelle
+
+1. **S'inscrire** avec l'email défini dans `ADMIN_EMAIL` → rôle admin automatique.
+2. **Admin → Modèles** : cliquer « Synchroniser depuis OpenRouter », puis activer
+   les modèles à exposer aux clients.
+3. **Admin → Plans** : créer les plans (nom, prix €/mois, crédits/mois). Le
+   produit et le prix Stripe sont créés automatiquement.
+4. **Admin → Paramètres** : régler la marge globale (%) appliquée sur le coût
+   OpenRouter de chaque requête.
+5. Les utilisateurs s'inscrivent, choisissent un plan (obligatoire), et
+   reçoivent leurs crédits à chaque facture payée.
+
+## Crédits et facturation
+
+- 1 crédit = 1 USD de valeur facturée.
+- Chaque requête débite `coût OpenRouter × (1 + marge/100)` — le coût exact
+  est fourni par OpenRouter (usage accounting), y compris en streaming.
+- Le solde et l'historique (ledger `credit_transactions`) sont visibles dans
+  Paramètres ; l'admin peut ajuster manuellement le solde d'un utilisateur.
+- Solde ≤ 0 → requêtes refusées (HTTP 402) jusqu'au prochain renouvellement.
+
+## API compatible OpenAI
+
+Les clients créent leurs clés (`sk-tok-…`) dans **Paramètres → Clés API**.
+
+```bash
+curl https://votre-domaine/api/v1/chat/completions \
+  -H "Authorization: Bearer sk-tok-..." \
+  -H "Content-Type: application/json" \
+  -d '{"model": "openai/gpt-4o-mini", "messages": [{"role": "user", "content": "Salut !"}], "stream": true}'
+```
+
+Fonctionne avec tout SDK OpenAI en changeant la `baseURL` :
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="https://votre-domaine/api/v1", api_key="sk-tok-...")
+```
+
+Endpoints : `POST /api/v1/chat/completions` (streaming inclus), `GET /api/v1/models`.
+
+### API compatible Anthropic (Claude Code, SDK Anthropic)
+
+`POST /api/v1/messages` traduit l'API Anthropic Messages (system, tools,
+tool_use/tool_result, streaming SSE) vers OpenRouter. Pour brancher Claude
+Code sur TokRouter :
+
+```bash
+export ANTHROPIC_BASE_URL=https://votre-domaine/api
+export ANTHROPIC_AUTH_TOKEN=sk-tok-...
+export ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5   # n'importe quel modèle activé
+claude
+```
+
+## Webhooks Stripe
+
+En développement :
+
+```bash
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+# copier le whsec_... affiché dans STRIPE_WEBHOOK_SECRET
+```
+
+En production : créer un endpoint sur `https://votre-domaine/api/stripe/webhook`
+avec les événements `customer.subscription.*` et `invoice.paid`.
+
+## Scripts
+
+| Commande            | Rôle                          |
+| ------------------- | ----------------------------- |
+| `npm run dev`       | Serveur de développement      |
+| `npm run build`     | Build production              |
+| `npm run db:push`   | Applique le schéma Drizzle    |
+| `npm run db:studio` | Explorateur de base (Drizzle) |

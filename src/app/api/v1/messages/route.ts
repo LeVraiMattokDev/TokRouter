@@ -1,0 +1,139 @@
+import { NextRequest } from "next/server";
+import { verifyApiKey } from "@/lib/api-keys";
+import {
+  anthropicError,
+  anthropicToOpenAI,
+  createAnthropicStreamTransformer,
+  openAIResponseToAnthropic,
+  type AnthropicRequest,
+} from "@/lib/anthropic-compat";
+import {
+  OPENROUTER_URL,
+  checkModelAndBalance,
+  openRouterHeaders,
+  recordUsageAndDebit,
+} from "@/lib/openrouter";
+import { hasActiveSubscription } from "@/lib/session";
+
+export const maxDuration = 300;
+
+/** Clé acceptée en `x-api-key` (style Anthropic) ou `Authorization: Bearer`. */
+function extractKey(req: NextRequest): string {
+  const xApiKey = req.headers.get("x-api-key");
+  if (xApiKey) return xApiKey;
+  return (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+}
+
+export async function POST(req: NextRequest) {
+  const apiKey = await verifyApiKey(extractKey(req));
+  if (!apiKey) {
+    return anthropicError(
+      401,
+      "authentication_error",
+      "Invalid API key. Create one in your TokRouter settings.",
+    );
+  }
+
+  if (!(await hasActiveSubscription(apiKey.userId))) {
+    return anthropicError(
+      402,
+      "invalid_request_error",
+      "An active subscription is required to use the API.",
+    );
+  }
+
+  let body: AnthropicRequest;
+  try {
+    body = await req.json();
+  } catch {
+    return anthropicError(400, "invalid_request_error", "Invalid JSON body.");
+  }
+  if (typeof body.model !== "string" || !Array.isArray(body.messages)) {
+    return anthropicError(
+      400,
+      "invalid_request_error",
+      "`model` (string) and `messages` (array) are required.",
+    );
+  }
+
+  const accessError = await checkModelAndBalance(body.model, apiKey.userId);
+  if (accessError) {
+    const status = accessError.status;
+    const detail = (await accessError.json()) as {
+      error?: { message?: string };
+    };
+    return anthropicError(
+      status,
+      status === 404 ? "not_found_error" : "invalid_request_error",
+      detail.error?.message ?? "Request rejected.",
+    );
+  }
+
+  const openaiBody = anthropicToOpenAI(body);
+  const upstream = await fetch(`${OPENROUTER_URL}/chat/completions`, {
+    method: "POST",
+    headers: openRouterHeaders(),
+    body: JSON.stringify({ ...openaiBody, usage: { include: true } }),
+  });
+
+  if (!upstream.ok) {
+    if (upstream.status === 401 || upstream.status === 403) {
+      console.error(
+        `OpenRouter a refusé la clé serveur (${upstream.status}). Vérifier OPENROUTER_API_KEY et redémarrer le serveur.`,
+      );
+      return anthropicError(
+        502,
+        "api_error",
+        "Server misconfiguration: the site's OpenRouter key is missing or invalid. Contact the administrator.",
+      );
+    }
+    const text = await upstream.text();
+    let message = text.slice(0, 500);
+    try {
+      message = JSON.parse(text)?.error?.message ?? message;
+    } catch {
+      // texte brut conservé
+    }
+    return anthropicError(upstream.status, "api_error", message);
+  }
+
+  // --- Non streamé ---------------------------------------------------------
+  if (body.stream !== true) {
+    const json = await upstream.json();
+    if (json.usage) {
+      await recordUsageAndDebit({
+        userId: apiKey.userId,
+        apiKeyId: apiKey.id,
+        source: "api",
+        modelId: body.model,
+        usage: json.usage,
+      });
+    }
+    return Response.json(openAIResponseToAnthropic(json));
+  }
+
+  // --- Streamé : traduction SSE OpenAI → SSE Anthropic ----------------------
+  const transformer = createAnthropicStreamTransformer({
+    model: body.model,
+    onDone: async (usage) => {
+      if (usage) {
+        await recordUsageAndDebit({
+          userId: apiKey.userId,
+          apiKeyId: apiKey.id,
+          source: "api",
+          modelId: body.model,
+          usage,
+        });
+      }
+    },
+  });
+
+  return new Response(upstream.body!.pipeThrough(transformer), {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}

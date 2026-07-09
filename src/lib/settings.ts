@@ -1,0 +1,38 @@
+import { db } from "@/db";
+import { settings } from "@/db/schema";
+import { eq } from "drizzle-orm";
+
+const DEFAULTS: Record<string, string> = {
+  // Marge globale en % appliquée sur le coût OpenRouter
+  margin_percent: "30",
+  // Prix d'un crédit en centimes d'euro pour les recharges à la carte
+  topup_cents_per_credit: "100",
+};
+
+export async function getSetting(key: string): Promise<string> {
+  const [row] = await db
+    .select()
+    .from(settings)
+    .where(eq(settings.key, key))
+    .limit(1);
+  return row?.value ?? DEFAULTS[key] ?? "";
+}
+
+export async function setSetting(key: string, value: string) {
+  await db
+    .insert(settings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: settings.key, set: { value } });
+}
+
+export async function getMarginPercent(): Promise<number> {
+  const raw = await getSetting("margin_percent");
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 30;
+}
+
+export async function getTopupCentsPerCredit(): Promise<number> {
+  const raw = await getSetting("topup_cents_per_credit");
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 100;
+}
