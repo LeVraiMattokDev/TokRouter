@@ -93,7 +93,8 @@
     "terms": "CGU",
     "sale": "CGV",
     "privacy": "Confidentialité",
-    "copyright": "© 2026 TokRouter. Tous droits réservés."
+    "copyright": "© 2026 TokRouter. Tous droits réservés.",
+    "supportMessage": "☕ TokRouter n'est pas forcément rentable — si le projet te plaît, tu peux le soutenir avec un café. Pour réclamer des crédits en échange, contacte-moi sur Discord : <discord>matt0k</discord>."
   },
   "chat": {
     "newChat": "Nouvelle conversation",

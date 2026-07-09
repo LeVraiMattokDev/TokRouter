@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
+import Script from "next/script";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
@@ -47,6 +48,19 @@ export default async function LocaleLayout({
             <Footer locale={locale} />
           </div>
         </NextIntlClientProvider>
+        <Script
+          src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js"
+          strategy="lazyOnload"
+          data-name="bmc-button"
+          data-slug="matt0k"
+          data-color="#FFDD00"
+          data-emoji=""
+          data-font="Poppins"
+          data-text="Buy me a coffee :)"
+          data-outline-color="#000000"
+          data-font-color="#000000"
+          data-coffee-color="#ffffff"
+        />
       </body>
     </html>
   );
