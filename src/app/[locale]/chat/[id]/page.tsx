@@ -1,9 +1,9 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
-import { conversations, messages } from "@/db/schema";
+import { conversations, messageAttachments, messages } from "@/db/schema";
 import { ChatShell } from "@/components/chat-shell";
-import { getEnabledModels } from "@/lib/openrouter";
+import { getEnabledModelOptions } from "@/lib/openrouter";
 import { getSession } from "@/lib/session";
 
 export default async function ConversationPage({
@@ -24,14 +24,35 @@ export default async function ConversationPage({
     .limit(1);
   if (!conv) notFound();
 
-  const history = await db
-    .select({ role: messages.role, content: messages.content })
+  const historyRows = await db
+    .select({ id: messages.id, role: messages.role, content: messages.content })
     .from(messages)
     .where(eq(messages.conversationId, id))
     .orderBy(asc(messages.createdAt));
+  const ids = historyRows.map((m) => m.id);
+  const attachments =
+    ids.length > 0
+      ? await db
+          .select({
+            messageId: messageAttachments.messageId,
+            filename: messageAttachments.filename,
+          })
+          .from(messageAttachments)
+          .where(inArray(messageAttachments.messageId, ids))
+      : [];
+  const attachmentsByMessage = new Map<string, string[]>();
+  for (const attachment of attachments) {
+    const group = attachmentsByMessage.get(attachment.messageId) ?? [];
+    group.push(attachment.filename);
+    attachmentsByMessage.set(attachment.messageId, group);
+  }
+  const history = historyRows.map((m) => ({
+    role: m.role,
+    content: m.content,
+    attachments: attachmentsByMessage.get(m.id) ?? [],
+  }));
 
-  const enabledModels = await getEnabledModels();
-  const options = enabledModels.map((m) => ({ id: m.id, name: m.name }));
+  const options = await getEnabledModelOptions();
   const initialModel = options.some((o) => o.id === conv.model)
     ? conv.model
     : (options[0]?.id ?? "");

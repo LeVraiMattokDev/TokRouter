@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { setMarginAction, setTopupRateAction } from "@/lib/actions";
+import {
+  setChatBaseCreditsAction,
+  setMarginAction,
+  setTopupRateAction,
+} from "@/lib/actions";
 import { useRouter } from "@/i18n/navigation";
 
 type Labels = {
@@ -9,6 +13,8 @@ type Labels = {
   marginHelp: string;
   topupRateLabel: string;
   topupRateHelp: string;
+  chatBaseLabel: string;
+  chatBaseHelp: string;
 };
 
 function SettingField({
@@ -68,10 +74,12 @@ function SettingField({
 export function PricingSettingsForm({
   initialMargin,
   initialTopupRate,
+  initialChatBaseCredits,
   labels,
 }: {
   initialMargin: number;
   initialTopupRate: number;
+  initialChatBaseCredits: number;
   labels: Labels;
 }) {
   return (
@@ -82,6 +90,13 @@ export function PricingSettingsForm({
         initialValue={initialMargin}
         step="0.1"
         onSave={(v) => setMarginAction(v)}
+      />
+      <SettingField
+        label={labels.chatBaseLabel}
+        help={labels.chatBaseHelp}
+        initialValue={initialChatBaseCredits}
+        step="0.0001"
+        onSave={(v) => setChatBaseCreditsAction(v)}
       />
       <SettingField
         label={labels.topupRateLabel}

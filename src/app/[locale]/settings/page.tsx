@@ -132,24 +132,34 @@ export default async function SettingsPage({
         </div>
       </section>
 
-      <section className="nb-card bg-pink p-6">
+      <section id="api-keys" className="nb-card bg-pink p-6 scroll-mt-6">
         <h2 className="font-black text-lg mb-1">{t("apiKeys")}</h2>
         <p className="text-sm font-medium mb-3">
           {t("apiKeysDesc", { baseUrl: `${appUrl}/api/v1` })}
         </p>
-        <div className="nb-flat p-3 mb-4 overflow-x-auto">
-          <p className="text-sm font-bold mb-2">{t("anthropicSnippet")}</p>
-          <pre className="text-xs font-mono leading-relaxed">
-            {`export ANTHROPIC_BASE_URL=${appUrl}/api
-export ANTHROPIC_AUTH_TOKEN=sk-tok-...
-export ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5
+        <div className="grid gap-3 mb-4">
+          <div className="nb-flat p-3 overflow-x-auto">
+            <p className="text-sm font-bold mb-2">{t("openaiSnippet")}</p>
+            <pre className="text-xs font-mono leading-relaxed">
+              {`OPENAI_API_KEY=sk-tok-...
+OPENAI_BASE_URL=${appUrl}/api/v1`}
+            </pre>
+          </div>
+          <div className="nb-flat p-3 overflow-x-auto">
+            <p className="text-sm font-bold mb-2">{t("anthropicSnippet")}</p>
+            <pre className="text-xs font-mono leading-relaxed">
+              {`ANTHROPIC_BASE_URL=${appUrl}/api
+ANTHROPIC_AUTH_TOKEN=sk-ant-tok-...
+ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5
 claude`}
-          </pre>
+            </pre>
+          </div>
         </div>
         <ApiKeysManager
           keys={keys.map((k) => ({
             id: k.id,
             name: k.name,
+            format: k.format,
             prefix: k.keyPrefix,
             lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
             revoked: !!k.revokedAt,
@@ -158,6 +168,9 @@ claude`}
             createKey: t("createKey"),
             keyName: t("keyName"),
             keyCreated: t("keyCreated"),
+            format: t("format"),
+            openai: t("openai"),
+            anthropic: t("anthropic"),
             revoke: t("revoke"),
             revoked: t("revoked"),
             lastUsed: t("lastUsed"),

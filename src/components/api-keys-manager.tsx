@@ -7,6 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 type KeyRow = {
   id: string;
   name: string;
+  format: string;
   prefix: string;
   lastUsedAt: string | null;
   revoked: boolean;
@@ -16,6 +17,9 @@ type Labels = {
   createKey: string;
   keyName: string;
   keyCreated: string;
+  format: string;
+  openai: string;
+  anthropic: string;
   revoke: string;
   revoked: string;
   lastUsed: string;
@@ -31,13 +35,14 @@ export function ApiKeysManager({
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [format, setFormat] = useState<"openai" | "anthropic">("openai");
   const [newKey, setNewKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function create() {
     setLoading(true);
     try {
-      const { key } = await createApiKeyAction(name || "Ma clé");
+      const { key } = await createApiKeyAction(name || "Ma clé", format);
       setNewKey(key);
       setName("");
       router.refresh();
@@ -48,13 +53,27 @@ export function ApiKeysManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={labels.keyName}
           className="nb-input flex-1"
         />
+        <label className="sr-only" htmlFor="api-key-format">
+          {labels.format}
+        </label>
+        <select
+          id="api-key-format"
+          value={format}
+          onChange={(e) =>
+            setFormat(e.target.value === "anthropic" ? "anthropic" : "openai")
+          }
+          className="nb-input"
+        >
+          <option value="openai">{labels.openai}</option>
+          <option value="anthropic">{labels.anthropic}</option>
+        </select>
         <button
           onClick={create}
           disabled={loading}
@@ -80,6 +99,7 @@ export function ApiKeysManager({
                 <span className="font-mono text-muted">({k.prefix}…)</span>
               </p>
               <p className="text-xs text-muted">
+                <span className="font-bold">{k.format}</span> ·{" "}
                 {labels.lastUsed}:{" "}
                 {k.lastUsedAt
                   ? new Date(k.lastUsedAt).toLocaleString()

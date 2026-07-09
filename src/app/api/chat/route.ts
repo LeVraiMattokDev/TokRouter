@@ -1,11 +1,65 @@
 import { NextRequest } from "next/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { conversations, messages } from "@/db/schema";
+import { conversations, messageAttachments, messages } from "@/db/schema";
+import {
+  attachmentPromptBlock,
+  MAX_ATTACHMENT_FILES,
+  prepareAttachment,
+  type ImagePromptPart,
+} from "@/lib/attachments";
 import { getSession, hasActiveSubscription } from "@/lib/session";
-import { forwardChatCompletion, openAiError } from "@/lib/openrouter";
+import {
+  checkModelAndBalance,
+  forwardChatCompletion,
+  openAiError,
+} from "@/lib/openrouter";
 
 export const maxDuration = 300;
+export const runtime = "nodejs";
+
+type ParsedChatBody = {
+  conversationId?: string;
+  model?: string;
+  content: string;
+  files: File[];
+};
+
+async function parseChatBody(req: NextRequest): Promise<ParsedChatBody> {
+  const contentType = req.headers.get("content-type") ?? "";
+  if (contentType.includes("multipart/form-data")) {
+    const form = await req.formData();
+    return {
+      conversationId: String(form.get("conversationId") ?? "") || undefined,
+      model: String(form.get("model") ?? "") || undefined,
+      content: String(form.get("content") ?? ""),
+      files: form
+        .getAll("files")
+        .filter((value): value is File => value instanceof File)
+        .slice(0, MAX_ATTACHMENT_FILES),
+    };
+  }
+
+  const body = (await req.json()) as {
+    conversationId?: string;
+    model?: string;
+    content?: string;
+  };
+  return {
+    conversationId: body.conversationId,
+    model: body.model,
+    content: body.content ?? "",
+    files: [],
+  };
+}
+
+function promptMessageContent(
+  content: string,
+  attachments: { filename: string; extractedText: string }[],
+) {
+  const base = content.trim() || "Analyse les fichiers joints.";
+  return `${base}${attachmentPromptBlock(attachments)}`;
+}
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -16,15 +70,23 @@ export async function POST(req: NextRequest) {
     return openAiError(402, "Abonnement requis.", "subscription_required");
   }
 
-  const body = (await req.json()) as {
-    conversationId?: string;
-    model?: string;
-    content?: string;
-  };
-  const { conversationId, model, content } = body;
-  if (!model || !content?.trim()) {
-    return openAiError(400, "model et content sont requis.", "invalid_request");
+  let body: ParsedChatBody;
+  try {
+    body = await parseChatBody(req);
+  } catch {
+    return openAiError(400, "Requête invalide.", "invalid_request");
   }
+  const { conversationId, model, content, files } = body;
+  if (!model || (!content.trim() && files.length === 0)) {
+    return openAiError(
+      400,
+      "model et content ou fichiers sont requis.",
+      "invalid_request",
+    );
+  }
+
+  const accessError = await checkModelAndBalance(model, userId);
+  if (accessError) return accessError;
 
   // Charge ou crée la conversation
   let convId = conversationId ?? null;
@@ -36,7 +98,10 @@ export async function POST(req: NextRequest) {
       .limit(1);
     if (!conv) return openAiError(404, "Conversation introuvable.", "not_found");
   } else {
-    const title = content.trim().slice(0, 60) || "Nouvelle conversation";
+    const title =
+      content.trim().slice(0, 60) ||
+      files[0]?.name?.slice(0, 60) ||
+      "Nouvelle conversation";
     const [conv] = await db
       .insert(conversations)
       .values({ userId, title, model })
@@ -44,22 +109,99 @@ export async function POST(req: NextRequest) {
     convId = conv.id;
   }
 
-  await db.insert(messages).values({
+  const extractedAttachments = [];
+  try {
+    for (const file of files) {
+      extractedAttachments.push(await prepareAttachment(file));
+    }
+  } catch (err) {
+    const code = (err as Error).message;
+    return openAiError(
+      400,
+      code === "FILE_TOO_LARGE"
+        ? "Fichier trop volumineux."
+        : "Impossible de lire ce fichier.",
+      "invalid_file",
+    );
+  }
+
+  const displayContent =
+    content.trim() ||
+    `Fichier${extractedAttachments.length > 1 ? "s" : ""} joint${extractedAttachments.length > 1 ? "s" : ""}: ${extractedAttachments
+      .map((f) => f.filename)
+      .join(", ")}`;
+
+  const [userMessage] = await db.insert(messages).values({
     conversationId: convId,
     role: "user",
-    content: content.trim(),
-  });
+    content: displayContent,
+  }).returning();
+
+  if (extractedAttachments.length > 0) {
+    await db.insert(messageAttachments).values(
+      extractedAttachments.map((file) => ({
+        messageId: userMessage.id,
+        filename: file.filename,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        extractedText: file.extractedText,
+      })),
+    );
+  }
 
   // Historique (40 derniers messages)
   const history = await db
-    .select({ role: messages.role, content: messages.content })
+    .select({ id: messages.id, role: messages.role, content: messages.content })
     .from(messages)
     .where(eq(messages.conversationId, convId))
     .orderBy(asc(messages.createdAt));
   const recent = history.slice(-40);
+  const recentIds = recent.map((m) => m.id);
+  const attachments =
+    recentIds.length > 0
+      ? await db
+          .select({
+            messageId: messageAttachments.messageId,
+            filename: messageAttachments.filename,
+            extractedText: messageAttachments.extractedText,
+          })
+          .from(messageAttachments)
+          .where(inArray(messageAttachments.messageId, recentIds))
+      : [];
+  const attachmentsByMessage = new Map<string, typeof attachments>();
+  for (const attachment of attachments) {
+    const group = attachmentsByMessage.get(attachment.messageId) ?? [];
+    group.push(attachment);
+    attachmentsByMessage.set(attachment.messageId, group);
+  }
+  const currentImageParts = extractedAttachments
+    .map((a) => a.imagePart)
+    .filter((part): part is ImagePromptPart => !!part);
+  const promptMessages = recent.map((m) => {
+    const text =
+      m.role === "user"
+        ? promptMessageContent(
+            m.content,
+            attachmentsByMessage.get(m.id)?.map((a) => ({
+              filename: a.filename,
+              extractedText: a.extractedText,
+            })) ?? [],
+          )
+        : m.content;
+    if (m.id === userMessage.id && currentImageParts.length > 0) {
+      return {
+        role: m.role,
+        content: [{ type: "text", text }, ...currentImageParts],
+      };
+    }
+    return {
+      role: m.role,
+      content: text,
+    };
+  });
 
   return forwardChatCompletion(
-    { model, messages: recent, stream: true },
+    { model, messages: promptMessages, stream: true },
     {
       userId,
       source: "web",

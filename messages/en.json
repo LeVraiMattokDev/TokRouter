@@ -16,7 +16,9 @@
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out",
-    "pricing": "Pricing"
+    "pricing": "Pricing",
+    "account": "My account",
+    "apiKeys": "API keys"
   },
   "landing": {
     "tagline": "All the best AI models. One interface. One API.",
@@ -64,7 +66,9 @@
     "emptySubtitle": "Pick a model and ask your question.",
     "noCredits": "Credit balance exhausted. Your credits will renew at the next billing cycle.",
     "deleteConversation": "Delete conversation",
-    "balance": "Balance"
+    "balance": "Balance",
+    "removeFile": "Remove file",
+    "attachFile": "File"
   },
   "settings": {
     "title": "Settings",
@@ -84,10 +88,14 @@
     "topupSuccess": "Credits added to your balance!",
     "apiKeys": "API keys",
     "apiKeysDesc": "Use these keys with any OpenAI-compatible SDK. Base URL: {baseUrl}",
+    "openaiSnippet": "OpenAI format:",
     "anthropicSnippet": "Also compatible with Anthropic tools (Claude Code, SDK):",
     "createKey": "Create key",
     "keyName": "Key name",
     "keyCreated": "Key created. Copy it now, it will not be shown again:",
+    "format": "Format",
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
     "revoke": "Revoke",
     "revoked": "Revoked",
     "lastUsed": "Last used",
@@ -113,8 +121,13 @@
     "requests": "Requests",
     "syncModels": "Sync from OpenRouter",
     "enabled": "Enabled",
+    "save": "Save",
+    "displayName": "Public name",
+    "modelPricingHelp": "Leave credit price fields empty to apply the OpenRouter cost with the global margin. Fill in/M or out/M to override only that side. Empty base = global base price.",
     "marginLabel": "Global margin (%)",
     "marginHelp": "Applied on the OpenRouter cost of every request.",
+    "chatBaseLabel": "Base price per chat/request (credits)",
+    "chatBaseHelp": "Charged on each call before tokens. A model can override this value on the Models page.",
     "topupRateLabel": "Credit price for top-ups (€ cents)",
     "topupRateHelp": "Used for one-time credit purchases. 100 = €1 per credit.",
     "createPlan": "Create plan",

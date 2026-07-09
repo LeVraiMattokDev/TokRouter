@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { models, usageRecords } from "@/db/schema";
 import { debitCredits, getBalance } from "./credits";
-import { getMarginPercent } from "./settings";
+import { getChatBaseCredits, getMarginPercent } from "./settings";
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
 
@@ -77,6 +77,18 @@ export async function getEnabledModels() {
     .orderBy(models.name);
 }
 
+function displayNameSql() {
+  return sql<string>`coalesce(${models.displayName}, ${models.name})`;
+}
+
+export async function getEnabledModelOptions() {
+  return db
+    .select({ id: models.id, name: displayNameSql() })
+    .from(models)
+    .where(eq(models.enabled, true))
+    .orderBy(displayNameSql());
+}
+
 // ---------------------------------------------------------------------------
 // Proxy chat completions avec facturation
 // ---------------------------------------------------------------------------
@@ -94,7 +106,7 @@ export async function checkModelAndBalance(
   userId: string,
 ): Promise<Response | null> {
   const [model] = await db
-    .select({ id: models.id })
+    .select({ id: models.id, chatBaseCredits: models.chatBaseCredits })
     .from(models)
     .where(and(eq(models.id, modelId), eq(models.enabled, true)))
     .limit(1);
@@ -106,7 +118,9 @@ export async function checkModelAndBalance(
     );
   }
   const balance = await getBalance(userId);
-  if (balance <= 0) {
+  const globalBaseCredits = await getChatBaseCredits();
+  const baseCredits = Number(model.chatBaseCredits ?? globalBaseCredits);
+  if (balance <= 0 || (baseCredits > 0 && balance < baseCredits)) {
     return openAiError(
       402,
       "Insufficient credits. Your balance will renew at the next billing cycle.",
@@ -114,6 +128,61 @@ export async function checkModelAndBalance(
     );
   }
   return null;
+}
+
+function nullableNumber(value: string | null | undefined): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+function pricedTokens(tokens: number, creditsPerMillion: number) {
+  return (tokens / 1_000_000) * creditsPerMillion;
+}
+
+async function calculateCredits(modelId: string, usage: Usage) {
+  const margin = await getMarginPercent();
+  const globalBaseCredits = await getChatBaseCredits();
+  const [model] = await db
+    .select({
+      promptPrice: models.promptPrice,
+      completionPrice: models.completionPrice,
+      promptCreditPrice: models.promptCreditPrice,
+      completionCreditPrice: models.completionCreditPrice,
+      chatBaseCredits: models.chatBaseCredits,
+    })
+    .from(models)
+    .where(eq(models.id, modelId))
+    .limit(1);
+
+  const baseCredits = nullableNumber(model?.chatBaseCredits) ?? globalBaseCredits;
+  const promptCustom = nullableNumber(model?.promptCreditPrice);
+  const completionCustom = nullableNumber(model?.completionCreditPrice);
+  const costUsd = usage.cost ?? 0;
+
+  if (!model || (promptCustom === null && completionCustom === null)) {
+    return baseCredits + costUsd * (1 + margin / 100);
+  }
+
+  const promptCatalog = nullableNumber(model.promptPrice);
+  const completionCatalog = nullableNumber(model.completionPrice);
+  if (
+    (promptCustom === null && promptCatalog === null) ||
+    (completionCustom === null && completionCatalog === null)
+  ) {
+    return baseCredits + costUsd * (1 + margin / 100);
+  }
+
+  const promptRate =
+    promptCustom ?? promptCatalog! * 1_000_000 * (1 + margin / 100);
+  const completionRate =
+    completionCustom ?? completionCatalog! * 1_000_000 * (1 + margin / 100);
+
+  return (
+    baseCredits +
+    pricedTokens(usage.prompt_tokens ?? 0, promptRate) +
+    pricedTokens(usage.completion_tokens ?? 0, completionRate)
+  );
 }
 
 /** Enregistre l'usage et débite les crédits (coût OpenRouter × (1 + marge)). */
@@ -125,9 +194,8 @@ export async function recordUsageAndDebit(opts: {
   usage: Usage;
 }) {
   const { userId, apiKeyId, source, modelId, usage } = opts;
-  const margin = await getMarginPercent();
   const costUsd = usage.cost ?? 0;
-  const credits = costUsd * (1 + margin / 100);
+  const credits = await calculateCredits(modelId, usage);
   await db.insert(usageRecords).values({
     userId,
     modelId,

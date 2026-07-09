@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { conversations, models, plans, user as userTable } from "@/db/schema";
-import { createApiKey, revokeApiKey } from "./api-keys";
+import {
+  conversations,
+  models,
+  plans,
+  user as userTable,
+} from "@/db/schema";
+import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import { grantCredits } from "./credits";
 import { syncModels } from "./openrouter";
 import { isDevMode } from "./dev-mode";
@@ -20,10 +25,13 @@ async function requireAdmin() {
 // Clés API
 // ---------------------------------------------------------------------------
 
-export async function createApiKeyAction(name: string) {
+export async function createApiKeyAction(
+  name: string,
+  format: ApiKeyFormat = "openai",
+) {
   const user = await requireUser();
   const trimmed = name.trim().slice(0, 60) || "Ma clé";
-  const { key } = await createApiKey(user.id, trimmed);
+  const { key } = await createApiKey(user.id, trimmed, format);
   revalidatePath("/settings");
   return { key };
 }
@@ -71,6 +79,36 @@ export async function setModelEnabledAction(modelId: string, enabled: boolean) {
   revalidatePath("/admin/models");
 }
 
+function nullablePrice(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) throw new Error("Prix invalide");
+  return n.toFixed(8);
+}
+
+export async function updateModelBillingAction(input: {
+  modelId: string;
+  displayName?: string;
+  promptCreditPrice?: string;
+  completionCreditPrice?: string;
+  chatBaseCredits?: string;
+}) {
+  await requireAdmin();
+  const displayName = input.displayName?.trim().slice(0, 120) || null;
+  await db
+    .update(models)
+    .set({
+      displayName,
+      promptCreditPrice: nullablePrice(input.promptCreditPrice),
+      completionCreditPrice: nullablePrice(input.completionCreditPrice),
+      chatBaseCredits: nullablePrice(input.chatBaseCredits),
+      updatedAt: new Date(),
+    })
+    .where(eq(models.id, input.modelId));
+  revalidatePath("/admin/models");
+  revalidatePath("/chat");
+}
+
 // ---------------------------------------------------------------------------
 // Admin — paramètres
 // ---------------------------------------------------------------------------
@@ -90,6 +128,16 @@ export async function setTopupRateAction(centsPerCredit: number) {
     throw new Error("Taux invalide");
   }
   await setSetting("topup_cents_per_credit", String(Math.round(centsPerCredit)));
+  revalidatePath("/admin/settings");
+}
+
+export async function setChatBaseCreditsAction(credits: number) {
+  await requireAdmin();
+  if (!Number.isFinite(credits) || credits < 0) {
+    throw new Error("Prix de base invalide");
+  }
+  await setSetting("chat_base_credits", credits.toFixed(8));
+  revalidatePath("/admin/models");
   revalidatePath("/admin/settings");
 }
 

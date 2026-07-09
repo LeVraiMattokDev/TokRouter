@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
       object: "model",
       created: Math.floor(m.createdAt.getTime() / 1000),
       owned_by: m.id.split("/")[0] ?? "tokrouter",
+      display_name: m.displayName ?? m.name,
     })),
   });
 }

@@ -7,6 +7,8 @@ const DEFAULTS: Record<string, string> = {
   margin_percent: "30",
   // Prix d'un crédit en centimes d'euro pour les recharges à la carte
   topup_cents_per_credit: "100",
+  // Frais fixe en crédits appliqué à chaque chat/requête, avant override modèle
+  chat_base_credits: "0",
 };
 
 export async function getSetting(key: string): Promise<string> {
@@ -35,4 +37,10 @@ export async function getTopupCentsPerCredit(): Promise<number> {
   const raw = await getSetting("topup_cents_per_credit");
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : 100;
+}
+
+export async function getChatBaseCredits(): Promise<number> {
+  const raw = await getSetting("chat_base_credits");
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
 }

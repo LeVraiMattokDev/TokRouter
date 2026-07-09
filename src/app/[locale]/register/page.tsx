@@ -8,14 +8,16 @@ import { Link, useRouter } from "@/i18n/navigation";
 export default function RegisterPage() {
   const t = useTranslations("auth");
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const name = String(formData.get("name") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
     setLoading(true);
     setError(null);
     const { error } = await authClient.signUp.email({ name, email, password });
@@ -43,10 +45,11 @@ export default function RegisterPage() {
             {t("name")}
           </label>
           <input
+            id="name"
+            name="name"
             type="text"
             required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
             className="nb-input w-full"
           />
         </div>
@@ -55,10 +58,11 @@ export default function RegisterPage() {
             {t("email")}
           </label>
           <input
+            id="email"
+            name="email"
             type="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
             className="nb-input w-full"
           />
         </div>
@@ -67,11 +71,12 @@ export default function RegisterPage() {
             {t("password")}
           </label>
           <input
+            id="password"
+            name="password"
             type="password"
             required
             minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
             className="nb-input w-full"
           />
         </div>

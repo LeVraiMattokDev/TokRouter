@@ -3,23 +3,41 @@ import { db } from "@/db";
 import { apiKeys } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 
-const KEY_PREFIX = "sk-tok-";
+export type ApiKeyFormat = "openai" | "anthropic";
+
+const KEY_PREFIX_BY_FORMAT: Record<ApiKeyFormat, string> = {
+  openai: "sk-tok-",
+  anthropic: "sk-ant-tok-",
+};
+
+const ACCEPTED_PREFIXES = Object.values(KEY_PREFIX_BY_FORMAT);
 
 export function hashKey(key: string): string {
   return createHash("sha256").update(key).digest("hex");
 }
 
+function normalizeFormat(format: string): ApiKeyFormat {
+  return format === "anthropic" ? "anthropic" : "openai";
+}
+
 /** Génère une clé. La clé en clair n'est retournée qu'une seule fois. */
-export async function createApiKey(userId: string, name: string) {
+export async function createApiKey(
+  userId: string,
+  name: string,
+  format: ApiKeyFormat = "openai",
+) {
+  const normalizedFormat = normalizeFormat(format);
+  const prefix = KEY_PREFIX_BY_FORMAT[normalizedFormat];
   const secret = randomBytes(32).toString("base64url");
-  const key = `${KEY_PREFIX}${secret}`;
+  const key = `${prefix}${secret}`;
   const [row] = await db
     .insert(apiKeys)
     .values({
       userId,
       name,
+      format: normalizedFormat,
       keyHash: hashKey(key),
-      keyPrefix: key.slice(0, KEY_PREFIX.length + 8),
+      keyPrefix: key.slice(0, prefix.length + 8),
     })
     .returning();
   return { key, row };
@@ -27,7 +45,9 @@ export async function createApiKey(userId: string, name: string) {
 
 /** Vérifie une clé Bearer et retourne son enregistrement, ou null. */
 export async function verifyApiKey(rawKey: string) {
-  if (!rawKey.startsWith(KEY_PREFIX)) return null;
+  if (!ACCEPTED_PREFIXES.some((prefix) => rawKey.startsWith(prefix))) {
+    return null;
+  }
   const [row] = await db
     .select()
     .from(apiKeys)

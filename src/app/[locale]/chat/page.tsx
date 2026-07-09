@@ -1,9 +1,8 @@
 import { ChatShell } from "@/components/chat-shell";
-import { getEnabledModels } from "@/lib/openrouter";
+import { getEnabledModelOptions } from "@/lib/openrouter";
 
 export default async function NewChatPage() {
-  const models = await getEnabledModels();
-  const options = models.map((m) => ({ id: m.id, name: m.name }));
+  const options = await getEnabledModelOptions();
 
   return (
     <ChatShell

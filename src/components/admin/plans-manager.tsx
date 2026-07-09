@@ -63,9 +63,9 @@ export function PlansManager({
     <div className="space-y-6">
       <form
         onSubmit={create}
-        className="nb-card p-5 grid sm:grid-cols-5 gap-3 items-end"
+        className="nb-card p-4 grid gap-3 items-end sm:p-5 md:grid-cols-5"
       >
-        <div className="sm:col-span-2">
+        <div className="md:col-span-2">
           <label className="block text-xs text-muted mb-1">
             {labels.planName}
           </label>
@@ -110,7 +110,7 @@ export function PlansManager({
         >
           {busy ? "…" : labels.createPlan}
         </button>
-        <div className="sm:col-span-5">
+        <div className="md:col-span-5">
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -123,8 +123,8 @@ export function PlansManager({
         </div>
       </form>
 
-      <div className="nb-card p-5 overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="nb-card p-3 overflow-x-auto sm:p-5">
+        <table className="min-w-[560px] w-full text-sm">
           <thead>
             <tr className="text-left border-b-2 border-ink">
               <th className="py-2">{labels.planName}</th>

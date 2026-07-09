@@ -16,7 +16,9 @@
     "login": "Connexion",
     "register": "Créer un compte",
     "logout": "Déconnexion",
-    "pricing": "Tarifs"
+    "pricing": "Tarifs",
+    "account": "Mon compte",
+    "apiKeys": "Clés API"
   },
   "landing": {
     "tagline": "Tous les meilleurs modèles d'IA. Une seule interface. Une seule API.",
@@ -64,7 +66,9 @@
     "emptySubtitle": "Choisissez un modèle et posez votre question.",
     "noCredits": "Solde de crédits épuisé. Vos crédits seront renouvelés à la prochaine facturation.",
     "deleteConversation": "Supprimer la conversation",
-    "balance": "Solde"
+    "balance": "Solde",
+    "removeFile": "Retirer le fichier",
+    "attachFile": "Fichier"
   },
   "settings": {
     "title": "Paramètres",
@@ -84,10 +88,14 @@
     "topupSuccess": "Crédits ajoutés à ton solde !",
     "apiKeys": "Clés API",
     "apiKeysDesc": "Utilisez ces clés avec n'importe quel SDK compatible OpenAI. URL de base : {baseUrl}",
+    "openaiSnippet": "Format OpenAI :",
     "anthropicSnippet": "Aussi compatible avec les outils Anthropic (Claude Code, SDK) :",
     "createKey": "Créer une clé",
     "keyName": "Nom de la clé",
     "keyCreated": "Clé créée. Copiez-la maintenant, elle ne sera plus affichée :",
+    "format": "Format",
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
     "revoke": "Révoquer",
     "revoked": "Révoquée",
     "lastUsed": "Dernière utilisation",
@@ -113,8 +121,13 @@
     "requests": "Requêtes",
     "syncModels": "Synchroniser depuis OpenRouter",
     "enabled": "Activé",
+    "save": "Enregistrer",
+    "displayName": "Nom public",
+    "modelPricingHelp": "Laissez les champs de prix crédits vides pour appliquer le coût OpenRouter avec la marge globale. Renseignez in/M ou out/M pour remplacer seulement cette partie. Base vide = prix de base global.",
     "marginLabel": "Marge globale (%)",
     "marginHelp": "Appliquée sur le coût OpenRouter de chaque requête.",
+    "chatBaseLabel": "Prix de base par chat/requête (crédits)",
+    "chatBaseHelp": "Débité à chaque appel avant les tokens. Un modèle peut remplacer cette valeur sur la page Modèles.",
     "topupRateLabel": "Prix d'un crédit à la recharge (centimes €)",
     "topupRateHelp": "Utilisé pour l'achat de crédits à la carte. 100 = 1 € par crédit.",
     "createPlan": "Créer un plan",

@@ -8,13 +8,15 @@ import { Link, useRouter } from "@/i18n/navigation";
 export default function LoginPage() {
   const t = useTranslations("auth");
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
     setLoading(true);
     setError(null);
     const { error } = await authClient.signIn.email({ email, password });
@@ -41,10 +43,11 @@ export default function LoginPage() {
             {t("email")}
           </label>
           <input
+            id="email"
+            name="email"
             type="email"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
             className="nb-input w-full"
           />
         </div>
@@ -53,10 +56,11 @@ export default function LoginPage() {
             {t("password")}
           </label>
           <input
+            id="password"
+            name="password"
             type="password"
             required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
             className="nb-input w-full"
           />
         </div>

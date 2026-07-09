@@ -29,9 +29,9 @@ export default async function AdminLayout({
   ] as const;
 
   return (
-    <div className="min-h-screen max-w-5xl mx-auto px-6 py-10">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-black">
+    <div className="min-h-screen max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-10">
+      <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-black sm:text-3xl">
           <span className="bg-green px-2 border-2 border-ink rounded-md inline-block">
             {t("title")}
           </span>
@@ -40,9 +40,13 @@ export default async function AdminLayout({
           ← Chat
         </Link>
       </div>
-      <nav className="flex flex-wrap gap-2 mb-8 text-sm">
+      <nav className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-2 text-sm sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {tabs.map(([href, label]) => (
-          <Link key={href} href={href} className="nb-btn py-1.5 hover:bg-green">
+          <Link
+            key={href}
+            href={href}
+            className="nb-btn shrink-0 py-1.5 hover:bg-green"
+          >
             {label}
           </Link>
         ))}

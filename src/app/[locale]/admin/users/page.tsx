@@ -10,8 +10,8 @@ export default async function AdminUsersPage() {
   const users = await db.select().from(user).orderBy(desc(user.createdAt));
 
   return (
-    <div className="nb-card p-5 overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="nb-card p-3 overflow-x-auto sm:p-5">
+      <table className="min-w-[680px] w-full text-sm">
         <thead>
           <tr className="text-left border-b-2 border-ink">
             <th className="py-2 font-black">Email</th>

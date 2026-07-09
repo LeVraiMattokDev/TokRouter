@@ -133,12 +133,22 @@ export const models = pgTable("models", {
   // Id OpenRouter, ex: "openai/gpt-4o"
   id: text("id").primaryKey(),
   name: text("name").notNull(),
+  // Nom public optionnel choisi par l'admin. `name` reste synchronisé OpenRouter.
+  displayName: text("display_name"),
   description: text("description"),
   contextLength: integer("context_length"),
   // Prix OpenRouter en USD par token (informatif ; la facturation réelle
   // utilise le coût exact retourné par OpenRouter)
   promptPrice: numeric("prompt_price", { precision: 20, scale: 12 }),
   completionPrice: numeric("completion_price", { precision: 20, scale: 12 }),
+  // Tarifs custom en crédits par million de tokens. Null = coût OpenRouter + marge.
+  promptCreditPrice: numeric("prompt_credit_price", { precision: 16, scale: 8 }),
+  completionCreditPrice: numeric("completion_credit_price", {
+    precision: 16,
+    scale: 8,
+  }),
+  // Frais fixe par requête/chat pour ce modèle. Null = réglage global.
+  chatBaseCredits: numeric("chat_base_credits", { precision: 16, scale: 8 }),
   enabled: boolean("enabled").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -156,6 +166,7 @@ export const apiKeys = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    format: text("format").notNull().default("openai"), // openai | anthropic
     keyHash: text("key_hash").notNull().unique(),
     keyPrefix: text("key_prefix").notNull(),
     lastUsedAt: timestamp("last_used_at"),
@@ -197,6 +208,22 @@ export const messages = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt)],
+);
+
+export const messageAttachments = pgTable(
+  "message_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    extractedText: text("extracted_text").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("message_attachments_message_idx").on(t.messageId)],
 );
 
 // ---------------------------------------------------------------------------
