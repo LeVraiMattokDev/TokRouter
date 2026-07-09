@@ -474,6 +474,9 @@ export async function forceUserPlanAction(
     await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
     await db.delete(apiKeys).where(eq(apiKeys.userId, userId));
   } else {
+    const [plan] = await db.select().from(plans).where(eq(plans.id, planId)).limit(1);
+    if (!plan) throw new Error("Plan introuvable");
+
     const oneMonthFromNow = new Date();
     oneMonthFromNow.setMonth(oneMonthFromNow.getMonth() + 1);
 
@@ -505,6 +508,14 @@ export async function forceUserPlanAction(
         currentPeriodEnd: oneMonthFromNow,
       });
     }
+
+    // Crédite immédiatement les crédits mensuels du plan attribué.
+    await grantCredits({
+      userId,
+      amount: Number(plan.creditsPerMonth),
+      description: `Crédits mensuels — plan ${plan.name} (attribué par un admin)`,
+      ref: `admin_force:${userId}:${planId}:${Date.now()}`,
+    });
   }
 
   revalidatePath("/admin/users");
