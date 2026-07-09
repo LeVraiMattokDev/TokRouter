@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   conversations,
   models,
   plans,
+  subscriptions,
   user as userTable,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
@@ -190,6 +191,87 @@ export async function createPlanAction(input: {
 export async function setPlanActiveAction(planId: string, active: boolean) {
   await requireAdmin();
   await db.update(plans).set({ active }).where(eq(plans.id, planId));
+  revalidatePath("/admin/plans");
+  revalidatePath("/subscribe");
+}
+
+export async function updatePlanAction(input: {
+  planId: string;
+  name: string;
+  description?: string;
+  priceEuros: number;
+  creditsPerMonth: number;
+  active: boolean;
+}) {
+  await requireAdmin();
+  const name = input.name.trim();
+  const description = input.description?.trim() || null;
+  if (!name || input.priceEuros <= 0 || input.creditsPerMonth <= 0) {
+    throw new Error("Plan invalide");
+  }
+
+  const [plan] = await db
+    .select()
+    .from(plans)
+    .where(eq(plans.id, input.planId))
+    .limit(1);
+  if (!plan) throw new Error("Plan introuvable");
+
+  const nextPriceCents = Math.round(input.priceEuros * 100);
+  let stripePriceId = plan.stripePriceId;
+
+  if (!isDevMode()) {
+    await getStripe().products.update(plan.stripeProductId, {
+      name: `TokRouter — ${name}`,
+      description: description || undefined,
+      active: input.active,
+    });
+
+    if (nextPriceCents !== plan.priceCents) {
+      const price = await getStripe().prices.create({
+        product: plan.stripeProductId,
+        unit_amount: nextPriceCents,
+        currency: plan.currency,
+        recurring: { interval: "month" },
+      });
+      stripePriceId = price.id;
+    }
+  }
+
+  await db
+    .update(plans)
+    .set({
+      name,
+      description,
+      priceCents: nextPriceCents,
+      creditsPerMonth: input.creditsPerMonth.toFixed(8),
+      active: input.active,
+      stripePriceId,
+    })
+    .where(eq(plans.id, input.planId));
+  revalidatePath("/admin/plans");
+  revalidatePath("/subscribe");
+}
+
+export async function deletePlanAction(planId: string) {
+  await requireAdmin();
+  const [[plan], [usage]] = await Promise.all([
+    db.select().from(plans).where(eq(plans.id, planId)).limit(1),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(subscriptions)
+      .where(eq(subscriptions.planId, planId)),
+  ]);
+  if (!plan) throw new Error("Plan introuvable");
+  if (usage.n > 0) {
+    throw new Error("Impossible de supprimer un plan avec des abonnements");
+  }
+
+  if (!isDevMode()) {
+    await getStripe().products.update(plan.stripeProductId, { active: false });
+  }
+
+  await db.delete(plans).where(eq(plans.id, planId));
   revalidatePath("/admin/plans");
   revalidatePath("/subscribe");
 }

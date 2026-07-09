@@ -135,6 +135,10 @@
     "planPrice": "Price (€/month)",
     "planCredits": "Credits/month",
     "planActive": "Active",
+    "save": "Save",
+    "delete": "Delete",
+    "deletePlanConfirm": "Delete this plan? This action is permanent.",
+    "deletePlanBlocked": "You cannot delete a plan that already has subscriptions.",
     "role": "Role",
     "makeAdmin": "Promote to admin",
     "adjustCredits": "Adjust credits"

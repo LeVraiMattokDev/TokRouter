@@ -135,6 +135,10 @@
     "planPrice": "Prix (€/mois)",
     "planCredits": "Crédits/mois",
     "planActive": "Actif",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "deletePlanConfirm": "Supprimer ce plan ? Cette action est définitive.",
+    "deletePlanBlocked": "Impossible de supprimer un plan qui a déjà des abonnements.",
     "role": "Rôle",
     "makeAdmin": "Promouvoir admin",
     "adjustCredits": "Ajuster les crédits"
