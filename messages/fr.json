@@ -18,6 +18,7 @@
     "register": "Créer un compte",
     "logout": "Déconnexion",
     "pricing": "Tarifs",
+    "models": "Modèles",
     "account": "Mon compte",
     "apiKeys": "Clés API"
   },
@@ -60,7 +61,20 @@
     "registerError": "Impossible de créer le compte",
     "nameRequired": "Le nom est requis.",
     "emailInvalid": "Email invalide.",
-    "passwordTooShort": "8 caractères minimum."
+    "passwordTooShort": "8 caractères minimum.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "forgotPasswordTitle": "Mot de passe oublié",
+    "forgotPasswordDesc": "Entrez votre email, nous vous envoyons un lien pour réinitialiser votre mot de passe.",
+    "forgotPasswordButton": "Envoyer le lien",
+    "forgotPasswordSuccess": "Si cet email existe dans notre système, vous recevrez un lien de réinitialisation.",
+    "backToLogin": "Retour à la connexion",
+    "resetPasswordTitle": "Nouveau mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "resetPasswordButton": "Réinitialiser le mot de passe",
+    "resetPasswordSuccess": "Mot de passe mis à jour. Redirection vers la connexion…",
+    "resetPasswordInvalidToken": "Lien invalide ou expiré. Redemandez un nouveau lien.",
+    "passwordMismatch": "Les mots de passe ne correspondent pas."
   },
   "subscribe": {
     "title": "Choisissez votre abonnement",
@@ -195,6 +209,8 @@
     "freeTierCharLimitHelp": "Nombre maximal de caractères autorisés par message pour les utilisateurs gratuits.",
     "freeTierMsgLimitLabel": "Limite de messages/jour (Gratuit)",
     "freeTierMsgLimitHelp": "Nombre maximal de requêtes gratuites autorisées par jour pour les utilisateurs non abonnés.",
+    "apiRateLimitLabel": "Limite de débit API (req/minute)",
+    "apiRateLimitHelp": "Nombre maximal de requêtes par minute autorisées par clé API sur /api/v1. Affiché publiquement sur la page Modèles.",
     "createPlan": "Créer un plan",
     "planName": "Nom",
     "planPrice": "Prix (€/mois)",
@@ -220,5 +236,24 @@
     "none": "Aucun",
     "settingsSaved": "Enregistré",
     "perCredit": "/crédit"
+  },
+  "models": {
+    "badge": "Catalogue",
+    "title": "Modèles & tarifs",
+    "subtitle": "Tous les modèles activés sur TokRouter, avec leur identifiant pour l'API et leur prix en crédits par million de tokens.",
+    "marginNoteLabel": "Marge appliquée",
+    "marginNote": "Une marge de {margin}% est appliquée sur le coût brut d'OpenRouter. Les prix ci-dessous l'incluent déjà.",
+    "rateLimitLabel": "Limite de débit API",
+    "rateLimitNote": "{limit} requêtes par minute maximum, par clé API, sur /api/v1/chat/completions et /api/v1/messages.",
+    "colModel": "Modèle",
+    "colApiId": "Identifiant API",
+    "colContext": "Contexte",
+    "colPromptPrice": "Prix entrée (crédits/M)",
+    "colCompletionPrice": "Prix sortie (crédits/M)",
+    "colBase": "Frais fixe/req.",
+    "colFreeTier": "Gratuit",
+    "freeTierYes": "Accessible",
+    "noModels": "Aucun modèle activé pour le moment.",
+    "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact retourné par OpenRouter, généralement identique à ces valeurs."
   }
 }

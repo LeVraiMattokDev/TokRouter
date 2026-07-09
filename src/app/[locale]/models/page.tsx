@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import { asc, eq } from "drizzle-orm";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { db } from "@/db";
+import { models } from "@/db/schema";
+import { estimateDisplayRates } from "@/lib/openrouter";
+import {
+  getApiRateLimitPerMinute,
+  getChatBaseCredits,
+  getMarginPercent,
+} from "@/lib/settings";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "models" });
+  return {
+    title: `${t("title")} — TokRouter`,
+    description: t("subtitle"),
+  };
+}
+
+function formatRate(rate: number | null, locale: string) {
+  if (rate === null) return "—";
+  return rate.toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+}
+
+export default async function ModelsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations("models");
+
+  const [enabledModels, margin, globalBaseCredits, rateLimitPerMinute] =
+    await Promise.all([
+      db
+        .select()
+        .from(models)
+        .where(eq(models.enabled, true))
+        .orderBy(asc(models.name)),
+      getMarginPercent(),
+      getChatBaseCredits(),
+      getApiRateLimitPerMinute(),
+    ]);
+
+  const rows = enabledModels.map((m) => {
+    const { promptRate, completionRate } = estimateDisplayRates(m, margin);
+    const baseCredits =
+      m.chatBaseCredits !== null ? Number(m.chatBaseCredits) : globalBaseCredits;
+    return {
+      id: m.id,
+      name: m.displayName ?? m.name,
+      contextLength: m.contextLength,
+      freeTierAccess: m.freeTierAccess,
+      promptRate,
+      completionRate,
+      baseCredits,
+    };
+  });
+
+  return (
+    <div className="min-h-screen max-w-5xl mx-auto px-4 py-12 sm:px-6 sm:py-16">
+      <div className="max-w-2xl">
+        <span className="nb-tag bg-blue mb-4 inline-block">{t("badge")}</span>
+        <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
+          {t("title")}
+        </h1>
+        <p className="mt-3 text-muted font-medium leading-relaxed">
+          {t("subtitle")}
+        </p>
+      </div>
+
+      <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <div className="nb-card p-4 bg-yellow">
+          <p className="text-xs font-bold uppercase">{t("marginNoteLabel")}</p>
+          <p className="mt-1 text-sm font-medium leading-relaxed">
+            {t("marginNote", { margin })}
+          </p>
+        </div>
+        <div className="nb-card p-4 bg-pink">
+          <p className="text-xs font-bold uppercase">{t("rateLimitLabel")}</p>
+          <p className="mt-1 text-sm font-medium leading-relaxed">
+            {t("rateLimitNote", { limit: rateLimitPerMinute })}
+          </p>
+        </div>
+      </div>
+
+      <div className="nb-card mt-8 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left border-b-2 border-ink bg-card">
+              <th className="py-3 px-4 font-black">{t("colModel")}</th>
+              <th className="py-3 px-4 font-black">{t("colApiId")}</th>
+              <th className="py-3 px-4 text-right font-black">
+                {t("colContext")}
+              </th>
+              <th className="py-3 px-4 text-right font-black">
+                {t("colPromptPrice")}
+              </th>
+              <th className="py-3 px-4 text-right font-black">
+                {t("colCompletionPrice")}
+              </th>
+              <th className="py-3 px-4 text-right font-black">
+                {t("colBase")}
+              </th>
+              <th className="py-3 px-4 text-center font-black">
+                {t("colFreeTier")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => (
+              <tr key={m.id} className="border-b border-ink/20 align-top">
+                <td className="py-3 px-4 font-bold">{m.name}</td>
+                <td className="py-3 px-4">
+                  <code className="nb-flat inline-block px-2 py-1 text-xs font-mono">
+                    {m.id}
+                  </code>
+                </td>
+                <td className="py-3 px-4 text-right font-medium">
+                  {m.contextLength
+                    ? m.contextLength.toLocaleString(locale)
+                    : "—"}
+                </td>
+                <td className="py-3 px-4 text-right font-mono">
+                  {formatRate(m.promptRate, locale)}
+                </td>
+                <td className="py-3 px-4 text-right font-mono">
+                  {formatRate(m.completionRate, locale)}
+                </td>
+                <td className="py-3 px-4 text-right font-mono">
+                  {m.baseCredits > 0 ? m.baseCredits.toFixed(4) : "—"}
+                </td>
+                <td className="py-3 px-4 text-center">
+                  {m.freeTierAccess ? (
+                    <span className="nb-tag bg-green text-xs">
+                      {t("freeTierYes")}
+                    </span>
+                  ) : (
+                    <span className="text-muted text-xs font-bold">—</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td
+                  colSpan={7}
+                  className="py-6 px-4 text-center text-muted font-medium"
+                >
+                  {t("noModels")}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-4 text-xs text-muted font-medium leading-relaxed">
+        {t("pricingUnit")}
+      </p>
+    </div>
+  );
+}

@@ -7,6 +7,7 @@ import {
   numeric,
   uuid,
   index,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -266,3 +267,19 @@ export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+// ---------------------------------------------------------------------------
+// Rate limiting (fenêtres fixes d'une minute, compteur partagé en base pour
+// fonctionner correctement en cluster PM2 multi-process)
+// ---------------------------------------------------------------------------
+
+export const rateLimitCounters = pgTable(
+  "rate_limit_counters",
+  {
+    // Ex: "apikey:<uuid>"
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);

@@ -7,6 +7,7 @@ import {
   setTopupRateAction,
   setFreeTierCharLimitAction,
   setFreeTierMsgLimitAction,
+  setApiRateLimitAction,
 } from "@/lib/actions";
 import { useRouter } from "@/i18n/navigation";
 
@@ -21,6 +22,8 @@ type Labels = {
   freeTierCharLimitHelp: string;
   freeTierMsgLimitLabel: string;
   freeTierMsgLimitHelp: string;
+  apiRateLimitLabel: string;
+  apiRateLimitHelp: string;
   saved: string;
   perCredit: string;
 };
@@ -94,6 +97,7 @@ export function PricingSettingsForm({
   initialChatBaseCredits,
   initialFreeTierCharLimit,
   initialFreeTierMsgLimit,
+  initialApiRateLimit,
   labels,
 }: {
   initialMargin: number;
@@ -101,6 +105,7 @@ export function PricingSettingsForm({
   initialChatBaseCredits: number;
   initialFreeTierCharLimit: number;
   initialFreeTierMsgLimit: number;
+  initialApiRateLimit: number;
   labels: Labels;
 }) {
   return (
@@ -144,6 +149,14 @@ export function PricingSettingsForm({
         step="1"
         unit="messages / jour"
         onSave={(v) => setFreeTierMsgLimitAction(v)}
+      />
+      <SettingField
+        label={labels.apiRateLimitLabel}
+        help={labels.apiRateLimitHelp}
+        initialValue={initialApiRateLimit}
+        step="1"
+        unit="req / minute"
+        onSave={(v) => setApiRateLimitAction(v)}
       />
     </div>
   );

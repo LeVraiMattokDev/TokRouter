@@ -18,6 +18,7 @@
     "register": "Sign up",
     "logout": "Log out",
     "pricing": "Pricing",
+    "models": "Models",
     "account": "My account",
     "apiKeys": "API keys"
   },
@@ -60,7 +61,20 @@
     "registerError": "Could not create the account",
     "nameRequired": "Name is required.",
     "emailInvalid": "Invalid email.",
-    "passwordTooShort": "8 characters minimum."
+    "passwordTooShort": "8 characters minimum.",
+    "forgotPassword": "Forgot password?",
+    "forgotPasswordTitle": "Forgot password",
+    "forgotPasswordDesc": "Enter your email and we'll send you a link to reset your password.",
+    "forgotPasswordButton": "Send reset link",
+    "forgotPasswordSuccess": "If this email exists in our system, you'll receive a reset link.",
+    "backToLogin": "Back to login",
+    "resetPasswordTitle": "New password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "resetPasswordButton": "Reset password",
+    "resetPasswordSuccess": "Password updated. Redirecting to login…",
+    "resetPasswordInvalidToken": "Invalid or expired link. Request a new one.",
+    "passwordMismatch": "Passwords do not match."
   },
   "subscribe": {
     "title": "Choose your subscription",
@@ -195,6 +209,8 @@
     "freeTierCharLimitHelp": "Maximum characters allowed per message for users on the free tier.",
     "freeTierMsgLimitLabel": "Daily messages limit (Free)",
     "freeTierMsgLimitHelp": "Maximum free requests allowed per day for users without an active subscription.",
+    "apiRateLimitLabel": "API rate limit (req/minute)",
+    "apiRateLimitHelp": "Maximum requests per minute allowed per API key on /api/v1. Shown publicly on the Models page.",
     "createPlan": "Create plan",
     "planName": "Name",
     "planPrice": "Price (€/month)",
@@ -220,5 +236,24 @@
     "none": "None",
     "settingsSaved": "Saved",
     "perCredit": "/credit"
+  },
+  "models": {
+    "badge": "Catalog",
+    "title": "Models & pricing",
+    "subtitle": "All models enabled on TokRouter, with their API identifier and price in credits per million tokens.",
+    "marginNoteLabel": "Margin applied",
+    "marginNote": "A {margin}% margin is applied on top of OpenRouter's raw cost. The prices below already include it.",
+    "rateLimitLabel": "API rate limit",
+    "rateLimitNote": "{limit} requests per minute maximum, per API key, on /api/v1/chat/completions and /api/v1/messages.",
+    "colModel": "Model",
+    "colApiId": "API identifier",
+    "colContext": "Context",
+    "colPromptPrice": "Input price (credits/M)",
+    "colCompletionPrice": "Output price (credits/M)",
+    "colBase": "Fixed fee/req.",
+    "colFreeTier": "Free",
+    "freeTierYes": "Available",
+    "noModels": "No models enabled yet.",
+    "pricingUnit": "Indicative prices in credits per 1,000,000 tokens (1 credit = 1 USD billed). Actual billing uses the exact cost returned by OpenRouter, generally identical to these values."
   }
 }

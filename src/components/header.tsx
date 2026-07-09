@@ -26,6 +26,9 @@ export async function Header({ locale }: { locale: string }) {
           <Link href="/subscribe" className="hover:bg-yellow px-1">
             {tNav("pricing")}
           </Link>
+          <Link href="/models" className="hover:bg-yellow px-1">
+            {tNav("models")}
+          </Link>
           <Link href="/chat" className="nb-btn bg-blue text-ink">
             {tNav("chat")}
           </Link>

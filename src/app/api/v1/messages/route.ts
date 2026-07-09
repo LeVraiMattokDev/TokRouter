@@ -14,6 +14,7 @@ import {
   recordUsageAndDebit,
 } from "@/lib/openrouter";
 import { hasActiveSubscription } from "@/lib/session";
+import { checkApiRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 export const maxDuration = 300;
 
@@ -31,6 +32,26 @@ export async function POST(req: NextRequest) {
       401,
       "authentication_error",
       "Invalid API key. Create one in your TokRouter settings.",
+    );
+  }
+
+  const rateLimit = await checkApiRateLimit(`apikey:${apiKey.id}`);
+  if (!rateLimit.allowed) {
+    return Response.json(
+      {
+        type: "error",
+        error: {
+          type: "rate_limit_error",
+          message: `Rate limit exceeded: ${rateLimit.limit} requests/minute. Try again shortly.`,
+        },
+      },
+      {
+        status: 429,
+        headers: {
+          ...rateLimitHeaders(rateLimit),
+          "Retry-After": String(Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)),
+        },
+      },
     );
   }
 
@@ -123,7 +144,9 @@ export async function POST(req: NextRequest) {
         usage: json.usage,
       });
     }
-    return Response.json(openAIResponseToAnthropic(json));
+    return Response.json(openAIResponseToAnthropic(json), {
+      headers: rateLimitHeaders(rateLimit),
+    });
   }
 
   // --- Streamé : traduction SSE OpenAI → SSE Anthropic ----------------------
@@ -148,6 +171,7 @@ export async function POST(req: NextRequest) {
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
+      ...rateLimitHeaders(rateLimit),
     },
   });
 }

@@ -77,6 +77,42 @@ export async function getEnabledModels() {
     .orderBy(models.name);
 }
 
+/**
+ * Estimation du prix affiché (crédits / million de tokens), à titre
+ * informatif pour la page publique. Ne reflète pas forcément le mode de
+ * calcul exact de la facturation (voir `calculateCredits`) : quand aucun prix
+ * custom n'est défini pour un modèle, la facturation réelle utilise le coût
+ * exact retourné par OpenRouter plutôt que le prix catalogue ci-dessous
+ * (généralement identique, à d'éventuels ajustements OpenRouter près).
+ */
+export function estimateDisplayRates(
+  model: {
+    promptPrice: string | null;
+    completionPrice: string | null;
+    promptCreditPrice: string | null;
+    completionCreditPrice: string | null;
+  },
+  marginPercent: number,
+): { promptRate: number | null; completionRate: number | null } {
+  const promptCustom = nullableNumber(model.promptCreditPrice);
+  const completionCustom = nullableNumber(model.completionCreditPrice);
+  const promptCatalog = nullableNumber(model.promptPrice);
+  const completionCatalog = nullableNumber(model.completionPrice);
+
+  const promptRate =
+    promptCustom ??
+    (promptCatalog !== null
+      ? promptCatalog * 1_000_000 * (1 + marginPercent / 100)
+      : null);
+  const completionRate =
+    completionCustom ??
+    (completionCatalog !== null
+      ? completionCatalog * 1_000_000 * (1 + marginPercent / 100)
+      : null);
+
+  return { promptRate, completionRate };
+}
+
 function displayNameSql() {
   return sql<string>`coalesce(${models.displayName}, ${models.name})`;
 }

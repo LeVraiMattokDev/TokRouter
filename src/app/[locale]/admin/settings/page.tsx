@@ -5,6 +5,7 @@ import {
   getTopupCentsPerCredit,
   getFreeTierCharLimit,
   getFreeTierMsgLimit,
+  getApiRateLimitPerMinute,
 } from "@/lib/settings";
 import { PricingSettingsForm } from "@/components/admin/margin-form";
 
@@ -15,6 +16,7 @@ export default async function AdminSettingsPage() {
   const chatBaseCredits = await getChatBaseCredits();
   const freeTierCharLimit = await getFreeTierCharLimit();
   const freeTierMsgLimit = await getFreeTierMsgLimit();
+  const apiRateLimit = await getApiRateLimitPerMinute();
 
   return (
     <div className="space-y-8 max-w-2xl">
@@ -31,6 +33,7 @@ export default async function AdminSettingsPage() {
             initialChatBaseCredits={chatBaseCredits}
             initialFreeTierCharLimit={freeTierCharLimit}
             initialFreeTierMsgLimit={freeTierMsgLimit}
+            initialApiRateLimit={apiRateLimit}
             labels={{
               marginLabel: t("marginLabel"),
               marginHelp: t("marginHelp"),
@@ -42,6 +45,8 @@ export default async function AdminSettingsPage() {
               freeTierCharLimitHelp: t("freeTierCharLimitHelp"),
               freeTierMsgLimitLabel: t("freeTierMsgLimitLabel"),
               freeTierMsgLimitHelp: t("freeTierMsgLimitHelp"),
+              apiRateLimitLabel: t("apiRateLimitLabel"),
+              apiRateLimitHelp: t("apiRateLimitHelp"),
               saved: t("settingsSaved"),
               perCredit: t("perCredit"),
             }}

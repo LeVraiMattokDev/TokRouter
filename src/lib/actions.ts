@@ -178,6 +178,16 @@ export async function setFreeTierMsgLimitAction(limit: number) {
   revalidatePath("/admin/settings");
 }
 
+export async function setApiRateLimitAction(limit: number) {
+  await requireAdmin();
+  if (!Number.isFinite(limit) || limit < 1) {
+    throw new Error("Limite de débit invalide");
+  }
+  await setSetting("api_rate_limit_per_minute", String(Math.round(limit)));
+  revalidatePath("/admin/settings");
+  revalidatePath("/models");
+}
+
 // ---------------------------------------------------------------------------
 // Admin — plans (crée aussi le produit + prix Stripe)
 // ---------------------------------------------------------------------------
