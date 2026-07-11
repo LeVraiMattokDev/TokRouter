@@ -47,20 +47,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: "/chat?checkout=success" });
   }
 
-  const customerId = await getOrCreateStripeCustomer(session.user.id);
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  try {
+    const customerId = await getOrCreateStripeCustomer(session.user.id);
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-  const checkout = await getStripe().checkout.sessions.create({
-    customer: customerId,
-    mode: "subscription",
-    line_items: [{ price: plan.stripePriceId, quantity: 1 }],
-    success_url: `${appUrl}/chat?checkout=success`,
-    cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
-    subscription_data: {
+    const checkout = await getStripe().checkout.sessions.create({
+      customer: customerId,
+      mode: "subscription",
+      line_items: [{ price: plan.stripePriceId, quantity: 1 }],
+      success_url: `${appUrl}/chat?checkout=success`,
+      cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
+      subscription_data: {
+        metadata: { userId: session.user.id, planId: plan.id },
+      },
       metadata: { userId: session.user.id, planId: plan.id },
-    },
-    metadata: { userId: session.user.id, planId: plan.id },
-  });
+    });
 
-  return NextResponse.json({ url: checkout.url });
+    return NextResponse.json({ url: checkout.url });
+  } catch (err) {
+    console.error("Erreur création session Stripe Checkout:", err);
+    const message = err instanceof Error ? err.message : "Erreur Stripe inconnue";
+    return NextResponse.json(
+      { error: `Impossible de créer la session de paiement : ${message}` },
+      { status: 500 },
+    );
+  }
 }

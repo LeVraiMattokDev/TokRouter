@@ -52,31 +52,40 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: "/settings?topup=success" });
   }
 
-  const customerId = await getOrCreateStripeCustomer(session.user.id);
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  try {
+    const customerId = await getOrCreateStripeCustomer(session.user.id);
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-  const checkout = await getStripe().checkout.sessions.create({
-    customer: customerId,
-    mode: "payment",
-    line_items: [
-      {
-        price_data: {
-          currency: "eur",
-          unit_amount: amountCents,
-          product_data: {
-            name: `TokRouter — Recharge de ${credits.toFixed(2)} crédits`,
+    const checkout = await getStripe().checkout.sessions.create({
+      customer: customerId,
+      mode: "payment",
+      line_items: [
+        {
+          price_data: {
+            currency: "eur",
+            unit_amount: amountCents,
+            product_data: {
+              name: `TokRouter — Recharge de ${credits.toFixed(2)} crédits`,
+            },
           },
+          quantity: 1,
         },
-        quantity: 1,
+      ],
+      success_url: `${appUrl}/settings?topup=success`,
+      cancel_url: `${appUrl}/settings?topup=cancelled`,
+      metadata: {
+        userId: session.user.id,
+        topupCredits: credits.toFixed(8),
       },
-    ],
-    success_url: `${appUrl}/settings?topup=success`,
-    cancel_url: `${appUrl}/settings?topup=cancelled`,
-    metadata: {
-      userId: session.user.id,
-      topupCredits: credits.toFixed(8),
-    },
-  });
+    });
 
-  return NextResponse.json({ url: checkout.url });
+    return NextResponse.json({ url: checkout.url });
+  } catch (err) {
+    console.error("Erreur création session Stripe Checkout (topup):", err);
+    const message = err instanceof Error ? err.message : "Erreur Stripe inconnue";
+    return NextResponse.json(
+      { error: `Impossible de créer la session de paiement : ${message}` },
+      { status: 500 },
+    );
+  }
 }
