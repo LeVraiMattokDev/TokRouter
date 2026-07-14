@@ -39,7 +39,13 @@ export function getStripe(): Stripe {
   return stripeClient;
 }
 
-/** Retourne l'id client Stripe de l'utilisateur, en le créant si besoin. */
+/**
+ * Retourne l'id client Stripe de l'utilisateur, en le créant si besoin.
+ *
+ * Vérifie que l'id stocké existe encore côté Stripe : un id issu d'un autre
+ * mode (test/live) ou supprimé manuellement dans le dashboard provoquerait
+ * sinon une erreur "No such customer" à chaque tentative de paiement.
+ */
 export async function getOrCreateStripeCustomer(userId: string) {
   const [u] = await db
     .select()
@@ -47,7 +53,15 @@ export async function getOrCreateStripeCustomer(userId: string) {
     .where(eq(userTable.id, userId))
     .limit(1);
   if (!u) throw new Error("Utilisateur introuvable");
-  if (u.stripeCustomerId) return u.stripeCustomerId;
+
+  if (u.stripeCustomerId) {
+    try {
+      const existing = await getStripe().customers.retrieve(u.stripeCustomerId);
+      if (!existing.deleted) return u.stripeCustomerId;
+    } catch (err) {
+      if (!isStripeResourceMissing(err)) throw err;
+    }
+  }
 
   const customer = await getStripe().customers.create({
     email: u.email,
