@@ -147,15 +147,17 @@ export async function POST(req: NextRequest) {
             ref: `topup:${cs.id}`,
           });
         }
-        // Migration d'un ancien abonnement de développement : il n'était pas
-        // facturable. Le vrai abonnement Stripe est déjà créé et crédité par
-        // invoice.paid ; on peut donc seulement désactiver l'ancien record.
-        const devSubscriptionId = cs.metadata?.replaceDevSubscriptionId;
-        if (cs.mode === "subscription" && devSubscriptionId) {
+        // Migration d'un abonnement local (dev ou attribué par un admin) : le
+        // nouvel abonnement Stripe est créé et facturé, on désactive seulement
+        // l'ancien record local après Checkout réussi.
+        const localSubscriptionId =
+          cs.metadata?.replaceSubscriptionId ??
+          cs.metadata?.replaceDevSubscriptionId;
+        if (cs.mode === "subscription" && localSubscriptionId) {
           await db
             .update(subscriptions)
             .set({ status: "canceled", cancelAtPeriodEnd: true, updatedAt: new Date() })
-            .where(eq(subscriptions.id, devSubscriptionId));
+            .where(eq(subscriptions.id, localSubscriptionId));
         }
         break;
       }

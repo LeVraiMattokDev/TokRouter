@@ -27,6 +27,17 @@ export function isStripeResourceMissing(err: unknown): boolean {
   );
 }
 
+/** Le client enregistré ne fait plus partie du compte Stripe actuellement configuré. */
+export function isStripeCustomerMissing(err: unknown): boolean {
+  return (
+    isStripeResourceMissing(err) &&
+    typeof err === "object" &&
+    err !== null &&
+    "param" in err &&
+    (err as { param?: string }).param === "customer"
+  );
+}
+
 /** Client Stripe paresseux — n'exige la clé qu'au premier usage réel. */
 export function getStripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -62,6 +73,30 @@ export async function getOrCreateStripeCustomer(userId: string) {
       if (!isStripeResourceMissing(err)) throw err;
     }
   }
+
+  const customer = await getStripe().customers.create({
+    email: u.email,
+    name: u.name,
+    metadata: { userId },
+  });
+  await db
+    .update(userTable)
+    .set({ stripeCustomerId: customer.id })
+    .where(eq(userTable.id, userId));
+  return customer.id;
+}
+
+/**
+ * Remplace explicitement l'identifiant Stripe mémorisé. Utile si le compte
+ * Stripe a été changé entre la vérification et la création du Checkout.
+ */
+export async function recreateStripeCustomer(userId: string) {
+  const [u] = await db
+    .select()
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  if (!u) throw new Error("Utilisateur introuvable");
 
   const customer = await getStripe().customers.create({
     email: u.email,

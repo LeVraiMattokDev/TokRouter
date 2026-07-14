@@ -1,12 +1,18 @@
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { plans, subscriptions } from "@/db/schema";
 import { grantCredits } from "@/lib/credits";
 import { isDevMode } from "@/lib/dev-mode";
 import { getSession } from "@/lib/session";
-import { getOrCreateStripeCustomer, getStripe } from "@/lib/stripe";
+import {
+  getOrCreateStripeCustomer,
+  getStripe,
+  isStripeCustomerMissing,
+  isAdminForcedSubscription,
+  recreateStripeCustomer,
+} from "@/lib/stripe";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -50,18 +56,59 @@ export async function POST(req: NextRequest) {
   try {
     const customerId = await getOrCreateStripeCustomer(session.user.id);
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    // Un plan accordé manuellement n'est pas un achat. Si l'utilisateur passe
+    // ensuite par Checkout, le webhook remplacera cet enregistrement local par
+    // le véritable abonnement Stripe, afin de ne jamais conserver deux plans.
+    const [localSubscription] = await db
+      .select({ id: subscriptions.id, stripeSubscriptionId: subscriptions.stripeSubscriptionId })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.userId, session.user.id),
+          or(eq(subscriptions.status, "active"), eq(subscriptions.status, "trialing")),
+          or(
+            isNull(subscriptions.currentPeriodEnd),
+            gt(subscriptions.currentPeriodEnd, new Date()),
+          ),
+        ),
+      )
+      .limit(1);
+    const metadata: Record<string, string> = {
+      userId: session.user.id,
+      planId: plan.id,
+    };
+    if (
+      localSubscription &&
+      (localSubscription.stripeSubscriptionId.startsWith("dev_") ||
+        isAdminForcedSubscription(localSubscription.stripeSubscriptionId))
+    ) {
+      metadata.replaceSubscriptionId = localSubscription.id;
+    }
 
-    const checkout = await getStripe().checkout.sessions.create({
-      customer: customerId,
-      mode: "subscription",
-      line_items: [{ price: plan.stripePriceId, quantity: 1 }],
-      success_url: `${appUrl}/chat?checkout=success`,
-      cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
-      subscription_data: {
-        metadata: { userId: session.user.id, planId: plan.id },
-      },
-      metadata: { userId: session.user.id, planId: plan.id },
-    });
+    const createCheckout = (customer: string) =>
+      getStripe().checkout.sessions.create({
+        customer,
+        mode: "subscription",
+        line_items: [{ price: plan.stripePriceId, quantity: 1 }],
+        success_url: `${appUrl}/chat?checkout=success`,
+        cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
+        subscription_data: {
+          metadata,
+        },
+        metadata,
+      });
+
+    let checkout;
+    try {
+      checkout = await createCheckout(customerId);
+    } catch (err) {
+      // Une ancienne base peut référencer un client issu de Stripe test ou
+      // d'un autre compte Stripe. On le remplace et on rejoue une seule fois.
+      if (!isStripeCustomerMissing(err)) throw err;
+      checkout = await createCheckout(
+        await recreateStripeCustomer(session.user.id),
+      );
+    }
 
     return NextResponse.json({ url: checkout.url });
   } catch (err) {

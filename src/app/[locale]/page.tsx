@@ -28,6 +28,10 @@ export default async function LandingPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // Les identifiants de route (fr/en) ne sont pas des locales ICU complètes
+  // sur tous les serveurs Node. Utiliser des locales BCP-47 explicites évite
+  // que le rendu de la page d'accueil tombe en erreur.
+  const numberLocale = locale === "en" ? "en-US" : "fr-CH";
   const t = await getTranslations("landing");
   const tNav = await getTranslations("nav");
   const session = await getSession();
@@ -117,7 +121,7 @@ export default async function LandingPage({
                 </p>
               )}
               <p className="mt-5 text-5xl font-black">
-                {(cheapestPlan.priceCents / 100).toLocaleString(locale, {
+                {(cheapestPlan.priceCents / 100).toLocaleString(numberLocale, {
                   style: "currency",
                   currency: cheapestPlan.currency.toUpperCase(),
                 })}
@@ -131,7 +135,7 @@ export default async function LandingPage({
                     credits:
                       Number(
                         cheapestPlan.creditsPerMonth,
-                      ).toLocaleString(locale),
+                      ).toLocaleString(numberLocale),
                   })}
                 </span>
               </p>

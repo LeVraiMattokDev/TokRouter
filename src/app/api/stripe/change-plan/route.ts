@@ -10,6 +10,8 @@ import {
   getOrCreateStripeCustomer,
   getStripe,
   isAdminForcedSubscription,
+  isStripeCustomerMissing,
+  recreateStripeCustomer,
 } from "@/lib/stripe";
 
 /**
@@ -73,37 +75,50 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, same: true });
   }
 
-  // Un abonnement `dev_*` n'a jamais existé dans Stripe. Il ne peut donc pas
-  // être modifié ni facturé au prorata. Lorsqu'une instance passe en production,
-  // on fait repartir l'utilisateur par un vrai Checkout, puis le webhook
-  // désactivera l'ancien enregistrement simulé une fois le paiement terminé.
-  if (sub.stripeSubscriptionId.startsWith("dev_") && !isDevMode()) {
+  // Les abonnements simulés et ceux accordés manuellement par un admin n'ont
+  // aucune contrepartie Stripe. En production, un changement d'offre doit donc
+  // obligatoirement passer par Checkout : modifier uniquement la base locale
+  // revenait à offrir la montée et ses crédits gratuitement.
+  if (
+    (sub.stripeSubscriptionId.startsWith("dev_") ||
+      isAdminForcedSubscription(sub.stripeSubscriptionId)) &&
+    !isDevMode()
+  ) {
     try {
       const customerId = await getOrCreateStripeCustomer(userId);
       const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-      const checkout = await getStripe().checkout.sessions.create({
-        customer: customerId,
-        mode: "subscription",
-        line_items: [{ price: newPlan.stripePriceId, quantity: 1 }],
-        success_url: `${appUrl}/chat?checkout=success`,
-        cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
-        subscription_data: {
+      const createCheckout = (customer: string) =>
+        getStripe().checkout.sessions.create({
+          customer,
+          mode: "subscription",
+          line_items: [{ price: newPlan.stripePriceId, quantity: 1 }],
+          success_url: `${appUrl}/chat?checkout=success`,
+          cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
+          subscription_data: {
+            metadata: {
+              userId,
+              planId: newPlan.id,
+              replaceSubscriptionId: sub.id,
+            },
+          },
           metadata: {
             userId,
             planId: newPlan.id,
-            replaceDevSubscriptionId: sub.id,
+            replaceSubscriptionId: sub.id,
           },
-        },
-        metadata: {
-          userId,
-          planId: newPlan.id,
-          replaceDevSubscriptionId: sub.id,
-        },
-      });
+        });
+
+      let checkout;
+      try {
+        checkout = await createCheckout(customerId);
+      } catch (err) {
+        if (!isStripeCustomerMissing(err)) throw err;
+        checkout = await createCheckout(await recreateStripeCustomer(userId));
+      }
       if (!checkout.url) throw new Error("URL Stripe Checkout manquante");
       return NextResponse.json({ ok: true, url: checkout.url, migration: true });
     } catch (err) {
-      console.error("Erreur migration abonnement simulé vers Stripe:", err);
+      console.error("Erreur migration abonnement local vers Stripe:", err);
       return NextResponse.json(
         { error: "Impossible d'ouvrir le paiement Stripe pour cet abonnement." },
         { status: 500 },
@@ -122,9 +137,9 @@ export async function POST(req: NextRequest) {
   // plans peuvent proposer des crédits différents au même tarif.
   const isUpgrade = !oldPlan || newPlan.priceCents > oldPlan.priceCents;
 
-  // --- Mode dev, ou abonnement accordé manuellement par un admin (pas de
-  // contrepartie Stripe réelle à modifier) : mise à jour locale uniquement. ---
-  if (isDevMode() || isAdminForcedSubscription(sub.stripeSubscriptionId)) {
+  // --- Mode dev uniquement : mise à jour locale simulée. En production,
+  // les abonnements admin_forced_* sont gérés par la migration Checkout ci-dessus.
+  if (isDevMode()) {
     await db
       .update(subscriptions)
       .set({ planId: newPlan.id, cancelAtPeriodEnd: false, updatedAt: new Date() })

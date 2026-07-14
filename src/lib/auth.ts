@@ -6,7 +6,15 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { sendEmail } from "./mailer";
 
+const authBaseUrl =
+  process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
+
 export const auth = betterAuth({
+  // En production, Better Auth doit connaître l'URL publique pour accepter
+  // les requêtes derrière le proxy et générer des redirections correctes.
+  ...(authBaseUrl
+    ? { baseURL: authBaseUrl, trustedOrigins: [authBaseUrl] }
+    : {}),
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
