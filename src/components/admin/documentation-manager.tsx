@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   createDocumentationPageAction,
   deleteDocumentationPageAction,
@@ -33,6 +35,7 @@ type Labels = {
   delete: string;
   deleteConfirm: string;
   previewHint: string;
+  livePreview: string;
 };
 
 export function DocumentationManager({ pages, labels }: { pages: DocumentationPage[]; labels: Labels }) {
@@ -144,7 +147,13 @@ function DocumentationEditor({ page, labels, onDeleted }: { page: DocumentationP
         <label className="text-sm font-bold">{labels.order}<input value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} type="number" className="nb-input mt-1 w-full" /></label>
       </div>
       <label className="mt-4 block text-sm font-bold">{labels.summary}<textarea value={summary} onChange={(event) => setSummary(event.target.value)} className="nb-input mt-1 min-h-20 w-full resize-y" maxLength={500} /></label>
-      <label className="mt-4 block text-sm font-bold">{labels.content}<textarea value={content} onChange={(event) => setContent(event.target.value)} className="nb-input mt-1 min-h-96 w-full resize-y font-mono text-sm leading-6" required /></label>
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <label className="block text-sm font-bold">{labels.content}<textarea value={content} onChange={(event) => setContent(event.target.value)} className="nb-input mt-1 min-h-96 w-full resize-y font-mono text-sm leading-6" required /></label>
+        <section className="nb-flat hidden min-w-0 bg-paper p-4 xl:block">
+          <p className="mb-3 text-sm font-black">{labels.livePreview}</p>
+          <div className="prose-chat max-h-[31rem] overflow-y-auto pr-2 text-sm"><ReactMarkdown remarkPlugins={[remarkGfm]}>{content || "_Aucun contenu_"}</ReactMarkdown></div>
+        </section>
+      </div>
       <p className="mt-2 text-xs font-medium text-muted">{labels.previewHint}</p>
       <label className="mt-4 flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} className="nb-check" /> {labels.published}</label>
       <div className="mt-5 flex flex-wrap gap-3"><button disabled={busy} type="submit" className="nb-btn bg-green">{busy ? "…" : labels.save}</button><button disabled={busy} type="button" onClick={remove} className="nb-btn bg-pink">{labels.delete}</button></div>

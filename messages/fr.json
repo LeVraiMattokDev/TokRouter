@@ -260,7 +260,8 @@
     "docPublished": "Publié publiquement",
     "docOrder": "Ordre",
     "deleteDocConfirm": "Supprimer définitivement cette page de documentation ?",
-    "docPreviewHint": "Le contenu accepte le Markdown ; publiez la page pour la rendre visible sur /docs."
+    "docPreviewHint": "Le contenu accepte le Markdown ; publiez la page pour la rendre visible sur /docs.",
+    "docLivePreview": "Aperçu en direct"
   },
   "docs": {
     "badge": "Documentation",

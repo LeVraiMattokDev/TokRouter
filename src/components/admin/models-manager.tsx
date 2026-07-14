@@ -29,441 +29,106 @@ type ModelRow = {
   creditsCharged: string;
 };
 
+type Labels = {
+  syncModels: string;
+  enabled: string;
+  freeTierAccess: string;
+  save: string;
+  displayName: string;
+  category: string;
+  modelPricingHelp: string;
+};
+
 function perMillion(price: string | null) {
-  if (!price) return "—";
-  return `$${(Number(price) * 1_000_000).toFixed(2)}/M`;
+  return price ? `$${(Number(price) * 1_000_000).toFixed(2)}/M` : "—";
 }
 
 function formatNumber(value: number) {
-  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return value.toLocaleString("fr-FR");
 }
 
-export function ModelsManager({
-  models,
-  labels,
-}: {
-  models: ModelRow[];
-  labels: {
-    syncModels: string;
-    enabled: string;
-    freeTierAccess: string;
-    save: string;
-    displayName: string;
-    category: string;
-    modelPricingHelp: string;
-  };
-}) {
+export function ModelsManager({ models, labels }: { models: ModelRow[]; labels: Labels }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [onlyEnabled, setOnlyEnabled] = useState(false);
-
   const filtered = useMemo(() => {
     const q = query.toLowerCase();
     return models
-      .filter((m) => !onlyEnabled || m.enabled)
-      .filter(
-        (m) =>
-          !q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q),
-      )
+      .filter((model) => !onlyEnabled || model.enabled)
+      .filter((model) => !q || `${model.id} ${model.name} ${model.displayName ?? ""} ${model.category ?? ""}`.toLowerCase().includes(q))
       .slice(0, 200);
   }, [models, query, onlyEnabled]);
 
   return (
     <div className="space-y-4">
-      {/* Barre de filtres */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher un modèle…"
-          className="nb-input flex-1 min-w-0"
-        />
-        <label className="flex items-center gap-2 text-sm font-bold whitespace-nowrap">
-          <input
-            type="checkbox"
-            checked={onlyEnabled}
-            onChange={(e) => setOnlyEnabled(e.target.checked)}
-            className="nb-check"
-          />
-          {labels.enabled}
-        </label>
-        <button
-          disabled={syncing}
-          onClick={async () => {
-            setSyncing(true);
-            try {
-              await syncModelsAction();
-              router.refresh();
-            } finally {
-              setSyncing(false);
-            }
-          }}
-          className="nb-btn bg-green disabled:opacity-50 whitespace-nowrap"
-        >
-          {syncing ? "…" : labels.syncModels}
-        </button>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un modèle…" className="nb-input min-w-0 flex-1" />
+        <label className="flex items-center gap-2 text-sm font-bold whitespace-nowrap"><input type="checkbox" checked={onlyEnabled} onChange={(event) => setOnlyEnabled(event.target.checked)} className="nb-check" /> {labels.enabled}</label>
+        <button disabled={syncing} onClick={async () => { setSyncing(true); try { await syncModelsAction(); router.refresh(); } finally { setSyncing(false); } }} className="nb-btn bg-green disabled:opacity-50 whitespace-nowrap">{syncing ? "…" : labels.syncModels}</button>
       </div>
 
-      {/* Desktop : tableau */}
-      <div className="hidden lg:block nb-card p-3 sm:p-5 overflow-x-auto">
-        <table className="min-w-[1000px] w-full text-sm">
-          <thead>
-            <tr className="text-left border-b-2 border-ink">
-              <th className="py-2 px-3 w-16 font-black text-center">{labels.enabled}</th>
-              <th className="py-2 px-3 w-16 font-black text-center">{labels.freeTierAccess}</th>
-              <th className="py-2 px-3 font-black">Modèle</th>
-              <th className="py-2 px-3 font-black">{labels.displayName}</th>
-              <th className="py-2 px-3 font-black">{labels.category}</th>
-              <th className="py-2 px-3 text-right font-black">Usage 30j</th>
-              <th className="py-2 px-3 text-right font-black">Prix OpenRouter</th>
-              <th className="py-2 px-3 font-black">Prix crédits</th>
-              <th className="py-2 px-3 text-right font-black"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((m) => (
-              <ModelTableRow key={m.id} model={m} labels={labels} />
-            ))}
-          </tbody>
+      <div className="hidden xl:block nb-card overflow-x-auto p-3 sm:p-5">
+        <table className="min-w-[850px] w-full text-sm">
+          <thead><tr className="border-b-2 border-ink text-left"><th className="w-16 py-2 px-2 text-center font-black">{labels.enabled}</th><th className="w-16 py-2 px-2 text-center font-black">{labels.freeTierAccess}</th><th className="py-2 px-3 font-black">Modèle</th><th className="py-2 px-3 font-black">{labels.category}</th><th className="py-2 px-3 text-right font-black">Usage 30j</th><th className="py-2 px-3 text-right font-black">Prix</th><th className="py-2 px-3 text-right font-black">Actions</th></tr></thead>
+          <tbody>{filtered.map((model) => <ModelTableRow key={model.id} model={model} labels={labels} />)}</tbody>
         </table>
       </div>
 
-      {/* Mobile : cartes */}
-      <div className="lg:hidden space-y-3">
-        {filtered.map((m) => (
-          <ModelCard key={m.id} model={m} labels={labels} />
-        ))}
-      </div>
-
-      <p className="text-xs text-muted font-medium">{labels.modelPricingHelp}</p>
+      <div className="grid gap-3 md:grid-cols-2 xl:hidden">{filtered.map((model) => <ModelCard key={model.id} model={model} labels={labels} />)}</div>
+      {filtered.length === 0 && <div className="nb-card p-8 text-center font-medium text-muted">Aucun modèle trouvé.</div>}
+      <p className="text-xs font-medium text-muted">{labels.modelPricingHelp}</p>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Ligne tableau (desktop)                                           */
-/* ------------------------------------------------------------------ */
-
-function ModelTableRow({
-  model: m,
-  labels,
-}: {
-  model: ModelRow;
-  labels: { save: string };
-}) {
+function ModelTableRow({ model, labels }: { model: ModelRow; labels: Labels }) {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [displayName, setDisplayName] = useState(m.displayName ?? "");
-  const [category, setCategory] = useState(m.category ?? "");
-  const [promptCreditPrice, setPromptCreditPrice] = useState(
-    m.promptCreditPrice ?? "",
-  );
-  const [completionCreditPrice, setCompletionCreditPrice] = useState(
-    m.completionCreditPrice ?? "",
-  );
-  const [chatBaseCredits, setChatBaseCredits] = useState(m.chatBaseCredits ?? "");
+  const [values, setValues] = useModelValues(model);
 
-  return (
+  async function save() {
+    setSaving(true);
+    try {
+      await updateModelBillingAction({ modelId: model.id, ...values });
+      setEditing(false);
+      router.refresh();
+    } finally { setSaving(false); }
+  }
+
+  return <>
     <tr className="border-b border-ink/20 align-top hover:bg-paper">
-      <td className="py-2 px-3 text-center">
-        <input
-          type="checkbox"
-          defaultChecked={m.enabled}
-          className="nb-check mx-auto"
-          onChange={async (e) => {
-            await setModelEnabledAction(m.id, e.target.checked);
-            router.refresh();
-          }}
-        />
-      </td>
-      <td className="py-2 px-3 text-center">
-        <input
-          type="checkbox"
-          defaultChecked={m.freeTierAccess}
-          className="nb-check mx-auto"
-          onChange={async (e) => {
-            await setModelFreeTierAccessAction(m.id, e.target.checked);
-            router.refresh();
-          }}
-        />
-      </td>
-      <td className="py-2 px-3">
-        <p className="font-bold">{m.displayName || m.name}</p>
-        <p className="text-xs text-muted font-mono break-all">{m.id}</p>
-        {m.contextLength && (
-          <p className="text-xs text-muted mt-0.5">
-            {formatNumber(m.contextLength)} ctx
-          </p>
-        )}
-      </td>
-      <td className="py-2 px-3">
-        <input
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder={m.name}
-          className="nb-input w-full min-w-[140px]"
-        />
-      </td>
-      <td className="py-2 px-3">
-        <input
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          placeholder="Code, Raisonnement…"
-          className="nb-input w-full min-w-[130px]"
-          maxLength={60}
-        />
-      </td>
-      <td className="py-2 px-3 text-right whitespace-nowrap">
-        <p className="font-bold">{formatNumber(m.requests)} req.</p>
-        <p className="text-xs text-muted">
-          {formatNumber(m.promptTokens + m.completionTokens)} tokens
-        </p>
-        <p className="text-xs text-muted">
-          ${Number(m.costUsd).toFixed(4)} ·{" "}
-          {Number(m.creditsCharged).toFixed(4)} cr.
-        </p>
-      </td>
-      <td className="py-2 px-3 text-right whitespace-nowrap">
-        <p>{perMillion(m.promptPrice)} in</p>
-        <p>{perMillion(m.completionPrice)} out</p>
-      </td>
-      <td className="py-2 px-3">
-        <div className="flex gap-2">
-          <input
-            value={promptCreditPrice}
-            onChange={(e) => setPromptCreditPrice(e.target.value)}
-            type="number"
-            min="0"
-            step="0.0001"
-            placeholder="in/M"
-            className="nb-input w-[72px] px-2 text-sm"
-          />
-          <input
-            value={completionCreditPrice}
-            onChange={(e) => setCompletionCreditPrice(e.target.value)}
-            type="number"
-            min="0"
-            step="0.0001"
-            placeholder="out/M"
-            className="nb-input w-[72px] px-2 text-sm"
-          />
-          <input
-            value={chatBaseCredits}
-            onChange={(e) => setChatBaseCredits(e.target.value)}
-            type="number"
-            min="0"
-            step="0.0001"
-            placeholder="base"
-            className="nb-input w-[72px] px-2 text-sm"
-          />
-        </div>
-      </td>
-      <td className="py-2 px-3 text-right">
-        <button
-          disabled={saving}
-          onClick={async () => {
-            setSaving(true);
-            try {
-              await updateModelBillingAction({
-                modelId: m.id,
-                displayName,
-                category,
-                promptCreditPrice,
-                completionCreditPrice,
-                chatBaseCredits,
-              });
-              router.refresh();
-            } finally {
-              setSaving(false);
-            }
-          }}
-          className="nb-btn bg-green disabled:opacity-50 px-3 py-1.5"
-        >
-          {saving ? "…" : labels.save}
-        </button>
-      </td>
+      <td className="py-3 px-2 text-center"><input type="checkbox" defaultChecked={model.enabled} className="nb-check" onChange={async (event) => { await setModelEnabledAction(model.id, event.target.checked); router.refresh(); }} /></td>
+      <td className="py-3 px-2 text-center"><input type="checkbox" defaultChecked={model.freeTierAccess} className="nb-check" onChange={async (event) => { await setModelFreeTierAccessAction(model.id, event.target.checked); router.refresh(); }} /></td>
+      <td className="py-3 px-3"><p className="font-bold">{model.displayName || model.name}</p><p className="mt-0.5 max-w-64 truncate font-mono text-xs text-muted" title={model.id}>{model.id}</p>{model.contextLength && <p className="mt-1 text-xs font-medium text-muted">{formatNumber(model.contextLength)} ctx</p>}</td>
+      <td className="py-3 px-3"><span className="nb-tag text-xs">{model.category ?? "Non classé"}</span></td>
+      <td className="py-3 px-3 text-right"><p className="font-bold">{formatNumber(model.requests)} req.</p><p className="text-xs text-muted">{formatNumber(model.promptTokens + model.completionTokens)} tokens</p><p className="text-xs text-muted">{Number(model.creditsCharged).toFixed(4)} cr.</p></td>
+      <td className="py-3 px-3 text-right whitespace-nowrap"><p>{perMillion(model.promptPrice)} in</p><p>{perMillion(model.completionPrice)} out</p></td>
+      <td className="py-3 px-3 text-right"><button type="button" onClick={() => setEditing((open) => !open)} className="nb-btn bg-blue px-3 py-1.5 text-xs">{editing ? "Fermer" : "Modifier"}</button></td>
     </tr>
-  );
+    {editing && <tr className="border-b border-ink/20 bg-paper"><td colSpan={7} className="p-4"><ModelEditor values={values} setValues={setValues} labels={labels} saving={saving} onSave={save} onCancel={() => setEditing(false)} /></td></tr>}
+  </>;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Carte modèle (mobile)                                              */
-/* ------------------------------------------------------------------ */
-
-function ModelCard({
-  model: m,
-  labels,
-}: {
-  model: ModelRow;
-  labels: { save: string; freeTierAccess: string; enabled: string; category: string };
-}) {
+function ModelCard({ model, labels }: { model: ModelRow; labels: Labels }) {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [displayName, setDisplayName] = useState(m.displayName ?? "");
-  const [category, setCategory] = useState(m.category ?? "");
-  const [promptCreditPrice, setPromptCreditPrice] = useState(
-    m.promptCreditPrice ?? "",
-  );
-  const [completionCreditPrice, setCompletionCreditPrice] = useState(
-    m.completionCreditPrice ?? "",
-  );
-  const [chatBaseCredits, setChatBaseCredits] = useState(m.chatBaseCredits ?? "");
+  const [values, setValues] = useModelValues(model);
+  async function save() { setSaving(true); try { await updateModelBillingAction({ modelId: model.id, ...values }); setEditing(false); router.refresh(); } finally { setSaving(false); } }
+  return <article className="nb-card p-4">
+    <div className="flex gap-3"><div className="flex shrink-0 flex-col gap-2 border-r-2 border-ink pr-3"><label className="text-center text-[10px] font-black"><input type="checkbox" defaultChecked={model.enabled} className="nb-check mx-auto mb-1 block" onChange={async (event) => { await setModelEnabledAction(model.id, event.target.checked); router.refresh(); }} />{labels.enabled}</label><label className="text-center text-[10px] font-black"><input type="checkbox" defaultChecked={model.freeTierAccess} className="nb-check mx-auto mb-1 block" onChange={async (event) => { await setModelFreeTierAccessAction(model.id, event.target.checked); router.refresh(); }} />{labels.freeTierAccess}</label></div><div className="min-w-0 flex-1"><p className="font-bold">{model.displayName || model.name}</p><p className="mt-0.5 truncate font-mono text-xs text-muted">{model.id}</p><div className="mt-2 flex flex-wrap gap-1"><span className="nb-tag text-xs">{model.category ?? "Non classé"}</span>{model.contextLength && <span className="nb-tag bg-paper text-xs">{formatNumber(model.contextLength)} ctx</span>}</div></div></div>
+    <div className="mt-4 grid grid-cols-2 gap-3 border-y border-ink/20 py-3 text-xs"><div><span className="text-muted">Usage 30j</span><p className="font-bold">{formatNumber(model.requests)} req.</p><p className="text-muted">{formatNumber(model.promptTokens + model.completionTokens)} tokens</p></div><div><span className="text-muted">Prix fournisseur</span><p className="font-bold">{perMillion(model.promptPrice)} in</p><p>{perMillion(model.completionPrice)} out</p></div></div>
+    <button type="button" onClick={() => setEditing((open) => !open)} className="nb-btn bg-blue mt-4 w-full text-sm">{editing ? "Fermer l’édition" : "Modifier ce modèle"}</button>
+    {editing && <div className="mt-4 border-t-2 border-ink pt-4"><ModelEditor values={values} setValues={setValues} labels={labels} saving={saving} onSave={save} onCancel={() => setEditing(false)} /></div>}
+  </article>;
+}
 
-  return (
-    <div className="nb-card p-4 space-y-3">
-      {/* En-tête : toggles + nom */}
-      <div className="flex items-start gap-4">
-        <div className="flex flex-col gap-2 items-center shrink-0 border-r border-ink/20 pr-3">
-          <div className="flex flex-col items-center">
-            <span className="text-[8px] font-black uppercase text-muted mb-0.5">{labels.enabled}</span>
-            <input
-              type="checkbox"
-              defaultChecked={m.enabled}
-              className="nb-check"
-              onChange={async (e) => {
-                await setModelEnabledAction(m.id, e.target.checked);
-                router.refresh();
-              }}
-            />
-          </div>
-          <div className="flex flex-col items-center">
-            <span className="text-[8px] font-black uppercase text-muted mb-0.5">Gratuit</span>
-            <input
-              type="checkbox"
-              defaultChecked={m.freeTierAccess}
-              className="nb-check"
-              onChange={async (e) => {
-                await setModelFreeTierAccessAction(m.id, e.target.checked);
-                router.refresh();
-              }}
-            />
-          </div>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-sm">{m.displayName || m.name}</p>
-          <p className="text-xs text-muted font-mono break-all">{m.id}</p>
-          {m.contextLength && (
-            <p className="text-xs text-muted mt-0.5">
-              {formatNumber(m.contextLength)} ctx
-            </p>
-          )}
-        </div>
-      </div>
+type Values = { displayName: string; category: string; promptCreditPrice: string; completionCreditPrice: string; chatBaseCredits: string };
+function useModelValues(model: ModelRow): [Values, React.Dispatch<React.SetStateAction<Values>>] { return useState({ displayName: model.displayName ?? "", category: model.category ?? "", promptCreditPrice: model.promptCreditPrice ?? "", completionCreditPrice: model.completionCreditPrice ?? "", chatBaseCredits: model.chatBaseCredits ?? "" }); }
 
-      {/* Usage */}
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <div>
-          <span className="text-muted">Requêtes 30j</span>
-          <p className="font-bold">{formatNumber(m.requests)}</p>
-        </div>
-        <div>
-          <span className="text-muted">Tokens</span>
-          <p className="font-bold">
-            {formatNumber(m.promptTokens + m.completionTokens)}
-          </p>
-        </div>
-        <div>
-          <span className="text-muted">Coût USD</span>
-          <p className="font-bold">${Number(m.costUsd).toFixed(4)}</p>
-        </div>
-        <div>
-          <span className="text-muted">Crédits</span>
-          <p className="font-bold">{Number(m.creditsCharged).toFixed(4)}</p>
-        </div>
-      </div>
-
-      {/* Prix OpenRouter */}
-      <div className="text-xs">
-        <span className="text-muted">Prix OpenRouter</span>
-        <p className="font-bold">
-          {perMillion(m.promptPrice)} in · {perMillion(m.completionPrice)} out
-        </p>
-      </div>
-
-      {/* Display name */}
-      <div>
-        <label className="text-xs font-bold text-muted block mb-1">
-          Nom affiché
-        </label>
-        <input
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder={m.name}
-          className="nb-input w-full"
-        />
-      </div>
-
-      <div>
-        <label className="text-xs font-bold text-muted block mb-1">{labels.category}</label>
-        <input
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          placeholder="Code, Raisonnement…"
-          className="nb-input w-full"
-          maxLength={60}
-        />
-      </div>
-
-      {/* Crédit pricing */}
-      <div>
-        <label className="text-xs font-bold text-muted block mb-1">
-          Prix crédits (in / out / base)
-        </label>
-        <div className="grid grid-cols-3 gap-2">
-          <input
-            value={promptCreditPrice}
-            onChange={(e) => setPromptCreditPrice(e.target.value)}
-            type="number"
-            min="0"
-            step="0.0001"
-            placeholder="in/M"
-            className="nb-input px-2 text-sm"
-          />
-          <input
-            value={completionCreditPrice}
-            onChange={(e) => setCompletionCreditPrice(e.target.value)}
-            type="number"
-            min="0"
-            step="0.0001"
-            placeholder="out/M"
-            className="nb-input px-2 text-sm"
-          />
-          <input
-            value={chatBaseCredits}
-            onChange={(e) => setChatBaseCredits(e.target.value)}
-            type="number"
-            min="0"
-            step="0.0001"
-            placeholder="base"
-            className="nb-input px-2 text-sm"
-          />
-        </div>
-      </div>
-
-      {/* Save */}
-      <button
-        disabled={saving}
-        onClick={async () => {
-          setSaving(true);
-          try {
-            await updateModelBillingAction({
-              modelId: m.id,
-              displayName,
-              category,
-              promptCreditPrice,
-              completionCreditPrice,
-              chatBaseCredits,
-            });
-            router.refresh();
-          } finally {
-            setSaving(false);
-          }
-        }}
-        className="nb-btn bg-green disabled:opacity-50 w-full"
-      >
-        {saving ? "…" : labels.save}
-      </button>
-    </div>
-  );
+function ModelEditor({ values, setValues, labels, saving, onSave, onCancel }: { values: Values; setValues: React.Dispatch<React.SetStateAction<Values>>; labels: Labels; saving: boolean; onSave: () => void; onCancel: () => void }) {
+  const update = (key: keyof Values, value: string) => setValues((current) => ({ ...current, [key]: value }));
+  return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1.4fr_auto] xl:items-end"><label className="text-xs font-bold">{labels.displayName}<input value={values.displayName} onChange={(event) => update("displayName", event.target.value)} placeholder="Nom public" className="nb-input mt-1 w-full" /></label><label className="text-xs font-bold">{labels.category}<input value={values.category} onChange={(event) => update("category", event.target.value)} placeholder="Code, Raisonnement…" maxLength={60} className="nb-input mt-1 w-full" /></label><div><p className="text-xs font-bold">Prix crédits (in / out / base)</p><div className="mt-1 grid grid-cols-3 gap-2"><input value={values.promptCreditPrice} onChange={(event) => update("promptCreditPrice", event.target.value)} type="number" min="0" step="0.0001" placeholder="in/M" className="nb-input min-w-0 px-2 text-sm" /><input value={values.completionCreditPrice} onChange={(event) => update("completionCreditPrice", event.target.value)} type="number" min="0" step="0.0001" placeholder="out/M" className="nb-input min-w-0 px-2 text-sm" /><input value={values.chatBaseCredits} onChange={(event) => update("chatBaseCredits", event.target.value)} type="number" min="0" step="0.0001" placeholder="base" className="nb-input min-w-0 px-2 text-sm" /></div></div><div className="flex gap-2"><button disabled={saving} type="button" onClick={onSave} className="nb-btn bg-green text-xs">{saving ? "…" : labels.save}</button><button disabled={saving} type="button" onClick={onCancel} className="nb-btn text-xs">Annuler</button></div></div>;
 }
