@@ -33,6 +33,7 @@ export default async function AdminModelsPage() {
           id: m.id,
           name: m.name,
           displayName: m.displayName,
+          category: m.category,
           contextLength: m.contextLength,
           promptPrice: m.promptPrice,
           completionPrice: m.completionPrice,
@@ -54,6 +55,7 @@ export default async function AdminModelsPage() {
         freeTierAccess: t("freeTierAccess"),
         save: t("save"),
         displayName: t("displayName"),
+        category: t("modelCategory"),
         modelPricingHelp: t("modelPricingHelp"),
       }}
     />

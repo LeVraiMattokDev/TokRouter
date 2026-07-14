@@ -32,6 +32,9 @@ export async function Footer({ locale }: { locale: string }) {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           {/* Legal links */}
           <nav className="flex flex-wrap gap-4 text-sm font-bold">
+            <Link href="/docs" className="hover:bg-yellow px-1 transition-colors">
+              {t("documentation")}
+            </Link>
             <span className="text-muted font-bold">{t("legal")}</span>
             <Link
               href="/legal/terms"

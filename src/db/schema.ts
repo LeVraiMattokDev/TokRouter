@@ -140,6 +140,8 @@ export const models = pgTable("models", {
   name: text("name").notNull(),
   // Nom public optionnel choisi par l'admin. `name` reste synchronisé OpenRouter.
   displayName: text("display_name"),
+  // Classification libre, utilisée pour organiser le catalogue et le sélecteur de chat.
+  category: text("category"),
   description: text("description"),
   contextLength: integer("context_length"),
   // Prix OpenRouter en USD par token (informatif ; la facturation réelle
@@ -270,6 +272,30 @@ export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+// ---------------------------------------------------------------------------
+// Documentation publique, éditable depuis l'administration
+// ---------------------------------------------------------------------------
+
+export const documentationPages = pgTable(
+  "documentation_pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locale: text("locale").notNull().default("fr"),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    content: text("content").notNull(),
+    published: boolean("published").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("documentation_pages_locale_sort_idx").on(t.locale, t.sortOrder),
+    index("documentation_pages_locale_slug_idx").on(t.locale, t.slug),
+  ],
+);
 
 // ---------------------------------------------------------------------------
 // Rate limiting (fenêtres fixes d'une minute, compteur partagé en base pour

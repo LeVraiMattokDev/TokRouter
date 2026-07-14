@@ -14,6 +14,7 @@ import {
   creditTransactions,
   usageRecords,
   apiKeys,
+  documentationPages,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import { grantCredits } from "./credits";
@@ -113,16 +114,19 @@ function nullablePrice(value: string | number | null | undefined) {
 export async function updateModelBillingAction(input: {
   modelId: string;
   displayName?: string;
+  category?: string;
   promptCreditPrice?: string;
   completionCreditPrice?: string;
   chatBaseCredits?: string;
 }) {
   await requireAdmin();
   const displayName = input.displayName?.trim().slice(0, 120) || null;
+  const category = input.category?.trim().slice(0, 60) || null;
   await db
     .update(models)
     .set({
       displayName,
+      category,
       promptCreditPrice: nullablePrice(input.promptCreditPrice),
       completionCreditPrice: nullablePrice(input.completionCreditPrice),
       chatBaseCredits: nullablePrice(input.chatBaseCredits),
@@ -131,6 +135,92 @@ export async function updateModelBillingAction(input: {
     .where(eq(models.id, input.modelId));
   revalidatePath("/admin/models");
   revalidatePath("/chat");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — documentation
+// ---------------------------------------------------------------------------
+
+function validateDocumentation(input: {
+  title: string;
+  slug: string;
+  summary: string;
+  content: string;
+  locale: string;
+  sortOrder: number;
+}) {
+  const title = input.title.trim().slice(0, 120);
+  const slug = input.slug.trim().toLowerCase();
+  const summary = input.summary.trim().slice(0, 500);
+  const content = input.content.trim();
+  const locale = input.locale === "en" ? "en" : "fr";
+  if (!title) throw new Error("Titre requis");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    throw new Error("Slug invalide : utilisez des minuscules, chiffres et tirets");
+  }
+  if (!content) throw new Error("Le contenu est requis");
+  if (!Number.isFinite(input.sortOrder)) throw new Error("Ordre invalide");
+  return { title, slug, summary, content, locale, sortOrder: Math.round(input.sortOrder) };
+}
+
+export async function createDocumentationPageAction(locale: "fr" | "en" = "fr") {
+  await requireAdmin();
+  const id = randomUUID();
+  const [page] = await db
+    .insert(documentationPages)
+    .values({
+      id,
+      locale,
+      slug: `nouvelle-page-${id.slice(0, 8)}`,
+      title: locale === "fr" ? "Nouvelle page" : "New page",
+      content: locale === "fr" ? "# Nouvelle page\n\nÉcrivez votre documentation ici." : "# New page\n\nWrite your documentation here.",
+      published: false,
+    })
+    .returning();
+  revalidatePath("/admin/docs");
+  revalidatePath("/docs");
+  return page;
+}
+
+export async function updateDocumentationPageAction(input: {
+  id: string;
+  title: string;
+  slug: string;
+  summary: string;
+  content: string;
+  locale: string;
+  published: boolean;
+  sortOrder: number;
+}) {
+  await requireAdmin();
+  const values = validateDocumentation(input);
+  const [conflict] = await db
+    .select({ id: documentationPages.id })
+    .from(documentationPages)
+    .where(
+      and(
+        eq(documentationPages.locale, values.locale),
+        eq(documentationPages.slug, values.slug),
+        ne(documentationPages.id, input.id),
+      ),
+    )
+    .limit(1);
+  if (conflict) throw new Error("Ce slug est déjà utilisé dans cette langue");
+
+  await db
+    .update(documentationPages)
+    .set({ ...values, published: input.published, updatedAt: new Date() })
+    .where(eq(documentationPages.id, input.id));
+  revalidatePath("/admin/docs");
+  revalidatePath("/docs");
+  revalidatePath(`/docs/${values.slug}`);
+}
+
+export async function deleteDocumentationPageAction(id: string) {
+  await requireAdmin();
+  await db.delete(documentationPages).where(eq(documentationPages.id, id));
+  revalidatePath("/admin/docs");
+  revalidatePath("/docs");
 }
 
 // ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@
     "models": "Modèles",
     "account": "Mon compte",
     "apiKeys": "Clés API"
+    ,"documentation": "Documentation"
   },
   "landing": {
     "heroBadge": "Nouveau — Accès anticipé",
@@ -103,6 +104,7 @@
     "faqInvoiceA": "Les factures sont disponibles dans votre espace client Stripe, accessible depuis la page Paramètres. Vous y trouverez l'historique complet de vos paiements."
   },
   "footer": {
+    "documentation": "Documentation",
     "legal": "Légal",
     "terms": "CGU",
     "sale": "CGV",
@@ -117,6 +119,7 @@
     "send": "Envoyer",
     "stop": "Arrêter",
     "model": "Modèle",
+    "otherModels": "Autres modèles",
     "emptyTitle": "Comment puis-je vous aider ?",
     "emptySubtitle": "Choisissez un modèle et posez votre question.",
     "suggestions": [
@@ -187,6 +190,7 @@
     "dashboard": "Tableau de bord",
     "users": "Utilisateurs",
     "models": "Modèles",
+    "documentation": "Documentation",
     "plans": "Plans",
     "settings": "Paramètres",
     "totalUsers": "Utilisateurs",
@@ -199,6 +203,7 @@
     "enabled": "Activé",
     "save": "Enregistrer",
     "displayName": "Nom public",
+    "modelCategory": "Catégorie",
     "modelPricingHelp": "Laissez les champs de prix crédits vides pour appliquer le coût OpenRouter avec la marge globale. Renseignez in/M ou out/M pour remplacer seulement cette partie. Base vide = prix de base global.",
     "marginLabel": "Marge globale (%)",
     "marginHelp": "Appliquée sur le coût OpenRouter de chaque requête.",
@@ -245,6 +250,24 @@
     "none": "Aucun",
     "settingsSaved": "Enregistré",
     "perCredit": "/crédit"
+    ,"newDocPage": "Nouvelle page",
+    "noDocPages": "Aucune page de documentation.",
+    "docTitle": "Titre",
+    "docSlug": "Slug URL",
+    "docSummary": "Résumé",
+    "docContent": "Contenu (Markdown)",
+    "docLanguage": "Langue",
+    "docPublished": "Publié publiquement",
+    "docOrder": "Ordre",
+    "deleteDocConfirm": "Supprimer définitivement cette page de documentation ?",
+    "docPreviewHint": "Le contenu accepte le Markdown ; publiez la page pour la rendre visible sur /docs."
+  },
+  "docs": {
+    "badge": "Documentation",
+    "title": "Bien utiliser TokRouter",
+    "subtitle": "Guides de prise en main, connexion à l’API et bonnes pratiques.",
+    "empty": "La documentation est en cours de préparation.",
+    "read": "Lire le guide →"
   },
   "models": {
     "badge": "Catalogue",
@@ -256,6 +279,7 @@
     "rateLimitNote": "{limit} requêtes par minute maximum, par clé API, sur /api/v1/chat/completions et /api/v1/messages.",
     "colModel": "Modèle",
     "colApiId": "Identifiant API",
+    "colCategory": "Catégorie",
     "colContext": "Contexte",
     "colPromptPrice": "Prix entrée (crédits/M)",
     "colCompletionPrice": "Prix sortie (crédits/M)",
@@ -264,5 +288,6 @@
     "freeTierYes": "Accessible",
     "noModels": "Aucun modèle activé pour le moment.",
     "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact de chaque modèle, généralement identique à ces valeurs."
+    ,"otherModels": "Autres"
   }
 }

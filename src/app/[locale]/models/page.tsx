@@ -61,6 +61,7 @@ export default async function ModelsPage({
       name: m.displayName ?? m.name,
       contextLength: m.contextLength,
       freeTierAccess: m.freeTierAccess,
+      category: m.category,
       promptRate,
       completionRate,
       baseCredits,
@@ -100,6 +101,7 @@ export default async function ModelsPage({
             <tr className="text-left border-b-2 border-ink bg-card">
               <th className="py-3 px-4 font-black">{t("colModel")}</th>
               <th className="py-3 px-4 font-black">{t("colApiId")}</th>
+              <th className="py-3 px-4 font-black">{t("colCategory")}</th>
               <th className="py-3 px-4 text-right font-black">
                 {t("colContext")}
               </th>
@@ -126,6 +128,7 @@ export default async function ModelsPage({
                     {m.id}
                   </code>
                 </td>
+                <td className="py-3 px-4"><span className="nb-tag text-xs">{m.category ?? t("otherModels")}</span></td>
                 <td className="py-3 px-4 text-right font-medium">
                   {m.contextLength
                     ? m.contextLength.toLocaleString(locale)
@@ -154,7 +157,7 @@ export default async function ModelsPage({
             {rows.length === 0 && (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={8}
                   className="py-6 px-4 text-center text-muted font-medium"
                 >
                   {t("noModels")}

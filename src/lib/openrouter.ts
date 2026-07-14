@@ -34,6 +34,15 @@ type OpenRouterModel = {
   pricing?: { prompt?: string; completion?: string };
 };
 
+function inferModelCategory(model: Pick<OpenRouterModel, "id" | "name">) {
+  const text = `${model.id} ${model.name}`.toLowerCase();
+  if (/coder|codex|codegen/.test(text)) return "Code";
+  if (/reasoner|reasoning|thinking|\bo[134]\b|\br1\b/.test(text)) return "Raisonnement";
+  if (/vision|image|multimodal/.test(text)) return "Vision";
+  if (/mini|flash|haiku|small|nano/.test(text)) return "Rapide";
+  return "Généraliste";
+}
+
 export async function syncModels() {
   const res = await fetch(`${OPENROUTER_URL}/models`);
   if (!res.ok) throw new Error(`OpenRouter /models a répondu ${res.status}`);
@@ -46,6 +55,7 @@ export async function syncModels() {
     contextLength: m.context_length ?? null,
     promptPrice: m.pricing?.prompt ?? null,
     completionPrice: m.pricing?.completion ?? null,
+    category: inferModelCategory(m),
     updatedAt: new Date(),
   }));
 
@@ -62,6 +72,8 @@ export async function syncModels() {
           contextLength: sql`excluded.context_length`,
           promptPrice: sql`excluded.prompt_price`,
           completionPrice: sql`excluded.completion_price`,
+          // Une catégorie renseignée par l'admin est toujours prioritaire.
+          category: sql`coalesce(${models.category}, excluded.category)`,
           updatedAt: new Date(),
         },
       });
@@ -123,10 +135,10 @@ export async function getEnabledModelOptions(isSubscribed: boolean = true) {
     conditions.push(eq(models.freeTierAccess, true));
   }
   return db
-    .select({ id: models.id, name: displayNameSql() })
+    .select({ id: models.id, name: displayNameSql(), category: models.category })
     .from(models)
     .where(and(...conditions))
-    .orderBy(displayNameSql());
+    .orderBy(models.category, displayNameSql());
 }
 
 // ---------------------------------------------------------------------------

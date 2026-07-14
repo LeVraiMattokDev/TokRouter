@@ -24,6 +24,7 @@ export default async function AdminLayout({
     ["/admin", t("dashboard")],
     ["/admin/users", t("users")],
     ["/admin/models", t("models")],
+    ["/admin/docs", t("documentation")],
     ["/admin/plans", t("plans")],
     ["/admin/settings", t("settings")],
   ] as const;

@@ -135,6 +135,7 @@ export async function POST(req: NextRequest) {
     conversationId: convId,
     role: "user",
     content: displayContent,
+    model,
   }).returning();
 
   if (extractedAttachments.length > 0) {

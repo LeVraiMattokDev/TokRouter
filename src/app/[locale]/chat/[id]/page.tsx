@@ -26,7 +26,7 @@ export default async function ConversationPage({
   if (!conv) notFound();
 
   const historyRows = await db
-    .select({ id: messages.id, role: messages.role, content: messages.content })
+    .select({ id: messages.id, role: messages.role, content: messages.content, model: messages.model })
     .from(messages)
     .where(eq(messages.conversationId, id))
     .orderBy(asc(messages.createdAt));
@@ -50,6 +50,7 @@ export default async function ConversationPage({
   const history = historyRows.map((m) => ({
     role: m.role,
     content: m.content,
+    model: m.model,
     attachments: attachmentsByMessage.get(m.id) ?? [],
   }));
 

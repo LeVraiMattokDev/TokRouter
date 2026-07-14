@@ -6,8 +6,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Link, useRouter } from "@/i18n/navigation";
 
-export type ChatMessage = { role: string; content: string; attachments?: string[] };
-export type ModelOption = { id: string; name: string };
+export type ChatMessage = { role: string; content: string; model?: string | null; attachments?: string[] };
+export type ModelOption = { id: string; name: string; category: string | null };
 
 export function ChatShell({
   conversationId,
@@ -51,6 +51,12 @@ export function ChatShell({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
 
+  const modelGroups = models.reduce<Record<string, ModelOption[]>>((groups, option) => {
+    const category = option.category?.trim() || t("otherModels");
+    (groups[category] ??= []).push(option);
+    return groups;
+  }, {});
+
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
     setModel(next);
@@ -80,6 +86,7 @@ export function ChatShell({
       ...m,
       {
         role: "user",
+        model,
         content:
           content ||
           `Fichier${filesToSend.length > 1 ? "s" : ""} joint${filesToSend.length > 1 ? "s" : ""}: ${filesToSend
@@ -87,7 +94,7 @@ export function ChatShell({
             .join(", ")}`,
         attachments: filesToSend.map((file) => file.name),
       },
-      { role: "assistant", content: "" },
+      { role: "assistant", content: "", model },
     ]);
     setStreaming(true);
 
@@ -159,6 +166,7 @@ export function ChatShell({
                 copy[copy.length - 1] = {
                   role: "assistant",
                   content: assistantText,
+                  model,
                 };
                 return copy;
               });
@@ -229,21 +237,7 @@ export function ChatShell({
         >
           ☰
         </label>
-        <div className="flex min-w-0 items-center gap-2">
-          <label htmlFor="chat-model" className="shrink-0 text-xs font-bold uppercase">{t("model")}</label>
-          <select
-            id="chat-model"
-            value={model}
-            onChange={(e) => handleModelChange(e.target.value)}
-            className="nb-input min-w-0 flex-1 py-1.5 text-sm font-medium sm:max-w-md"
-          >
-            {models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <p className="text-sm font-bold text-muted">TokRouter</p>
       </header>
 
       <div className="flex-1 overflow-y-auto">
@@ -280,6 +274,7 @@ export function ChatShell({
                 {m.role === "user" ? (
                   <div className="max-w-[80%] nb-flat bg-yellow px-4 py-2.5 whitespace-pre-wrap font-medium">
                     <p>{m.content}</p>
+                    {m.model && <span className="nb-tag mt-2 bg-card text-[10px]">{modelName(m.model, models)}</span>}
                     {m.attachments && m.attachments.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {m.attachments.map((name) => (
@@ -291,7 +286,9 @@ export function ChatShell({
                     )}
                   </div>
                 ) : (
-                  <div className="prose-chat text-[15px]">
+                  <div>
+                    {m.model && <span className="nb-tag mb-2 bg-blue text-[10px]">{modelName(m.model, models)}</span>}
+                    <div className="prose-chat text-[15px]">
                     {m.content ? (
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>
                         {m.content}
@@ -299,6 +296,7 @@ export function ChatShell({
                     ) : (
                       <span className="thinking-bubble" />
                     )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -348,6 +346,22 @@ export function ChatShell({
               ))}
             </div>
           )}
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="chat-model" className="shrink-0 text-xs font-bold uppercase">{t("model")}</label>
+            <select
+              id="chat-model"
+              value={model}
+              onChange={(e) => handleModelChange(e.target.value)}
+              disabled={streaming || models.length === 0}
+              className="nb-input min-w-0 max-w-full py-1.5 text-sm font-medium sm:max-w-md"
+            >
+              {Object.entries(modelGroups).map(([category, options]) => (
+                <optgroup key={category} label={category}>
+                  {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </div>
           <div className="flex items-end gap-2">
             <input
               ref={fileInputRef}
@@ -422,4 +436,8 @@ export function ChatShell({
       </footer>
     </div>
   );
+}
+
+function modelName(id: string, models: ModelOption[]) {
+  return models.find((model) => model.id === id)?.name ?? id;
 }

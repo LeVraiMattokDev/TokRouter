@@ -13,6 +13,7 @@ type ModelRow = {
   id: string;
   name: string;
   displayName: string | null;
+  category: string | null;
   contextLength: number | null;
   promptPrice: string | null;
   completionPrice: string | null;
@@ -48,6 +49,7 @@ export function ModelsManager({
     freeTierAccess: string;
     save: string;
     displayName: string;
+    category: string;
     modelPricingHelp: string;
   };
 }) {
@@ -112,6 +114,7 @@ export function ModelsManager({
               <th className="py-2 px-3 w-16 font-black text-center">{labels.freeTierAccess}</th>
               <th className="py-2 px-3 font-black">Modèle</th>
               <th className="py-2 px-3 font-black">{labels.displayName}</th>
+              <th className="py-2 px-3 font-black">{labels.category}</th>
               <th className="py-2 px-3 text-right font-black">Usage 30j</th>
               <th className="py-2 px-3 text-right font-black">Prix OpenRouter</th>
               <th className="py-2 px-3 font-black">Prix crédits</th>
@@ -152,6 +155,7 @@ function ModelTableRow({
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [displayName, setDisplayName] = useState(m.displayName ?? "");
+  const [category, setCategory] = useState(m.category ?? "");
   const [promptCreditPrice, setPromptCreditPrice] = useState(
     m.promptCreditPrice ?? "",
   );
@@ -199,6 +203,15 @@ function ModelTableRow({
           onChange={(e) => setDisplayName(e.target.value)}
           placeholder={m.name}
           className="nb-input w-full min-w-[140px]"
+        />
+      </td>
+      <td className="py-2 px-3">
+        <input
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          placeholder="Code, Raisonnement…"
+          className="nb-input w-full min-w-[130px]"
+          maxLength={60}
         />
       </td>
       <td className="py-2 px-3 text-right whitespace-nowrap">
@@ -255,6 +268,7 @@ function ModelTableRow({
               await updateModelBillingAction({
                 modelId: m.id,
                 displayName,
+                category,
                 promptCreditPrice,
                 completionCreditPrice,
                 chatBaseCredits,
@@ -282,11 +296,12 @@ function ModelCard({
   labels,
 }: {
   model: ModelRow;
-  labels: { save: string; freeTierAccess: string; enabled: string };
+  labels: { save: string; freeTierAccess: string; enabled: string; category: string };
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [displayName, setDisplayName] = useState(m.displayName ?? "");
+  const [category, setCategory] = useState(m.category ?? "");
   const [promptCreditPrice, setPromptCreditPrice] = useState(
     m.promptCreditPrice ?? "",
   );
@@ -379,6 +394,17 @@ function ModelCard({
         />
       </div>
 
+      <div>
+        <label className="text-xs font-bold text-muted block mb-1">{labels.category}</label>
+        <input
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          placeholder="Code, Raisonnement…"
+          className="nb-input w-full"
+          maxLength={60}
+        />
+      </div>
+
       {/* Crédit pricing */}
       <div>
         <label className="text-xs font-bold text-muted block mb-1">
@@ -424,6 +450,7 @@ function ModelCard({
             await updateModelBillingAction({
               modelId: m.id,
               displayName,
+              category,
               promptCreditPrice,
               completionCreditPrice,
               chatBaseCredits,
