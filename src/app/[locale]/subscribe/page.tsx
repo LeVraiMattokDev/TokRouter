@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { plans } from "@/db/schema";
 import { redirect } from "@/i18n/navigation";
 import { getSession, getUserSubscription } from "@/lib/session";
-import { isAdminForcedSubscription } from "@/lib/stripe";
 import { SubscribeButton } from "./subscribe-button";
 
 function FaqItem({
@@ -50,16 +49,10 @@ export default async function SubscribePage({
     .orderBy(asc(plans.sortOrder), asc(plans.priceCents));
 
   const sub = await getUserSubscription(userId);
-  // Un plan attribué par l'administration est une autorisation locale, pas un
-  // abonnement réglé. Il ne doit pas empêcher l'utilisateur de passer par le
-  // Checkout ni être présenté comme un forfait payé.
-  const billingSubscription =
-    sub &&
-    !sub.stripeSubscriptionId.startsWith("dev_") &&
-    !isAdminForcedSubscription(sub.stripeSubscriptionId)
-      ? sub
-      : null;
-  const currentPlanId = billingSubscription?.planId ?? null;
+  // Un plan attribué par l'administration reste bien visible pour l'utilisateur.
+  // Sa montée vers une autre offre est néanmoins envoyée vers Stripe par
+  // /api/stripe/change-plan, car cette attribution n'a pas été réglée.
+  const currentPlanId = sub?.planId ?? null;
 
   // Determine most-popular plan (middle index if 3+ plans)
   const mostPopularIdx =
@@ -70,10 +63,10 @@ export default async function SubscribePage({
       {/* Page heading */}
       <div className="text-center">
         <h1 className="text-4xl font-black">
-          {billingSubscription ? t("yourPlan") : t("title")}
+          {sub ? t("yourPlan") : t("title")}
         </h1>
         <p className="mt-4 text-muted font-medium max-w-lg mx-auto">
-          {billingSubscription ? t("changePlan") : t("subtitle")}
+          {sub ? t("changePlan") : t("subtitle")}
         </p>
       </div>
 
@@ -149,17 +142,17 @@ export default async function SubscribePage({
 
                   <div className="flex-1" />
 
-                  {billingSubscription ? (
+                  {sub ? (
                     isCurrent ? (
                       <div className="mt-6">
                         <span className="nb-tag bg-green block text-center text-sm py-1">
                           ✓ {t("currentPlan")}
                         </span>
-                        {billingSubscription.currentPeriodEnd && (
+                        {sub.currentPeriodEnd && (
                           <p className="text-xs text-muted text-center mt-2 font-medium">
                             {t("renewsOn", {
                               date: new Date(
-                                billingSubscription.currentPeriodEnd,
+                                sub.currentPeriodEnd,
                               ).toLocaleDateString(locale),
                             })}
                           </p>
