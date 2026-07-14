@@ -1,8 +1,10 @@
-import { desc, or, eq, ilike } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
 import { user, subscriptions, plans } from "@/db/schema";
 import { UsersClient } from "@/components/admin/users-client";
+
+const PAGE_SIZE = 30;
 
 type UserWithSub = {
   id: string;
@@ -21,41 +23,84 @@ type UserWithSub = {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; role?: string; sub?: string; sort?: string; page?: string }>;
 }) {
   const locale = await getLocale();
   setRequestLocale(locale);
   const t = await getTranslations("admin");
 
-  const { q } = await searchParams;
+  const { q, role, sub, sort, page: pageParam } = await searchParams;
   const query = q?.trim() || "";
+  const roleFilter = role === "admin" || role === "user" ? role : "all";
+  const subFilter =
+    sub === "active" || sub === "none" || sub === "inactive" ? sub : "all";
+  const sortBy = sort === "oldest" || sort === "balance" ? sort : "newest";
+  const page = Math.max(1, Number(pageParam) || 1);
 
-  // Build conditions
-  const conditions = query
-    ? or(
-        ilike(user.name, `%${query}%`),
-        ilike(user.email, `%${query}%`),
-      )
-    : undefined;
-
-  const rows = await db
-    .select({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      creditBalance: user.creditBalance,
-      createdAt: user.createdAt,
-      subStatus: subscriptions.status,
-      subPlan: plans.name,
-      subPlanId: subscriptions.planId,
-      deletionScheduledFor: user.deletionScheduledFor,
+  // Un utilisateur peut avoir plusieurs abonnements Stripe dans son historique
+  // (résiliation puis nouvel abonnement) : on ne garde que le plus récent par
+  // utilisateur pour éviter les doublons dans la liste.
+  const latestSub = db
+    .selectDistinctOn([subscriptions.userId], {
+      userId: subscriptions.userId,
+      status: subscriptions.status,
+      planId: subscriptions.planId,
+      currentPeriodEnd: subscriptions.currentPeriodEnd,
     })
-    .from(user)
-    .leftJoin(subscriptions, eq(subscriptions.userId, user.id))
-    .leftJoin(plans, eq(plans.id, subscriptions.planId))
-    .where(conditions)
-    .orderBy(desc(user.createdAt));
+    .from(subscriptions)
+    .orderBy(subscriptions.userId, desc(subscriptions.updatedAt))
+    .as("latest_sub");
+
+  const isActiveCondition = and(
+    inArray(latestSub.status, ["active", "trialing"]),
+    or(isNull(latestSub.currentPeriodEnd), gt(latestSub.currentPeriodEnd, new Date())),
+  );
+
+  const conditions = [
+    query ? or(ilike(user.name, `%${query}%`), ilike(user.email, `%${query}%`)) : undefined,
+    roleFilter !== "all" ? eq(user.role, roleFilter) : undefined,
+    subFilter === "active" ? isActiveCondition : undefined,
+    subFilter === "none" ? isNull(latestSub.userId) : undefined,
+    subFilter === "inactive" ? and(isNotNull(latestSub.userId), not(isActiveCondition!)) : undefined,
+  ].filter((c) => c !== undefined);
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const orderBy =
+    sortBy === "oldest"
+      ? [asc(user.createdAt)]
+      : sortBy === "balance"
+        ? [desc(user.creditBalance)]
+        : [desc(user.createdAt)];
+
+  const [rows, [{ n: total }]] = await Promise.all([
+    db
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        creditBalance: user.creditBalance,
+        createdAt: user.createdAt,
+        subStatus: latestSub.status,
+        subPlan: plans.name,
+        subPlanId: latestSub.planId,
+        deletionScheduledFor: user.deletionScheduledFor,
+      })
+      .from(user)
+      .leftJoin(latestSub, eq(latestSub.userId, user.id))
+      .leftJoin(plans, eq(plans.id, latestSub.planId))
+      .where(where)
+      .orderBy(...orderBy)
+      .limit(PAGE_SIZE)
+      .offset((page - 1) * PAGE_SIZE),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(user)
+      .leftJoin(latestSub, eq(latestSub.userId, user.id))
+      .where(where),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const allPlans = await db
     .select({ id: plans.id, name: plans.name })
@@ -81,7 +126,8 @@ export default async function AdminUsersPage({
     <UsersClient
       users={users}
       plans={allPlans}
-      searchQuery={query}
+      filters={{ q: query, role: roleFilter, sub: subFilter, sort: sortBy }}
+      pagination={{ page, totalPages, total }}
       labels={{
         searchUsers: t("searchUsers"),
         noUsers: t("noUsers"),
@@ -99,6 +145,18 @@ export default async function AdminUsersPage({
         deletionScheduled: t("deletionScheduled", { date: "{date}" }),
         deletionExpired: t("deletionExpired"),
         restoreUser: t("restoreUser"),
+        allRoles: t("allRoles"),
+        allSubscriptions: t("allSubscriptions"),
+        activeOnly: t("activeOnly"),
+        inactiveOnly: t("inactiveOnly"),
+        noSubOnly: t("noSubOnly"),
+        sortNewest: t("sortNewest"),
+        sortOldest: t("sortOldest"),
+        sortBalance: t("sortBalance"),
+        previous: t("previous"),
+        next: t("next"),
+        pageOf: t("pageOf", { page: "{page}", total: "{total}" }),
+        resultsCount: t("resultsCount", { count: "{count}" }),
       }}
     />
   );
