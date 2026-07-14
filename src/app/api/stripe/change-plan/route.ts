@@ -6,7 +6,11 @@ import { plans, subscriptions } from "@/db/schema";
 import { grantCredits } from "@/lib/credits";
 import { isDevMode } from "@/lib/dev-mode";
 import { getSession } from "@/lib/session";
-import { getStripe, isAdminForcedSubscription } from "@/lib/stripe";
+import {
+  getOrCreateStripeCustomer,
+  getStripe,
+  isAdminForcedSubscription,
+} from "@/lib/stripe";
 
 /**
  * POST /api/stripe/change-plan
@@ -67,6 +71,44 @@ export async function POST(req: NextRequest) {
   // Même plan ? Rien à faire, sauf si l'abonnement est annulé et doit être réactivé
   if (sub.planId === planId && !sub.cancelAtPeriodEnd) {
     return NextResponse.json({ ok: true, same: true });
+  }
+
+  // Un abonnement `dev_*` n'a jamais existé dans Stripe. Il ne peut donc pas
+  // être modifié ni facturé au prorata. Lorsqu'une instance passe en production,
+  // on fait repartir l'utilisateur par un vrai Checkout, puis le webhook
+  // désactivera l'ancien enregistrement simulé une fois le paiement terminé.
+  if (sub.stripeSubscriptionId.startsWith("dev_") && !isDevMode()) {
+    try {
+      const customerId = await getOrCreateStripeCustomer(userId);
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+      const checkout = await getStripe().checkout.sessions.create({
+        customer: customerId,
+        mode: "subscription",
+        line_items: [{ price: newPlan.stripePriceId, quantity: 1 }],
+        success_url: `${appUrl}/chat?checkout=success`,
+        cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
+        subscription_data: {
+          metadata: {
+            userId,
+            planId: newPlan.id,
+            replaceDevSubscriptionId: sub.id,
+          },
+        },
+        metadata: {
+          userId,
+          planId: newPlan.id,
+          replaceDevSubscriptionId: sub.id,
+        },
+      });
+      if (!checkout.url) throw new Error("URL Stripe Checkout manquante");
+      return NextResponse.json({ ok: true, url: checkout.url, migration: true });
+    } catch (err) {
+      console.error("Erreur migration abonnement simulé vers Stripe:", err);
+      return NextResponse.json(
+        { error: "Impossible d'ouvrir le paiement Stripe pour cet abonnement." },
+        { status: 500 },
+      );
+    }
   }
 
   // Récupérer l'ancien plan
