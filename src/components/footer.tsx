@@ -35,6 +35,9 @@ export async function Footer({ locale }: { locale: string }) {
             <Link href="/docs" className="hover:bg-yellow px-1 transition-colors">
               {t("documentation")}
             </Link>
+            <Link href="/discord" className="hover:bg-yellow px-1 transition-colors">
+              {t("support")}
+            </Link>
             <span className="text-muted font-bold">{t("legal")}</span>
             <Link
               href="/legal/terms"

@@ -20,7 +20,8 @@
     "pricing": "Tarifs",
     "models": "Modèles",
     "account": "Mon compte",
-    "apiKeys": "Clés API"
+    "apiKeys": "Clés API",
+    "support": "Support"
     ,"documentation": "Documentation"
   },
   "landing": {
@@ -105,6 +106,7 @@
   },
   "footer": {
     "documentation": "Documentation",
+    "support": "Support",
     "legal": "Légal",
     "terms": "CGU",
     "sale": "CGV",
