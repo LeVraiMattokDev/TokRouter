@@ -15,10 +15,12 @@ export function SubscribeButton({
   variant: Variant;
 }) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   async function subscribe() {
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
@@ -26,11 +28,15 @@ export function SubscribeButton({
         body: JSON.stringify({ planId }),
       });
       const data = await res.json();
-      if (data.url) window.location.href = data.url;
-      else setLoading(false);
+      if (data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      setError(data.error ?? "Erreur");
     } catch {
-      setLoading(false);
+      setError("Erreur de connexion");
     }
+    setLoading(false);
   }
 
   async function changePlan() {
@@ -65,12 +71,15 @@ export function SubscribeButton({
         : "bg-pink";
 
   return (
-    <button
-      onClick={handleClick}
-      disabled={loading}
-      className={`nb-btn ${colorClass} mt-6 disabled:opacity-50`}
-    >
-      {loading ? "…" : label}
-    </button>
+    <div className="mt-6">
+      <button
+        onClick={handleClick}
+        disabled={loading}
+        className={`nb-btn ${colorClass} disabled:opacity-50`}
+      >
+        {loading ? "…" : label}
+      </button>
+      {error && <p className="text-sm font-bold text-red mt-2">{error}</p>}
+    </div>
   );
 }
