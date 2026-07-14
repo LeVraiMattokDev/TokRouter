@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "crypto";
+import { rename, unlink, writeFile } from "node:fs/promises";
 import { revalidatePath } from "next/cache";
 import { and, eq, sql, desc, ne } from "drizzle-orm";
 import { db } from "@/db";
@@ -14,7 +15,6 @@ import {
   creditTransactions,
   usageRecords,
   apiKeys,
-  documentationPages,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import { grantCredits } from "./credits";
@@ -28,6 +28,12 @@ import {
   isAdminForcedSubscription,
   isStripeResourceMissing,
 } from "./stripe";
+import {
+  assertDocumentationSlug,
+  documentationPath,
+  getDocumentationFile,
+  serializeDocumentationFile,
+} from "./documentation";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("FORBIDDEN");
@@ -165,18 +171,18 @@ function validateDocumentation(input: {
 
 export async function createDocumentationPageAction(locale: "fr" | "en" = "fr") {
   await requireAdmin();
-  const id = randomUUID();
-  const [page] = await db
-    .insert(documentationPages)
-    .values({
-      id,
-      locale,
-      slug: `nouvelle-page-${id.slice(0, 8)}`,
-      title: locale === "fr" ? "Nouvelle page" : "New page",
-      content: locale === "fr" ? "# Nouvelle page\n\nÉcrivez votre documentation ici." : "# New page\n\nWrite your documentation here.",
-      published: false,
-    })
-    .returning();
+  const slug = `nouvelle-page-${randomUUID().slice(0, 8)}`;
+  const page = {
+    id: slug,
+    slug,
+    locale,
+    title: locale === "fr" ? "Nouvelle page" : "New page",
+    summary: "",
+    content: locale === "fr" ? "# Nouvelle page\n\nÉcrivez votre documentation ici." : "# New page\n\nWrite your documentation here.",
+    published: false,
+    sortOrder: 0,
+  };
+  await writeFile(documentationPath(slug), serializeDocumentationFile(page), "utf8");
   revalidatePath("/admin/docs");
   revalidatePath("/docs");
   return page;
@@ -194,23 +200,16 @@ export async function updateDocumentationPageAction(input: {
 }) {
   await requireAdmin();
   const values = validateDocumentation(input);
-  const [conflict] = await db
-    .select({ id: documentationPages.id })
-    .from(documentationPages)
-    .where(
-      and(
-        eq(documentationPages.locale, values.locale),
-        eq(documentationPages.slug, values.slug),
-        ne(documentationPages.id, input.id),
-      ),
-    )
-    .limit(1);
-  if (conflict) throw new Error("Ce slug est déjà utilisé dans cette langue");
-
-  await db
-    .update(documentationPages)
-    .set({ ...values, published: input.published, updatedAt: new Date() })
-    .where(eq(documentationPages.id, input.id));
+  const oldSlug = assertDocumentationSlug(input.id);
+  if (oldSlug !== values.slug && await getDocumentationFile(values.slug)) {
+    throw new Error("Ce slug est déjà utilisé");
+  }
+  if (oldSlug !== values.slug) await rename(documentationPath(oldSlug), documentationPath(values.slug));
+  await writeFile(
+    documentationPath(values.slug),
+    serializeDocumentationFile({ ...values, published: input.published }),
+    "utf8",
+  );
   revalidatePath("/admin/docs");
   revalidatePath("/docs");
   revalidatePath(`/docs/${values.slug}`);
@@ -218,7 +217,7 @@ export async function updateDocumentationPageAction(input: {
 
 export async function deleteDocumentationPageAction(id: string) {
   await requireAdmin();
-  await db.delete(documentationPages).where(eq(documentationPages.id, id));
+  await unlink(documentationPath(id));
   revalidatePath("/admin/docs");
   revalidatePath("/docs");
 }
