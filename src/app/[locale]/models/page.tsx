@@ -80,13 +80,7 @@ export default async function ModelsPage({
         </p>
       </div>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">
-        <div className="nb-card p-4 bg-yellow">
-          <p className="text-xs font-bold uppercase">{t("marginNoteLabel")}</p>
-          <p className="mt-1 text-sm font-medium leading-relaxed">
-            {t("marginNote", { margin })}
-          </p>
-        </div>
+      <div className="mt-8">
         <div className="nb-card p-4 bg-pink">
           <p className="text-xs font-bold uppercase">{t("rateLimitLabel")}</p>
           <p className="mt-1 text-sm font-medium leading-relaxed">
