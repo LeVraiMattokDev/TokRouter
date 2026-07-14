@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
+import { sendEmail } from "./mailer";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -13,6 +14,15 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendEmail({
+        to: user.email,
+        subject: "Réinitialisation de votre mot de passe TokRouter",
+        text: `Bonjour,\n\nUne réinitialisation de mot de passe a été demandée pour votre compte TokRouter. Cliquez sur le lien suivant pour choisir un nouveau mot de passe (valable 1 heure) :\n\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
+        html: `<p>Bonjour,</p><p>Une réinitialisation de mot de passe a été demandée pour votre compte TokRouter. Cliquez sur le lien suivant pour choisir un nouveau mot de passe (valable 1 heure) :</p><p><a href="${url}">${url}</a></p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>`,
+      });
+    },
   },
   user: {
     additionalFields: {

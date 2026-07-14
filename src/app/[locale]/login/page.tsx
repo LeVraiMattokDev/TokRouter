@@ -108,6 +108,12 @@ export default function LoginPage() {
           {errors.password && (
             <p className="text-xs font-bold text-red mt-1">{errors.password}</p>
           )}
+          <Link
+            href="/forgot-password"
+            className="block text-right text-xs font-bold underline decoration-2 hover:bg-yellow mt-1 w-fit ml-auto"
+          >
+            {t("forgotPassword")}
+          </Link>
         </div>
         <button
           type="submit"

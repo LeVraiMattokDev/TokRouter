@@ -99,6 +99,32 @@ export ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5   # n'importe quel modèle ac
 claude
 ```
 
+## Réinitialisation de mot de passe
+
+Depuis la page de connexion, un utilisateur peut demander un lien de
+réinitialisation (`/forgot-password`). L'e-mail est envoyé via SMTP :
+
+```
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASS=...
+SMTP_FROM="TokRouter <no-reply@votre-domaine.com>"
+```
+
+Sans `SMTP_HOST`, l'e-mail n'est pas réellement envoyé : le lien est affiché
+dans les logs serveur (pratique en développement).
+
+## Page publique des modèles & rate limit
+
+`/models` liste tous les modèles activés (nom, identifiant API, prix en
+crédits par million de tokens, frais fixe éventuel, accès gratuit) ainsi que
+la limite de débit API en vigueur. Cette limite (requêtes/minute par clé API,
+appliquée sur `/api/v1/chat/completions`, `/api/v1/messages` et
+`/api/v1/messages/count_tokens`) se règle dans **Admin → Paramètres**
+(`api_rate_limit_per_minute`, 60 par défaut). Le compteur est stocké en base
+(table `rate_limit_counters`) pour rester correct avec PM2 en mode cluster.
+
 ## Webhooks Stripe
 
 En développement :

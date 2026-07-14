@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { verifyApiKey } from "@/lib/api-keys";
 import { forwardChatCompletion, openAiError } from "@/lib/openrouter";
 import { hasActiveSubscription } from "@/lib/session";
+import { checkApiRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 export const maxDuration = 300;
 
@@ -14,6 +15,27 @@ export async function POST(req: NextRequest) {
       401,
       "Incorrect API key provided. You can find your API key in your TokRouter settings.",
       "invalid_api_key",
+    );
+  }
+
+  const rateLimit = await checkApiRateLimit(`apikey:${apiKey.id}`);
+  if (!rateLimit.allowed) {
+    return Response.json(
+      {
+        error: {
+          message: `Rate limit exceeded: ${rateLimit.limit} requests/minute. Try again shortly.`,
+          type: "rate_limit_error",
+          code: "rate_limit_exceeded",
+          param: null,
+        },
+      },
+      {
+        status: 429,
+        headers: {
+          ...rateLimitHeaders(rateLimit),
+          "Retry-After": String(Math.ceil((rateLimit.resetAt.getTime() - Date.now()) / 1000)),
+        },
+      },
     );
   }
 
@@ -53,5 +75,6 @@ export async function POST(req: NextRequest) {
     userId: apiKey.userId,
     apiKeyId: apiKey.id,
     source: "api",
+    extraHeaders: rateLimitHeaders(rateLimit),
   });
 }

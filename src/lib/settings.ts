@@ -13,6 +13,8 @@ const DEFAULTS: Record<string, string> = {
   free_tier_char_limit: "100",
   // Limite de messages gratuits par jour en version gratuite
   free_tier_msg_limit: "5",
+  // Nombre max de requêtes API par minute et par clé API
+  api_rate_limit_per_minute: "60",
 };
 
 export async function getSetting(key: string): Promise<string> {
@@ -59,4 +61,10 @@ export async function getFreeTierMsgLimit(): Promise<number> {
   const raw = await getSetting("free_tier_msg_limit");
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? n : 5;
+}
+
+export async function getApiRateLimitPerMinute(): Promise<number> {
+  const raw = await getSetting("api_rate_limit_per_minute");
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 60;
 }
