@@ -67,34 +67,33 @@ export default async function SettingsPage({
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-6 py-10 space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-black">{t("title")}</h1>
+    <div className="min-h-screen max-w-3xl mx-auto px-4 py-6 sm:px-6 sm:py-10 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black">{t("title")}</h1>
+          <p className="mt-1 text-sm font-medium text-muted">{user?.email}</p>
+        </div>
         <div className="flex items-center gap-2">
-          <LogoutButton label={t("logout")} />
           <Link href="/chat" className="nb-btn bg-blue">
             ← Chat
           </Link>
+          <LogoutButton label={t("logout")} />
         </div>
       </div>
 
-      <section className="nb-card p-6">
-        <h2 className="font-black text-lg mb-4">{t("account")}</h2>
-        <p className="text-sm font-medium">
-          {user?.name} — <span className="text-muted">{user?.email}</span>
-        </p>
-        <p className="mt-3 text-sm font-medium">
-          {t("balance")} :{" "}
-          <span className="nb-tag bg-yellow">
+      <section className="nb-card bg-yellow p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-black text-lg">{t("balance")}</h2>
+            <p className="mt-1 text-sm font-medium">{t("balanceHint")}</p>
+          </div>
+          <p className="font-mono text-3xl font-black">
             {Number(user?.creditBalance ?? 0).toFixed(4)}
-          </span>
-        </p>
-        <p className="mt-2 text-xs text-muted font-medium">
-          {t("balanceHint")}
-        </p>
+          </p>
+        </div>
       </section>
 
-      <section className="nb-card bg-yellow p-6">
+      <section className="nb-card p-5 sm:p-6">
         <h2 className="font-black text-lg mb-1">{t("buyCredits")}</h2>
         <p className="text-sm font-medium mb-4">
           {t("buyCreditsDesc", { rate: (centsPerCredit / 100).toFixed(2) })}
@@ -117,7 +116,7 @@ export default async function SettingsPage({
         )}
       </section>
 
-      <section className="nb-card p-6">
+      <section className="nb-card p-5 sm:p-6">
         <h2 className="font-black text-lg mb-4">{t("subscription")}</h2>
         {sub ? (
           <div className="text-sm space-y-2 font-medium">
@@ -164,7 +163,7 @@ export default async function SettingsPage({
         </div>
       </section>
 
-      <section id="api-keys" className="nb-card bg-pink p-6 scroll-mt-6">
+      <section id="api-keys" className="nb-card bg-pink p-5 sm:p-6 scroll-mt-6">
         <h2 className="font-black text-lg mb-1">{t("apiKeys")}</h2>
         {isSubscribed ? (
           <>
@@ -219,7 +218,7 @@ claude`}
         )}
       </section>
 
-      <section className="nb-card p-6">
+      <section className="nb-card p-5 sm:p-6">
         <h2 className="font-black text-lg mb-1">{t("usage")}</h2>
         <p className="text-sm text-muted font-medium mb-4">{t("usageDesc")}</p>
         {usage.length === 0 ? (

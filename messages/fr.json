@@ -112,6 +112,7 @@
   },
   "chat": {
     "newChat": "Nouvelle conversation",
+    "conversations": "Conversations",
     "placeholder": "Envoyer un message…",
     "send": "Envoyer",
     "stop": "Arrêter",
@@ -224,6 +225,14 @@
     "makeAdmin": "Promouvoir admin",
     "adjustCredits": "Ajuster les crédits",
     "resetCredits": "Mettre à 0",
+    "editUser": "Modifier",
+    "saveUser": "Enregistrer",
+    "cancel": "Annuler",
+    "deleteUser": "Désactiver",
+    "deleteUserConfirm": "Désactiver ce compte, annuler son abonnement et révoquer ses accès ? Il pourra être restauré pendant 14 jours.",
+    "deletionScheduled": "Désactivé — restauration possible jusqu'au {date}",
+    "deletionExpired": "Désactivé définitivement",
+    "restoreUser": "Restaurer",
     "freeTierAccess": "Accès Gratuit",
     "revenueEstimate": "Revenu estimé (30j)",
     "quickActions": "Actions rapides",
@@ -242,7 +251,7 @@
     "title": "Modèles & tarifs",
     "subtitle": "Tous les modèles activés sur TokRouter, avec leur identifiant pour l'API et leur prix en crédits par million de tokens.",
     "marginNoteLabel": "Marge appliquée",
-    "marginNote": "Une marge de {margin}% est appliquée sur le coût brut d'OpenRouter. Les prix ci-dessous l'incluent déjà.",
+    "marginNote": "Une marge de {margin}% est appliquée sur le coût des modèles. Les prix ci-dessous l'incluent déjà.",
     "rateLimitLabel": "Limite de débit API",
     "rateLimitNote": "{limit} requêtes par minute maximum, par clé API, sur /api/v1/chat/completions et /api/v1/messages.",
     "colModel": "Modèle",
@@ -254,6 +263,6 @@
     "colFreeTier": "Gratuit",
     "freeTierYes": "Accessible",
     "noModels": "Aucun modèle activé pour le moment.",
-    "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact retourné par OpenRouter, généralement identique à ces valeurs."
+    "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact de chaque modèle, généralement identique à ces valeurs."
   }
 }

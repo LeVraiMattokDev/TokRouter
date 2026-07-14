@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -48,6 +48,8 @@ export function ChatShell({
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const inputId = useId();
 
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
@@ -62,8 +64,8 @@ export function ChatShell({
   async function send() {
     const content = input.trim();
     if ((!content && files.length === 0) || streaming) return;
-    if (!isSubscribed && input.length > 100) {
-      setError("Message trop long. La version gratuite est limitée à 100 caractères.");
+    if (!isSubscribed && input.length > freeTierCharLimit) {
+      setError(`Message trop long. La version gratuite est limitée à ${freeTierCharLimit} caractères.`);
       setErrorCode("message_too_long");
       return;
     }
@@ -71,6 +73,7 @@ export function ChatShell({
     setError(null);
     setErrorCode(null);
     setInput("");
+    if (textareaRef.current) textareaRef.current.style.height = "auto";
     setFiles([]);
     if (fileInputRef.current) fileInputRef.current.value = "";
     setMessages((m) => [
@@ -211,9 +214,14 @@ export function ChatShell({
     abortRef.current?.abort();
   }
 
+  function resizeTextarea(element: HTMLTextAreaElement) {
+    element.style.height = "auto";
+    element.style.height = `${Math.min(element.scrollHeight, 180)}px`;
+  }
+
   return (
     <div className="h-full flex flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b-2 border-ink bg-card px-4 py-3">
+      <header className="flex items-center gap-3 border-b-2 border-ink bg-card px-4 py-3">
         <label
           htmlFor="sidebar-toggle"
           className="lg:!hidden nb-btn bg-yellow px-3 py-1.5 cursor-pointer font-bold shrink-0"
@@ -221,12 +229,13 @@ export function ChatShell({
         >
           ☰
         </label>
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-bold uppercase">{t("model")}</label>
+        <div className="flex min-w-0 items-center gap-2">
+          <label htmlFor="chat-model" className="shrink-0 text-xs font-bold uppercase">{t("model")}</label>
           <select
+            id="chat-model"
             value={model}
             onChange={(e) => handleModelChange(e.target.value)}
-            className="nb-input py-1.5 text-sm font-medium max-w-md"
+            className="nb-input min-w-0 flex-1 py-1.5 text-sm font-medium sm:max-w-md"
           >
             {models.map((m) => (
               <option key={m.id} value={m.id}>
@@ -239,10 +248,12 @@ export function ChatShell({
 
       <div className="flex-1 overflow-y-auto">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-4">
-            <h2 className="text-3xl font-black">{t("emptyTitle")}</h2>
-            <p className="mt-3 font-medium text-muted">{t("emptySubtitle")}</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-2 max-w-lg">
+          <div className="h-full flex flex-col items-center justify-center px-4 py-8 text-center">
+            <div className="w-full max-w-xl">
+              <h2 className="text-3xl font-black">{t("emptyTitle")}</h2>
+              <p className="mx-auto mt-3 max-w-md font-medium text-muted">{t("emptySubtitle")}</p>
+            </div>
+            <div className="mt-7 flex max-w-xl flex-wrap justify-center gap-2">
               {(t.raw("suggestions") as unknown as string[]).map((s: string) => (
                 <button
                   key={s}
@@ -250,10 +261,9 @@ export function ChatShell({
                   onClick={() => {
                     setInput(s);
                     // focus the textarea
-                    const ta = document.querySelector("textarea");
-                    if (ta instanceof HTMLTextAreaElement) ta.focus();
+                    textareaRef.current?.focus();
                   }}
-                  className="nb-tag bg-card hover:bg-yellow cursor-pointer transition-colors text-sm"
+                  className="nb-tag bg-card px-3 py-1.5 text-sm hover:bg-yellow focus-visible:outline-3 focus-visible:outline-blue focus-visible:outline-offset-2"
                 >
                   {s}
                 </button>
@@ -261,7 +271,7 @@ export function ChatShell({
             </div>
           </div>
         ) : (
-          <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+          <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
             {messages.map((m, i) => (
               <div
                 key={i}
@@ -298,7 +308,7 @@ export function ChatShell({
         )}
       </div>
 
-      <footer className="border-t-2 border-ink bg-card px-4 py-4">
+      <footer className="border-t-2 border-ink bg-card px-4 py-3 sm:py-4">
         {error && (
           <div className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-bold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span>{error}</span>
@@ -317,7 +327,7 @@ export function ChatShell({
             e.preventDefault();
             send();
           }}
-          className="max-w-3xl mx-auto space-y-2"
+          className="mx-auto max-w-3xl space-y-2"
         >
           {files.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -338,7 +348,7 @@ export function ChatShell({
               ))}
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-end gap-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -352,14 +362,22 @@ export function ChatShell({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="nb-btn bg-yellow px-3 shrink-0"
+              className="nb-btn shrink-0 bg-yellow px-3"
             >
               {t("attachFile")}
             </button>
+            <label htmlFor={inputId} className="sr-only">
+              {t("placeholder")}
+            </label>
             <textarea
+              id={inputId}
+              ref={textareaRef}
               value={input}
               rows={1}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                resizeTextarea(e.target);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -367,7 +385,7 @@ export function ChatShell({
                 }
               }}
               placeholder={t("placeholder")}
-              className="nb-input min-w-0 flex-1 resize-none px-4 py-3"
+              className="nb-input min-w-0 flex-1 resize-none px-4 py-2.5 leading-6"
             />
             {streaming ? (
               <button
@@ -388,11 +406,11 @@ export function ChatShell({
             )}
           </div>
           {!isSubscribed && (
-            <div className="text-right text-xs font-bold font-mono px-1">
+            <div className="flex justify-end px-1 text-xs font-bold font-mono">
               <span
                 className={
                   input.length > freeTierCharLimit
-                    ? "text-pink bg-ink px-1.5 py-0.5 rounded border border-ink"
+                    ? "bg-pink px-1.5 py-0.5 text-ink"
                     : "text-muted"
                 }
               >

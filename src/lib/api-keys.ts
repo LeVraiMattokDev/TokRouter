@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "crypto";
 import { db } from "@/db";
-import { apiKeys } from "@/db/schema";
+import { apiKeys, user as userTable } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 
 export type ApiKeyFormat = "openai" | "anthropic";
@@ -48,11 +48,19 @@ export async function verifyApiKey(rawKey: string) {
   if (!ACCEPTED_PREFIXES.some((prefix) => rawKey.startsWith(prefix))) {
     return null;
   }
-  const [row] = await db
-    .select()
+  const [result] = await db
+    .select({ apiKey: apiKeys })
     .from(apiKeys)
-    .where(and(eq(apiKeys.keyHash, hashKey(rawKey)), isNull(apiKeys.revokedAt)))
+    .innerJoin(userTable, eq(userTable.id, apiKeys.userId))
+    .where(
+      and(
+        eq(apiKeys.keyHash, hashKey(rawKey)),
+        isNull(apiKeys.revokedAt),
+        isNull(userTable.deletionScheduledFor),
+      ),
+    )
     .limit(1);
+  const row = result?.apiKey;
   if (!row) return null;
 
   // Enforce subscription requirement

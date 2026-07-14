@@ -342,8 +342,8 @@ export default async function TermsPage({
               sur 24 et 7 jours sur 7, mais ne saurait être tenue responsable
               des interruptions temporaires dues à des opérations de maintenance,
               des pannes techniques, des cas de force majeure ou des défaillances
-              de ses fournisseurs tiers (notamment OpenRouter et les fournisseurs
-              d&apos;infrastructure cloud).
+              de ses fournisseurs tiers et de ses fournisseurs
+              d&apos;infrastructure cloud.
             </p>
             <p className="mb-3 font-medium leading-relaxed">
               TokRouter se réserve le droit d&apos;interrompre le Service pour des
@@ -358,7 +358,7 @@ export default async function TermsPage({
               7 days a week, but cannot be held liable for temporary
               interruptions due to maintenance operations, technical failures,
               force majeure events, or failures of its third-party providers
-              (including OpenRouter and cloud infrastructure providers).
+              (including model and cloud infrastructure providers).
             </p>
             <p className="mb-3 font-medium leading-relaxed">
               TokRouter reserves the right to interrupt the Service for scheduled
@@ -390,8 +390,8 @@ export default async function TermsPage({
             <ul className="list-disc pl-6 mb-3 font-medium leading-relaxed space-y-2">
               <li>
                 <strong>Des contenus générés par l&apos;IA :</strong> les modèles
-                d&apos;intelligence artificielle sont fournis par des tiers
-                (OpenRouter, Anthropic, OpenAI, Google, Meta, etc.). TokRouter
+                d&apos;intelligence artificielle sont fournis par des tiers.
+                TokRouter
                 n&apos;exerce aucun contrôle sur le contenu, l&apos;exactitude, la
                 pertinence ou la légalité des réponses générées. L&apos;Utilisateur
                 est seul responsable de l&apos;utilisation qu&apos;il fait des Contenus
@@ -407,8 +407,7 @@ export default async function TermsPage({
               <li>
                 <strong>Des interruptions de service :</strong> qu&apos;elles soient
                 dues à des pannes techniques, des opérations de maintenance, des
-                cyberattaques, ou à l&apos;indisponibilité des API tierces
-                (OpenRouter, Stripe, etc.) ;
+                cyberattaques, ou à l&apos;indisponibilité des API tierces ;
               </li>
               <li>
                 <strong>De la perte de crédits :</strong> en cas de suppression
@@ -439,8 +438,7 @@ export default async function TermsPage({
             <ul className="list-disc pl-6 mb-3 font-medium leading-relaxed space-y-2">
               <li>
                 <strong>AI-generated content:</strong> the artificial intelligence
-                models are provided by third parties (OpenRouter, Anthropic,
-                OpenAI, Google, Meta, etc.). TokRouter exercises no control over
+                models are provided by third parties. TokRouter exercises no control over
                 the content, accuracy, relevance, or legality of generated
                 responses. The User is solely responsible for their use of
                 Generated Content;
@@ -454,7 +452,7 @@ export default async function TermsPage({
               <li>
                 <strong>Service interruptions:</strong> whether due to technical
                 failures, maintenance operations, cyberattacks, or the
-                unavailability of third-party APIs (OpenRouter, Stripe, etc.);
+                unavailability of third-party APIs;
               </li>
               <li>
                 <strong>Loss of credits:</strong> in the event of account
@@ -490,11 +488,9 @@ export default async function TermsPage({
             </p>
             <ul className="list-disc pl-6 mb-3 font-medium leading-relaxed space-y-1">
               <li>
-                <strong>OpenRouter :</strong> plateforme d&apos;agrégation de modèles
-                d&apos;IA. Les requêtes API et les conversations de chat transitent
-                par l&apos;infrastructure d&apos;OpenRouter. L&apos;utilisation du Service
-                implique l&apos;acceptation des conditions d&apos;utilisation
-                d&apos;OpenRouter ;
+                <strong>Prestataire de modèles d&apos;IA :</strong> les requêtes API
+                et les conversations de chat sont transmises à un prestataire de
+                traitement afin de fournir les réponses du Service ;
               </li>
               <li>
                 <strong>Stripe :</strong> prestataire de services de paiement.
@@ -521,10 +517,9 @@ export default async function TermsPage({
             </p>
             <ul className="list-disc pl-6 mb-3 font-medium leading-relaxed space-y-1">
               <li>
-                <strong>OpenRouter:</strong> an AI model aggregation platform. API
-                requests and chat conversations pass through OpenRouter&apos;s
-                infrastructure. Use of the Service implies acceptance of
-                OpenRouter&apos;s terms of service;
+                <strong>AI model provider:</strong> API requests and chat
+                conversations are transmitted to a processing provider in order
+                to provide Service responses;
               </li>
               <li>
                 <strong>Stripe:</strong> payment service provider. Financial

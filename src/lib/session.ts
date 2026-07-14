@@ -6,7 +6,19 @@ import { db } from "@/db";
 import { subscriptions, user as userTable } from "@/db/schema";
 
 export const getSession = cache(async () => {
-  return auth.api.getSession({ headers: await headers() });
+  const currentSession = await auth.api.getSession({ headers: await headers() });
+  if (!currentSession) return null;
+
+  // Un compte dont la suppression est programmée est immédiatement hors ligne,
+  // même si une nouvelle session a été créée après la révocation initiale.
+  const [account] = await db
+    .select({ deletionScheduledFor: userTable.deletionScheduledFor })
+    .from(userTable)
+    .where(eq(userTable.id, currentSession.user.id))
+    .limit(1);
+
+  if (!account || account.deletionScheduledFor) return null;
+  return currentSession;
 });
 
 export async function requireUser() {

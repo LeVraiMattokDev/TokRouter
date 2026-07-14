@@ -112,6 +112,7 @@
   },
   "chat": {
     "newChat": "New chat",
+    "conversations": "Conversations",
     "placeholder": "Send a message…",
     "send": "Send",
     "stop": "Stop",
@@ -224,6 +225,14 @@
     "makeAdmin": "Promote to admin",
     "adjustCredits": "Adjust credits",
     "resetCredits": "Reset to 0",
+    "editUser": "Edit",
+    "saveUser": "Save",
+    "cancel": "Cancel",
+    "deleteUser": "Deactivate",
+    "deleteUserConfirm": "Deactivate this account, cancel its subscription, and revoke its access? It can be restored for 14 days.",
+    "deletionScheduled": "Deactivated — restorable until {date}",
+    "deletionExpired": "Permanently deactivated",
+    "restoreUser": "Restore",
     "freeTierAccess": "Free Access",
     "revenueEstimate": "Est. revenue (30d)",
     "quickActions": "Quick actions",
@@ -242,7 +251,7 @@
     "title": "Models & pricing",
     "subtitle": "All models enabled on TokRouter, with their API identifier and price in credits per million tokens.",
     "marginNoteLabel": "Margin applied",
-    "marginNote": "A {margin}% margin is applied on top of OpenRouter's raw cost. The prices below already include it.",
+    "marginNote": "A {margin}% margin is applied on top of model costs. The prices below already include it.",
     "rateLimitLabel": "API rate limit",
     "rateLimitNote": "{limit} requests per minute maximum, per API key, on /api/v1/chat/completions and /api/v1/messages.",
     "colModel": "Model",
@@ -254,6 +263,6 @@
     "colFreeTier": "Free",
     "freeTierYes": "Available",
     "noModels": "No models enabled yet.",
-    "pricingUnit": "Indicative prices in credits per 1,000,000 tokens (1 credit = 1 USD billed). Actual billing uses the exact cost returned by OpenRouter, generally identical to these values."
+    "pricingUnit": "Indicative prices in credits per 1,000,000 tokens (1 credit = 1 USD billed). Actual billing uses each model's exact cost, generally identical to these values."
   }
 }

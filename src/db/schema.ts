@@ -24,6 +24,9 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   role: text("role").notNull().default("user"),
   signupIp: text("signup_ip"),
+  // Une suppression est réversible : le compte est désactivé et conservé.
+  // La date sert d'échéance de rétention et permet à un admin de le restaurer.
+  deletionScheduledFor: timestamp("deletion_scheduled_for"),
   // Solde de crédits (1 crédit = 1 USD de valeur facturée, marge incluse)
   creditBalance: numeric("credit_balance", { precision: 16, scale: 8 })
     .notNull()

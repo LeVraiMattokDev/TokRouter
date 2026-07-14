@@ -54,8 +54,7 @@ export default async function SalePage({
               Chaque Plan donne droit à un certain nombre de crédits mensuels.
               Un (1) crédit correspond à une valeur d&apos;un (1) dollar américain
               (USD) de consommation de modèles d&apos;IA via la plateforme TokRouter,
-              calculée selon les tarifs en vigueur des fournisseurs de modèles
-              (tels qu&apos;agrégés par OpenRouter).
+              calculée selon les tarifs en vigueur des fournisseurs de modèles.
             </p>
             <p className="mb-3 font-medium leading-relaxed">
               Les prix affichés sont en euros (€), toutes taxes comprises (TTC).
@@ -76,8 +75,7 @@ export default async function SalePage({
               Each Plan entitles the User to a certain number of monthly credits.
               One (1) credit corresponds to a value of one (1) US dollar (USD) of
               AI model consumption via the TokRouter platform, calculated
-              according to the applicable rates of model providers (as aggregated
-              by OpenRouter).
+              according to the applicable rates of model providers.
             </p>
             <p className="mb-3 font-medium leading-relaxed">
               Displayed prices are in euros (€), inclusive of all taxes (TTC).

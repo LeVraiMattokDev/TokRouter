@@ -29,7 +29,6 @@ export default async function ChatLayout({
   const isSubscribed = await hasActiveSubscription(userId);
 
   const t = await getTranslations("chat");
-  const tNav = await getTranslations("nav");
   const tSettings = await getTranslations("settings");
   const user = await getUserWithBalance(userId);
 
@@ -74,7 +73,7 @@ export default async function ChatLayout({
             + {t("newChat")}
           </Link>
         </div>
-        <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+        <nav aria-label={t("conversations")} className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
           {convs.length === 0 && (
             <p className="text-xs text-muted text-center py-4 font-medium">
               {t("emptyTitle")}
@@ -83,11 +82,11 @@ export default async function ChatLayout({
           {convs.map((c) => (
             <div
               key={c.id}
-              className="group flex items-center rounded-md border-2 border-transparent hover:border-ink hover:bg-paper"
+              className="group flex items-center border-2 border-transparent hover:border-ink hover:bg-paper focus-within:border-ink focus-within:bg-paper"
             >
               <Link
                 href={`/chat/${c.id}`}
-                className="flex-1 truncate px-2.5 py-1.5 text-sm font-medium"
+                className="flex-1 truncate px-2.5 py-2 text-sm font-medium"
               >
                 {c.title}
               </Link>
@@ -99,7 +98,7 @@ export default async function ChatLayout({
           {!isSubscribed ? (
             <Link
               href="/subscribe"
-              className="nb-tag bg-pink block text-center hover:-rotate-1 font-bold text-ink"
+              className="nb-flat bg-pink block px-2 py-2 text-center font-bold text-ink hover:bg-yellow"
               title={t("freeTierTag")}
             >
               {t("freeTierStatus", { count: freeTierMsgsLeft })}
@@ -107,7 +106,7 @@ export default async function ChatLayout({
           ) : (
             <Link
               href="/settings"
-              className="nb-tag bg-yellow block text-center hover:-rotate-1"
+              className="nb-flat bg-yellow block px-2 py-2 text-center hover:bg-green"
               title={tSettings("buyCredits")}
             >
               {t("balance")} : {Number(user?.creditBalance ?? 0).toFixed(2)} +

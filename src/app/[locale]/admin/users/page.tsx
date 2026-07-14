@@ -14,6 +14,8 @@ type UserWithSub = {
   subStatus: string | null;
   subPlan: string | null;
   subPlanId: string | null;
+  deletionScheduledFor: string | null;
+  canRestore: boolean;
 };
 
 export default async function AdminUsersPage({
@@ -47,6 +49,7 @@ export default async function AdminUsersPage({
       subStatus: subscriptions.status,
       subPlan: plans.name,
       subPlanId: subscriptions.planId,
+      deletionScheduledFor: user.deletionScheduledFor,
     })
     .from(user)
     .leftJoin(subscriptions, eq(subscriptions.userId, user.id))
@@ -69,6 +72,9 @@ export default async function AdminUsersPage({
     subStatus: u.subStatus,
     subPlan: u.subPlan,
     subPlanId: u.subPlanId,
+    deletionScheduledFor: u.deletionScheduledFor?.toLocaleDateString(locale) ?? null,
+    canRestore:
+      u.deletionScheduledFor !== null && u.deletionScheduledFor > new Date(),
   }));
 
   return (
@@ -85,6 +91,14 @@ export default async function AdminUsersPage({
         resetCredits: t("resetCredits"),
         subscription: t("subscription"),
         none: t("none"),
+        editUser: t("editUser"),
+        saveUser: t("saveUser"),
+        cancel: t("cancel"),
+        deleteUser: t("deleteUser"),
+        deleteUserConfirm: t("deleteUserConfirm"),
+        deletionScheduled: t("deletionScheduled", { date: "{date}" }),
+        deletionExpired: t("deletionExpired"),
+        restoreUser: t("restoreUser"),
       }}
     />
   );

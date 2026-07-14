@@ -13,13 +13,14 @@ export function DeleteConversationButton({
 
   return (
     <button
-      aria-label="Supprimer"
+      aria-label="Supprimer la conversation"
+      title="Supprimer la conversation"
       onClick={async () => {
         await deleteConversationAction(conversationId);
         if (pathname === `/chat/${conversationId}`) router.push("/chat");
         router.refresh();
       }}
-      className="hidden group-hover:block px-2 font-black text-muted hover:text-red"
+      className="px-2 font-black text-muted opacity-0 transition-opacity hover:text-red focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 max-lg:opacity-100"
     >
       ×
     </button>

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { and, eq, sql, desc } from "drizzle-orm";
+import { and, eq, sql, desc, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   conversations,
@@ -21,7 +21,12 @@ import { syncModels } from "./openrouter";
 import { isDevMode } from "./dev-mode";
 import { getSession, isAdmin, requireUser } from "./session";
 import { setSetting } from "./settings";
-import { ADMIN_FORCED_PREFIX, getStripe, isStripeResourceMissing } from "./stripe";
+import {
+  ADMIN_FORCED_PREFIX,
+  getStripe,
+  isAdminForcedSubscription,
+  isStripeResourceMissing,
+} from "./stripe";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("FORBIDDEN");
@@ -370,6 +375,124 @@ export async function setUserRoleAction(userId: string, role: "user" | "admin") 
   const session = await getSession();
   if (session?.user.id === userId) throw new Error("Impossible sur soi-même");
   await db.update(userTable).set({ role }).where(eq(userTable.id, userId));
+  revalidatePath("/admin/users");
+}
+
+export async function updateUserAction(input: {
+  userId: string;
+  name: string;
+  email: string;
+}) {
+  await requireAdmin();
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!name || name.length > 100) throw new Error("Nom invalide");
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Adresse e-mail invalide");
+
+  const [target] = await db
+    .select({ id: userTable.id, email: userTable.email })
+    .from(userTable)
+    .where(eq(userTable.id, input.userId))
+    .limit(1);
+  if (!target) throw new Error("Utilisateur introuvable");
+
+  const [emailOwner] = await db
+    .select({ id: userTable.id })
+    .from(userTable)
+    .where(and(eq(userTable.email, email), ne(userTable.id, input.userId)))
+    .limit(1);
+  if (emailOwner) throw new Error("Cette adresse e-mail est déjà utilisée");
+
+  await db
+    .update(userTable)
+    .set({
+      name,
+      email,
+      // Une adresse modifiée par un admin doit être vérifiée à nouveau.
+      emailVerified: target.email === email ? undefined : false,
+      updatedAt: new Date(),
+    })
+    .where(eq(userTable.id, input.userId));
+  revalidatePath("/admin/users");
+}
+
+export async function scheduleUserDeletionAction(userId: string) {
+  await requireAdmin();
+  const currentSession = await getSession();
+  if (currentSession?.user.id === userId) {
+    throw new Error("Impossible de supprimer son propre compte");
+  }
+
+  const [target] = await db
+    .select({ id: userTable.id, role: userTable.role })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  if (!target) throw new Error("Utilisateur introuvable");
+  if (target.role === "admin") {
+    throw new Error("Retirez d'abord le rôle administrateur de ce compte");
+  }
+
+  const [activeSubscription] = await db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.userId, userId),
+        sql`${subscriptions.status} in ('active', 'trialing')`,
+      ),
+    )
+    .limit(1);
+
+  // On arrête aussi la facturation : désactiver un compte ne doit jamais
+  // laisser un abonnement Stripe se renouveler en arrière-plan.
+  if (
+    activeSubscription &&
+    !isDevMode() &&
+    !isAdminForcedSubscription(activeSubscription.stripeSubscriptionId)
+  ) {
+    await getStripe().subscriptions.cancel(activeSubscription.stripeSubscriptionId);
+  }
+
+  const deletionScheduledFor = new Date();
+  deletionScheduledFor.setDate(deletionScheduledFor.getDate() + 14);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(userTable)
+      .set({ deletionScheduledFor, updatedAt: new Date() })
+      .where(eq(userTable.id, userId));
+    await tx.delete(session).where(eq(session.userId, userId));
+    await tx
+      .update(apiKeys)
+      .set({ revokedAt: new Date() })
+      .where(eq(apiKeys.userId, userId));
+    if (activeSubscription) {
+      await tx
+        .update(subscriptions)
+        .set({ status: "canceled", cancelAtPeriodEnd: true, updatedAt: new Date() })
+        .where(eq(subscriptions.id, activeSubscription.id));
+    }
+  });
+
+  revalidatePath("/admin/users");
+}
+
+export async function restoreUserAction(userId: string) {
+  await requireAdmin();
+  const [target] = await db
+    .select({ deletionScheduledFor: userTable.deletionScheduledFor })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  if (!target) throw new Error("Utilisateur introuvable");
+  if (!target.deletionScheduledFor || target.deletionScheduledFor <= new Date()) {
+    throw new Error("La période de restauration de 14 jours est expirée");
+  }
+  await db
+    .update(userTable)
+    .set({ deletionScheduledFor: null, updatedAt: new Date() })
+    .where(eq(userTable.id, userId));
   revalidatePath("/admin/users");
 }
 

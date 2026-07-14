@@ -294,11 +294,11 @@ export default async function PrivacyPage({
               : "payment processing (PCI DSS Level 1 certified)."}
           </li>
           <li>
-            <strong>OpenRouter, Inc.</strong>
+            <strong>{isFr ? "Prestataire de traitement des modèles d'IA" : "AI model processing provider"}</strong>
             {" — "}
             {isFr
-              ? "transmission des requêtes aux modèles d'IA. Les conversations sont transmises à OpenRouter pour traitement par les modèles."
-              : "transmission of requests to AI models. Conversations are transmitted to OpenRouter for model processing."}
+              ? "transmission des requêtes aux modèles d'IA pour traitement."
+              : "transmission of requests to AI models for processing."}
           </li>
           <li>
             <strong>{isFr ? "Hébergeur" : "Hosting provider"}</strong>

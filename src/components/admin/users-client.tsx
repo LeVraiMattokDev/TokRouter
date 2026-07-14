@@ -13,6 +13,8 @@ type UserWithSub = {
   subStatus: string | null;
   subPlan: string | null;
   subPlanId: string | null;
+  deletionScheduledFor: string | null;
+  canRestore: boolean;
 };
 
 type Labels = {
@@ -24,6 +26,14 @@ type Labels = {
   resetCredits: string;
   subscription: string;
   none: string;
+  editUser: string;
+  saveUser: string;
+  cancel: string;
+  deleteUser: string;
+  deleteUserConfirm: string;
+  deletionScheduled: string;
+  deletionExpired: string;
+  restoreUser: string;
 };
 
 export function UsersClient({
@@ -94,6 +104,7 @@ export function UsersClient({
                 {users.map((u) => (
                   <UserRow
                     key={u.id}
+                    presentation="table"
                     user={u}
                     plans={plans}
                     labels={{
@@ -101,6 +112,14 @@ export function UsersClient({
                       adjustCredits: labels.adjustCredits,
                       resetCredits: labels.resetCredits,
                       none: labels.none,
+                      editUser: labels.editUser,
+                      saveUser: labels.saveUser,
+                      cancel: labels.cancel,
+                      deleteUser: labels.deleteUser,
+                      deleteUserConfirm: labels.deleteUserConfirm,
+                      deletionScheduled: labels.deletionScheduled,
+                      deletionExpired: labels.deletionExpired,
+                      restoreUser: labels.restoreUser,
                     }}
                   />
                 ))}
@@ -113,6 +132,7 @@ export function UsersClient({
             {users.map((u) => (
               <UserRow
                 key={u.id}
+                presentation="card"
                 user={u}
                 plans={plans}
                 labels={{
@@ -120,6 +140,14 @@ export function UsersClient({
                   adjustCredits: labels.adjustCredits,
                   resetCredits: labels.resetCredits,
                   none: labels.none,
+                  editUser: labels.editUser,
+                  saveUser: labels.saveUser,
+                  cancel: labels.cancel,
+                  deleteUser: labels.deleteUser,
+                  deleteUserConfirm: labels.deleteUserConfirm,
+                  deletionScheduled: labels.deletionScheduled,
+                  deletionExpired: labels.deletionExpired,
+                  restoreUser: labels.restoreUser,
                 }}
               />
             ))}
