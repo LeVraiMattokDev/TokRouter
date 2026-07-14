@@ -8,9 +8,9 @@ import { db } from "@/db";
 import { conversations, usageRecords } from "@/db/schema";
 import { Link, redirect } from "@/i18n/navigation";
 import {
+  getAccessStatus,
   getSession,
   getUserWithBalance,
-  hasActiveSubscription,
 } from "@/lib/session";
 import { LogoutButton } from "@/components/logout-button";
 import { DeleteConversationButton } from "@/components/delete-conversation-button";
@@ -26,14 +26,14 @@ export default async function ChatLayout({
   const session = await getSession();
   if (!session) redirect({ href: "/login", locale });
   const userId = session!.user.id;
-  const isSubscribed = await hasActiveSubscription(userId);
+  const { isPaying } = await getAccessStatus(userId);
 
   const t = await getTranslations("chat");
   const tSettings = await getTranslations("settings");
   const user = await getUserWithBalance(userId);
 
   let freeTierMsgsLeft = 5;
-  if (!isSubscribed) {
+  if (!isPaying) {
     const startOfToday = new Date();
     startOfToday.setUTCHours(0, 0, 0, 0);
     const [row] = await db
@@ -95,7 +95,7 @@ export default async function ChatLayout({
           ))}
         </nav>
         <div className="border-t-2 border-ink p-3 text-sm">
-          {!isSubscribed ? (
+          {!isPaying ? (
             <Link
               href="/subscribe"
               className="nb-flat bg-pink block px-2 py-2 text-center font-bold text-ink hover:bg-yellow"

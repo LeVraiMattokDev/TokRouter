@@ -4,11 +4,12 @@ import { db } from "@/db";
 import { apiKeys, plans, subscriptions, usageRecords } from "@/db/schema";
 import { Link, redirect } from "@/i18n/navigation";
 import { isDevMode } from "@/lib/dev-mode";
-import { getSession, getUserWithBalance, hasActiveSubscription } from "@/lib/session";
+import { getAccessStatus, getSession, getUserWithBalance } from "@/lib/session";
 import { getTopupCentsPerCredit } from "@/lib/settings";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { BuyCredits } from "@/components/buy-credits";
 import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
+import { ClaimCodeForm } from "@/components/claim-code-form";
 import { LogoutButton } from "@/components/logout-button";
 import { PortalButton } from "@/components/portal-button";
 
@@ -27,7 +28,7 @@ export default async function SettingsPage({
   const { topup } = await searchParams;
   const user = await getUserWithBalance(userId);
   const centsPerCredit = await getTopupCentsPerCredit();
-  const isSubscribed = await hasActiveSubscription(userId);
+  const { isSubscribed, isPaying } = await getAccessStatus(userId);
 
   const [sub] = await db
     .select({
@@ -91,6 +92,18 @@ export default async function SettingsPage({
             {Number(user?.creditBalance ?? 0).toFixed(4)}
           </p>
         </div>
+      </section>
+
+      <section className="nb-card p-5 sm:p-6">
+        <h2 className="font-black text-lg mb-1">{t("claimCode")}</h2>
+        <p className="text-sm font-medium mb-4">{t("claimCodeDesc")}</p>
+        <ClaimCodeForm
+          labels={{
+            codePlaceholder: t("claimCodePlaceholder"),
+            claim: t("claimCodeSubmit"),
+            success: t("claimCodeSuccess", { credits: "{credits}" }),
+          }}
+        />
       </section>
 
       <section className="nb-card p-5 sm:p-6">
@@ -165,7 +178,7 @@ export default async function SettingsPage({
 
       <section id="api-keys" className="nb-card bg-pink p-5 sm:p-6 scroll-mt-6">
         <h2 className="font-black text-lg mb-1">{t("apiKeys")}</h2>
-        {isSubscribed ? (
+        {isPaying ? (
           <>
             <p className="text-sm font-medium mb-3">
               {t("apiKeysDesc", { baseUrl: `${appUrl}/api/v1` })}

@@ -63,10 +63,11 @@ export async function verifyApiKey(rawKey: string) {
   const row = result?.apiKey;
   if (!row) return null;
 
-  // Enforce subscription requirement
-  const { hasActiveSubscription } = await import("./session");
-  const isSubscribed = await hasActiveSubscription(row.userId);
-  if (!isSubscribed) {
+  // Une clé API reste valable tant que son propriétaire est abonné ou
+  // dispose d'un solde de crédits (réclamé via un code, par exemple).
+  const { getAccessStatus } = await import("./session");
+  const { isPaying } = await getAccessStatus(row.userId);
+  if (!isPaying) {
     await db.delete(apiKeys).where(eq(apiKeys.userId, row.userId));
     return null;
   }

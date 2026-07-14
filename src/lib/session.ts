@@ -4,6 +4,7 @@ import { eq, and, gt, or, isNull } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "@/db";
 import { subscriptions, user as userTable } from "@/db/schema";
+import { getBalance } from "./credits";
 
 export const getSession = cache(async () => {
   const currentSession = await auth.api.getSession({ headers: await headers() });
@@ -51,6 +52,19 @@ export async function hasActiveSubscription(userId: string) {
     )
     .limit(1);
   return rows.length > 0;
+}
+
+/**
+ * Le solde de crédits est utilisable qu'on soit abonné ou non : seul l'achat
+ * de crédits (recharge) et les avantages annexes (clés API...) exigent un
+ * abonnement actif OU un solde positif. `isPaying` capture cette règle.
+ */
+export async function getAccessStatus(userId: string) {
+  const [isSubscribed, balance] = await Promise.all([
+    hasActiveSubscription(userId),
+    getBalance(userId),
+  ]);
+  return { isSubscribed, balance, isPaying: isSubscribed || balance > 0 };
 }
 
 export async function getUserWithBalance(userId: string) {

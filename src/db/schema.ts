@@ -8,6 +8,7 @@ import {
   uuid,
   index,
   primaryKey,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // ---------------------------------------------------------------------------
@@ -128,6 +129,45 @@ export const creditTransactions = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("credit_tx_user_idx").on(t.userId, t.createdAt)],
+);
+
+// ---------------------------------------------------------------------------
+// Codes de réclamation de crédits (créés par un admin, réclamés une fois
+// par utilisateur ; le crédit accordé passe par le même ledger que le reste)
+// ---------------------------------------------------------------------------
+
+export const creditClaimCodes = pgTable("credit_claim_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Code normalisé (majuscules, sans espaces) saisi par l'utilisateur
+  code: text("code").notNull().unique(),
+  credits: numeric("credits", { precision: 16, scale: 8 }).notNull(),
+  // Nombre maximal de réclamations au total. Null = illimité.
+  maxRedemptions: integer("max_redemptions"),
+  redemptionCount: integer("redemption_count").notNull().default(0),
+  expiresAt: timestamp("expires_at"),
+  active: boolean("active").notNull().default(true),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Une ligne par (code, utilisateur) : empêche un même utilisateur de
+// réclamer deux fois le même code.
+export const creditClaimRedemptions = pgTable(
+  "credit_claim_redemptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    codeId: uuid("code_id")
+      .notNull()
+      .references(() => creditClaimCodes.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("credit_claim_redemptions_code_user_idx").on(t.codeId, t.userId),
+    index("credit_claim_redemptions_user_idx").on(t.userId),
+  ],
 );
 
 // ---------------------------------------------------------------------------

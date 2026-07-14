@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { models, usageRecords } from "@/db/schema";
-import { debitCredits, getBalance } from "./credits";
+import { debitCredits } from "./credits";
 import { getChatBaseCredits, getMarginPercent } from "./settings";
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
@@ -129,9 +129,9 @@ function displayNameSql() {
   return sql<string>`coalesce(${models.displayName}, ${models.name})`;
 }
 
-export async function getEnabledModelOptions(isSubscribed: boolean = true) {
+export async function getEnabledModelOptions(isPaying: boolean = true) {
   const conditions = [eq(models.enabled, true)];
-  if (!isSubscribed) {
+  if (!isPaying) {
     conditions.push(eq(models.freeTierAccess, true));
   }
   return db
@@ -152,6 +152,11 @@ export type Usage = {
 };
 
 /** Vérifie que le modèle est exposé et que l'utilisateur a du solde (> 0).
+ *  Le solde de crédits est utilisable avec ou sans abonnement : un
+ *  utilisateur non abonné mais disposant de crédits (ex: code de
+ *  réclamation) a accès à tous les modèles activés, comme un abonné.
+ *  Sans crédits ni abonnement, seuls les modèles marqués "accès gratuit"
+ *  restent accessibles (limites gérées par checkFreeTierLimits).
  *  Retourne une erreur au format OpenAI, ou null si tout est bon. */
 export async function checkModelAndBalance(
   modelId: string,
@@ -169,24 +174,24 @@ export async function checkModelAndBalance(
       "model_not_found",
     );
   }
-  const { hasActiveSubscription } = await import("./session");
-  const isSubscribed = await hasActiveSubscription(userId);
-  if (!isSubscribed && !model.freeTierAccess) {
-    return openAiError(
-      403,
-      `The model \`${modelId}\` is reserved for subscribed users.`,
-      "subscription_required",
-    );
-  }
-  if (isSubscribed) {
-    const balance = await getBalance(userId);
-    if (balance <= 0) {
+  const { getAccessStatus } = await import("./session");
+  const { isPaying, balance } = await getAccessStatus(userId);
+  if (!isPaying) {
+    if (!model.freeTierAccess) {
       return openAiError(
-        402,
-        `Insufficient credits (balance: ${balance.toFixed(2)}). Your balance will renew at the next billing cycle.`,
-        "insufficient_credits",
+        403,
+        `The model \`${modelId}\` is reserved for subscribed users or credit holders.`,
+        "subscription_required",
       );
     }
+    return null;
+  }
+  if (balance <= 0) {
+    return openAiError(
+      402,
+      `Insufficient credits (balance: ${balance.toFixed(2)}). Buy more credits or wait for your next billing cycle.`,
+      "insufficient_credits",
+    );
   }
   return null;
 }
@@ -267,9 +272,20 @@ export async function recordUsageAndDebit(opts: {
     costUsd: costUsd.toFixed(10),
     creditsCharged: credits.toFixed(8),
   });
-  const { hasActiveSubscription } = await import("./session");
-  const isSubscribed = await hasActiveSubscription(userId);
-  if (isSubscribed) {
+  // Un accès "gratuit" (non payant, modèle marqué accès gratuit) reste
+  // gratuit. Toute autre situation (abonné ou crédits disponibles) débite
+  // le solde, y compris sur un modèle à accès gratuit consommé par un
+  // utilisateur payant — même règle que pour les abonnés aujourd'hui.
+  const { getAccessStatus } = await import("./session");
+  const [{ isPaying }, [model]] = await Promise.all([
+    getAccessStatus(userId),
+    db
+      .select({ freeTierAccess: models.freeTierAccess })
+      .from(models)
+      .where(eq(models.id, modelId))
+      .limit(1),
+  ]);
+  if (isPaying || !model?.freeTierAccess) {
     await debitCredits({
       userId,
       amount: credits,

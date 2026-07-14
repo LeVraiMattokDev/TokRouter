@@ -15,8 +15,15 @@ import {
   creditTransactions,
   usageRecords,
   apiKeys,
+  creditClaimCodes,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
+import {
+  ClaimCodeError,
+  generateClaimCode,
+  normalizeClaimCode,
+  redeemClaimCode,
+} from "./claim-codes";
 import { grantCredits } from "./credits";
 import { syncModels } from "./openrouter";
 import { isDevMode } from "./dev-mode";
@@ -48,9 +55,9 @@ export async function createApiKeyAction(
   format: ApiKeyFormat = "openai",
 ) {
   const user = await requireUser();
-  const { hasActiveSubscription } = await import("./session");
-  const isSubscribed = await hasActiveSubscription(user.id);
-  if (!isSubscribed) throw new Error("Vous devez disposer d'un abonnement actif pour créer des clés API.");
+  const { getAccessStatus } = await import("./session");
+  const { isPaying } = await getAccessStatus(user.id);
+  if (!isPaying) throw new Error("Vous devez disposer d'un abonnement actif ou d'un solde de crédits pour créer des clés API.");
 
   const trimmed = name.trim().slice(0, 60) || "Ma clé";
   const { key } = await createApiKey(user.id, trimmed, format);
@@ -741,4 +748,92 @@ export async function forceUserPlanAction(
   }
 
   revalidatePath("/admin/users");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — codes de réclamation de crédits
+// ---------------------------------------------------------------------------
+
+export async function createClaimCodeAction(input: {
+  code?: string;
+  credits: number;
+  maxRedemptions?: number | null;
+  expiresInDays?: number | null;
+}) {
+  await requireAdmin();
+  const admin = await getSession();
+
+  if (!Number.isFinite(input.credits) || input.credits <= 0) {
+    throw new Error("Montant de crédits invalide");
+  }
+
+  let maxRedemptions: number | null = null;
+  if (input.maxRedemptions != null) {
+    if (!Number.isFinite(input.maxRedemptions) || input.maxRedemptions < 1) {
+      throw new Error("Limite de réclamations invalide");
+    }
+    maxRedemptions = Math.round(input.maxRedemptions);
+  }
+
+  let expiresAt: Date | null = null;
+  if (input.expiresInDays != null) {
+    if (!Number.isFinite(input.expiresInDays) || input.expiresInDays <= 0) {
+      throw new Error("Durée d'expiration invalide");
+    }
+    expiresAt = new Date(Date.now() + input.expiresInDays * 24 * 3600 * 1000);
+  }
+
+  const requestedCode = input.code?.trim() ? normalizeClaimCode(input.code) : null;
+  if (requestedCode && !/^[A-Z0-9-]{4,40}$/.test(requestedCode)) {
+    throw new Error("Code invalide : lettres, chiffres et tirets uniquement (4 à 40 caractères)");
+  }
+
+  const credits = input.credits.toFixed(8);
+  const createdBy = admin?.user.id ?? null;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = requestedCode ?? generateClaimCode();
+    const inserted = await db
+      .insert(creditClaimCodes)
+      .values({ code, credits, maxRedemptions, expiresAt, createdBy })
+      .onConflictDoNothing({ target: creditClaimCodes.code })
+      .returning({ id: creditClaimCodes.id, code: creditClaimCodes.code });
+    if (inserted.length > 0) {
+      revalidatePath("/admin/claim-codes");
+      return { code: inserted[0].code };
+    }
+    if (requestedCode) throw new Error("Ce code existe déjà");
+  }
+  throw new Error("Impossible de générer un code unique, réessayez");
+}
+
+export async function setClaimCodeActiveAction(codeId: string, active: boolean) {
+  await requireAdmin();
+  await db
+    .update(creditClaimCodes)
+    .set({ active })
+    .where(eq(creditClaimCodes.id, codeId));
+  revalidatePath("/admin/claim-codes");
+}
+
+export async function deleteClaimCodeAction(codeId: string) {
+  await requireAdmin();
+  await db.delete(creditClaimCodes).where(eq(creditClaimCodes.id, codeId));
+  revalidatePath("/admin/claim-codes");
+}
+
+// ---------------------------------------------------------------------------
+// Utilisateur — réclamation d'un code de crédits
+// ---------------------------------------------------------------------------
+
+export async function redeemClaimCodeAction(rawCode: string) {
+  const currentUser = await requireUser();
+  try {
+    const { credits } = await redeemClaimCode(currentUser.id, rawCode);
+    revalidatePath("/settings");
+    return { credits };
+  } catch (err) {
+    if (err instanceof ClaimCodeError) throw err;
+    throw new Error("Impossible de réclamer ce code pour le moment");
+  }
 }

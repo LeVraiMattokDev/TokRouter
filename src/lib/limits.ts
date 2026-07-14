@@ -1,12 +1,13 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { usageRecords } from "@/db/schema";
-import { hasActiveSubscription } from "./session";
+import { getAccessStatus } from "./session";
 import { getFreeTierCharLimit, getFreeTierMsgLimit } from "./settings";
 
 /**
- * Checks if the user is on the free tier. If so, enforces the configurable messages/day limit
- * and character limit per message.
+ * Checks if the user is on the free tier (not subscribed AND no credit
+ * balance). If so, enforces the configurable messages/day limit and
+ * character limit per message.
  * Returns null if allowed, or a Response object with the appropriate error.
  */
 export async function checkFreeTierLimits(
@@ -14,9 +15,9 @@ export async function checkFreeTierLimits(
   messageContent: string,
   format: "openai" | "anthropic" | "web" = "web",
 ): Promise<Response | null> {
-  const isSubscribed = await hasActiveSubscription(userId);
-  if (isSubscribed) {
-    return null; // Subscribed users have no free tier limits
+  const { isPaying } = await getAccessStatus(userId);
+  if (isPaying) {
+    return null; // Subscribed or credit-funded users have no free tier limits
   }
 
   const [charLimit, msgLimit] = await Promise.all([

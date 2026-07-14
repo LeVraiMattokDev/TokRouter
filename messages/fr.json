@@ -21,8 +21,8 @@
     "models": "Modèles",
     "account": "Mon compte",
     "apiKeys": "Clés API",
-    "support": "Support"
-    ,"documentation": "Documentation"
+    "support": "Support",
+    "documentation": "Documentation"
   },
   "landing": {
     "heroBadge": "Nouveau — Accès anticipé",
@@ -159,6 +159,11 @@
     "renewsOn": "Renouvellement le",
     "balance": "Solde unifié",
     "balanceHint": "Crédits d'abonnement et recharges partagent le même solde — utilisables en chat et via l'API.",
+    "claimCode": "Réclamer un code",
+    "claimCodeDesc": "Vous avez un code fourni par l'équipe TokRouter ? Réclamez-le pour ajouter des crédits à votre solde — utilisables même sans abonnement.",
+    "claimCodePlaceholder": "CODE-XXXX-XXXX",
+    "claimCodeSubmit": "Réclamer",
+    "claimCodeSuccess": "{credits} crédits ajoutés à votre solde !",
     "buyCredits": "Acheter des crédits",
     "buyCreditsDesc": "Recharge ton solde à tout moment — ces crédits s'ajoutent à ton solde unifié et sont utilisables partout (chat + API). {rate} € = 1 crédit.",
     "buyCreditsRequireSub": "Vous devez disposer d'un abonnement actif pour acheter des crédits supplémentaires.",
@@ -168,7 +173,7 @@
     "topupSuccess": "Crédits ajoutés à ton solde !",
     "apiKeys": "Clés API",
     "apiKeysDesc": "Utilisez ces clés avec n'importe quel SDK compatible OpenAI. URL de base : {baseUrl}",
-    "apiKeysRequireSub": "Vous devez disposer d'un abonnement actif pour créer et utiliser des clés API.",
+    "apiKeysRequireSub": "Vous devez disposer d'un abonnement actif ou d'un solde de crédits pour créer et utiliser des clés API.",
     "openaiSnippet": "Format OpenAI :",
     "anthropicSnippet": "Aussi compatible avec les outils Anthropic (Claude Code, SDK) :",
     "createKey": "Créer une clé",
@@ -224,7 +229,21 @@
     "planPrice": "Prix (€/mois)",
     "planCredits": "Crédits/mois",
     "planActive": "Actif",
-    "save": "Enregistrer",
+    "claimCodes": "Codes",
+    "createClaimCode": "Créer un code",
+    "claimCodeCode": "Code",
+    "claimCodeCodePlaceholder": "Auto-généré si vide",
+    "claimCodeCredits": "Crédits",
+    "claimCodeMaxRedemptions": "Limite de réclamations",
+    "claimCodeUnlimited": "Illimité",
+    "claimCodeExpiresInDays": "Expire dans (jours)",
+    "claimCodeNeverExpires": "N'expire jamais",
+    "deleteClaimCodeConfirm": "Supprimer définitivement ce code ? Cette action est irréversible.",
+    "claimCodeRedemptions": "Réclamations",
+    "claimCodeExpiresAt": "Expire le",
+    "never": "Jamais",
+    "claimCodeCopy": "Copier",
+    "claimCodeCopied": "Copié",
     "delete": "Supprimer",
     "deletePlanConfirm": "Supprimer ce plan ? Cette action est définitive.",
     "deletePlanBlocked": "Impossible de supprimer un plan qui a déjà des abonnements.",
@@ -251,8 +270,8 @@
     "subscription": "Abonnement",
     "none": "Aucun",
     "settingsSaved": "Enregistré",
-    "perCredit": "/crédit"
-    ,"newDocPage": "Nouvelle page",
+    "perCredit": "/crédit",
+    "newDocPage": "Nouvelle page",
     "noDocPages": "Aucune page de documentation.",
     "docTitle": "Titre",
     "docSlug": "Slug URL",
@@ -288,7 +307,7 @@
     "colFreeTier": "Gratuit",
     "freeTierYes": "Accessible",
     "noModels": "Aucun modèle activé pour le moment.",
-    "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact de chaque modèle, généralement identique à ces valeurs."
-    ,"otherModels": "Autres"
+    "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact de chaque modèle, généralement identique à ces valeurs.",
+    "otherModels": "Autres"
   }
 }

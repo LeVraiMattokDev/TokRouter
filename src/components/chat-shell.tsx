@@ -14,14 +14,14 @@ export function ChatShell({
   initialMessages,
   models,
   initialModel,
-  isSubscribed = false,
+  isPaying = false,
   freeTierCharLimit = 100,
 }: {
   conversationId?: string;
   initialMessages: ChatMessage[];
   models: ModelOption[];
   initialModel: string;
-  isSubscribed?: boolean;
+  isPaying?: boolean;
   freeTierCharLimit?: number;
 }) {
   const t = useTranslations("chat");
@@ -70,7 +70,7 @@ export function ChatShell({
   async function send() {
     const content = input.trim();
     if ((!content && files.length === 0) || streaming) return;
-    if (!isSubscribed && input.length > freeTierCharLimit) {
+    if (!isPaying && input.length > freeTierCharLimit) {
       setError(`Message trop long. La version gratuite est limitée à ${freeTierCharLimit} caractères.`);
       setErrorCode("message_too_long");
       return;
@@ -412,14 +412,14 @@ export function ChatShell({
             ) : (
               <button
                 type="submit"
-                disabled={(!input.trim() && files.length === 0) || (!isSubscribed && input.length > freeTierCharLimit)}
+                disabled={(!input.trim() && files.length === 0) || (!isPaying && input.length > freeTierCharLimit)}
                 className="nb-btn bg-blue px-5 disabled:opacity-40 shrink-0"
               >
                 {t("send")}
               </button>
             )}
           </div>
-          {!isSubscribed && (
+          {!isPaying && (
             <div className="flex justify-end px-1 text-xs font-bold font-mono">
               <span
                 className={
