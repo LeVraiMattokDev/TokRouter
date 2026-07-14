@@ -76,7 +76,9 @@ export async function POST(req: NextRequest) {
 
   const newCredits = Number(newPlan.creditsPerMonth);
   const oldCredits = oldPlan ? Number(oldPlan.creditsPerMonth) : 0;
-  const isUpgrade = newCredits > oldCredits;
+  // La montée est déterminée par le prix, pas par le nombre de crédits : deux
+  // plans peuvent proposer des crédits différents au même tarif.
+  const isUpgrade = !oldPlan || newPlan.priceCents > oldPlan.priceCents;
 
   // --- Mode dev, ou abonnement accordé manuellement par un admin (pas de
   // contrepartie Stripe réelle à modifier) : mise à jour locale uniquement. ---
@@ -127,9 +129,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // `create_prorations` reportait la différence au prochain renouvellement
+    // tout en accordant les crédits immédiatement. `always_invoice` facture la
+    // différence maintenant ; `error_if_incomplete` annule l'opération si le
+    // paiement échoue ou demande une action qui n'est pas encore terminée.
     await stripe.subscriptions.update(sub.stripeSubscriptionId, {
       items: [{ id: itemId, price: newPlan.stripePriceId }],
-      proration_behavior: isUpgrade ? "create_prorations" : "none",
+      proration_behavior: isUpgrade ? "always_invoice" : "none",
+      payment_behavior: isUpgrade ? "error_if_incomplete" : "allow_incomplete",
       metadata: { userId, planId: newPlan.id },
       cancel_at_period_end: false,
     });
@@ -140,9 +147,9 @@ export async function POST(req: NextRequest) {
       .set({ planId: newPlan.id, cancelAtPeriodEnd: false, updatedAt: new Date() })
       .where(eq(subscriptions.id, sub.id));
 
-    // Pour les montées, on accorde le prorata de crédits immédiatement
-    // (le webhook invoice.paid ne doit PAS accorder de crédits pour les
-    //  prorations — voir le fix dans webhook/route.ts).
+    // La mise à jour Stripe ci-dessus n'arrive ici qu'après le paiement réussi
+    // de la facture de prorata. Le webhook ignore cette facture pour éviter un
+    // double crédit ; on accorde donc ici uniquement les crédits correspondants.
     if (isUpgrade && sub.currentPeriodEnd) {
       const now = new Date();
       const end = sub.currentPeriodEnd;
