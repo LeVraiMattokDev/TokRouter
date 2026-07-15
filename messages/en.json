@@ -325,7 +325,13 @@
     "freeTierStatus": "Free Tier: {count} left",
     "freeTierTag": "Free Tier",
     "upgradeCta": "✨ Go Premium →",
-    "rechargeCta": "Top up my account →"
+    "rechargeCta": "Top up my account →",
+    "groupToday": "Today",
+    "groupYesterday": "Yesterday",
+    "groupLast7Days": "Last 7 days",
+    "groupOlder": "Older",
+    "openMenu": "Open menu",
+    "attachFileAria": "Attach a file"
   },
   "settings": {
     "title": "Settings",

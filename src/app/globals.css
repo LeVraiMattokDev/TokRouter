@@ -283,16 +283,30 @@ a:focus-visible {
   letter-spacing: 1px;
 }
 
-/* --- Masquage du footer global et verrouillage du viewport pour le chat --- */
+/* --- Masquage du footer global et verrouillage du viewport pour le chat ---
+ * `100dvh` (dynamic viewport height) après `100vh` : sur mobile, `100vh`
+ * inclut la zone couverte par la barre d'adresse du navigateur, ce qui
+ * rendait le conteneur plus grand que l'espace réellement visible et
+ * poussait le composeur hors écran. `100dvh` s'ajuste à la barre d'adresse ;
+ * `100vh` reste en repli pour les navigateurs qui ne le supportent pas. */
 body:has(.chat-layout-root) .global-footer {
   display: none !important;
+}
+/* Sur mobile, le header global cède sa place au bandeau propre au chat
+ * (bouton menu + titre de conversation) pour maximiser l'espace vertical. */
+@media (max-width: 1023.98px) {
+  body:has(.chat-layout-root) .global-header {
+    display: none !important;
+  }
 }
 body:has(.chat-layout-root) {
   overflow: hidden !important;
   height: 100vh !important;
+  height: 100dvh !important;
 }
 body:has(.chat-layout-root) .flex.min-h-screen.flex-col {
   height: 100vh !important;
+  height: 100dvh !important;
   min-height: 0 !important;
   overflow: hidden !important;
 }

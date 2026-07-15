@@ -19,10 +19,10 @@ function FaqItem({
   answer: string;
 }) {
   return (
-    <details className="nb-flat group">
-      <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow transition-colors list-none flex items-center justify-between gap-3">
+    <details className="nb-flat group overflow-hidden">
+      <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow/15 transition-colors list-none flex items-center justify-between gap-3">
         {question}
-        <span className="text-lg group-open:rotate-45 transition-transform duration-200">
+        <span className="text-lg shrink-0 group-open:rotate-45 transition-transform duration-200">
           +
         </span>
       </summary>

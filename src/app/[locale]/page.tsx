@@ -319,10 +319,10 @@ export default async function LandingPage({
         </div>
         <div className="space-y-3">
           {faqItems.map((item, i) => (
-            <details key={i} className="nb-flat group">
-              <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow transition-colors list-none flex items-center justify-between gap-3">
+            <details key={i} className="nb-flat group overflow-hidden">
+              <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow/15 transition-colors list-none flex items-center justify-between gap-3">
                 {item.q}
-                <span className="text-lg group-open:rotate-45 transition-transform duration-200">+</span>
+                <span className="text-lg shrink-0 group-open:rotate-45 transition-transform duration-200">+</span>
               </summary>
               <div className="px-5 pb-4 text-sm font-medium text-muted leading-relaxed">
                 {item.a.replace("{margin}", String(pricingConfig.marginPercent))}

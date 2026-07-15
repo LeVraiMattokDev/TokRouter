@@ -11,6 +11,7 @@ export type ModelOption = { id: string; name: string; category: string | null };
 
 export function ChatShell({
   conversationId,
+  title,
   initialMessages,
   models,
   initialModel,
@@ -18,6 +19,7 @@ export function ChatShell({
   freeTierCharLimit = 100,
 }: {
   conversationId?: string;
+  title?: string;
   initialMessages: ChatMessage[];
   models: ModelOption[];
   initialModel: string;
@@ -229,15 +231,17 @@ export function ChatShell({
 
   return (
     <div className="h-full flex flex-col">
-      <header className="flex items-center gap-3 border-b-2 border-ink bg-card px-4 py-3">
+      <header className="flex items-center gap-3 border-b-2 border-ink bg-card px-3 py-2.5 sm:px-4 sm:py-3">
         <label
           htmlFor="sidebar-toggle"
+          aria-label={t("openMenu")}
           className="lg:!hidden nb-btn bg-yellow px-3 py-1.5 cursor-pointer font-bold shrink-0"
-          title="Menu"
         >
           ☰
         </label>
-        <p className="text-sm font-bold text-muted">TokRouter</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-black sm:text-base">
+          {title || t("newChat")}
+        </p>
       </header>
 
       <div className="flex-1 overflow-y-auto">
@@ -272,7 +276,7 @@ export function ChatShell({
                 className={m.role === "user" ? "flex justify-end" : ""}
               >
                 {m.role === "user" ? (
-                  <div className="max-w-[80%] nb-flat bg-yellow px-4 py-2.5 whitespace-pre-wrap font-medium">
+                  <div className="max-w-[80%] nb-flat bg-blue/12 px-4 py-2.5 whitespace-pre-wrap font-medium">
                     <p>{m.content}</p>
                     {m.model && <span className="nb-tag mt-2 bg-card text-[10px]">{modelName(m.model, models)}</span>}
                     {m.attachments && m.attachments.length > 0 && (
@@ -306,7 +310,7 @@ export function ChatShell({
         )}
       </div>
 
-      <footer className="border-t-2 border-ink bg-card px-4 py-3 sm:py-4">
+      <footer className="bg-paper px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
         {error && (
           <div className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-bold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span>{error}</span>
@@ -325,113 +329,117 @@ export function ChatShell({
             e.preventDefault();
             send();
           }}
-          className="mx-auto max-w-3xl space-y-2"
+          className="mx-auto max-w-3xl"
         >
-          {files.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {files.map((file) => (
-                <button
-                  key={`${file.name}-${file.size}`}
-                  type="button"
-                  onClick={() =>
-                    setFiles((current) =>
-                      current.filter((item) => item !== file),
-                    )
-                  }
-                  className="nb-tag bg-pink text-xs"
-                  title={t("removeFile")}
-                >
-                  Fichier · {file.name} ×
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex min-w-0 items-center gap-2">
-            <label htmlFor="chat-model" className="shrink-0 text-xs font-bold uppercase">{t("model")}</label>
-            <select
-              id="chat-model"
-              value={model}
-              onChange={(e) => handleModelChange(e.target.value)}
-              disabled={streaming || models.length === 0}
-              className="nb-input min-w-0 max-w-full py-1.5 text-sm font-medium sm:max-w-md"
-            >
-              {Object.entries(modelGroups).map(([category, options]) => (
-                <optgroup key={category} label={category}>
-                  {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-end gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const selected = Array.from(e.target.files ?? []);
-                setFiles((current) => [...current, ...selected].slice(0, 8));
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="nb-btn shrink-0 bg-yellow px-3"
-            >
-              {t("attachFile")}
-            </button>
-            <label htmlFor={inputId} className="sr-only">
-              {t("placeholder")}
-            </label>
-            <textarea
-              id={inputId}
-              ref={textareaRef}
-              value={input}
-              rows={1}
-              onChange={(e) => {
-                setInput(e.target.value);
-                resizeTextarea(e.target);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              placeholder={t("placeholder")}
-              className="nb-input min-w-0 flex-1 resize-none px-4 py-2.5 leading-6"
-            />
-            {streaming ? (
+          <div className="nb-card bg-card p-2 sm:p-2.5 space-y-2 transition-shadow focus-within:[box-shadow:5px_5px_0_var(--blue)]">
+            {files.length > 0 && (
+              <div className="flex flex-wrap gap-2 px-1 pt-1">
+                {files.map((file) => (
+                  <button
+                    key={`${file.name}-${file.size}`}
+                    type="button"
+                    onClick={() =>
+                      setFiles((current) =>
+                        current.filter((item) => item !== file),
+                      )
+                    }
+                    className="nb-tag bg-pink text-xs"
+                    title={t("removeFile")}
+                  >
+                    Fichier · {file.name} ×
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex items-end gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const selected = Array.from(e.target.files ?? []);
+                  setFiles((current) => [...current, ...selected].slice(0, 8));
+                }}
+              />
               <button
                 type="button"
-                onClick={stop}
-                className="nb-btn bg-pink px-5 shrink-0"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label={t("attachFileAria")}
+                title={t("attachFile")}
+                className="nb-btn shrink-0 bg-yellow px-3 text-base"
               >
-                {t("stop")}
+                📎
               </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={(!input.trim() && files.length === 0) || (!isPaying && input.length > freeTierCharLimit)}
-                className="nb-btn bg-blue px-5 disabled:opacity-40 shrink-0"
-              >
-                {t("send")}
-              </button>
-            )}
-          </div>
-          {!isPaying && (
-            <div className="flex justify-end px-1 text-xs font-bold font-mono">
-              <span
-                className={
-                  input.length > freeTierCharLimit
-                    ? "bg-pink px-1.5 py-0.5 text-ink"
-                    : "text-muted"
-                }
-              >
-                {input.length} / {freeTierCharLimit}
-              </span>
+              <label htmlFor={inputId} className="sr-only">
+                {t("placeholder")}
+              </label>
+              <textarea
+                id={inputId}
+                ref={textareaRef}
+                value={input}
+                rows={1}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  resizeTextarea(e.target);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder={t("placeholder")}
+                className="min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 leading-6 focus:outline-none"
+              />
+              {streaming ? (
+                <button
+                  type="button"
+                  onClick={stop}
+                  className="nb-btn bg-pink px-5 shrink-0"
+                >
+                  {t("stop")}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={(!input.trim() && files.length === 0) || (!isPaying && input.length > freeTierCharLimit)}
+                  className="nb-btn bg-blue px-5 disabled:opacity-40 shrink-0"
+                >
+                  {t("send")}
+                </button>
+              )}
             </div>
-          )}
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="min-w-0">
+                <label htmlFor="chat-model" className="sr-only">{t("model")}</label>
+                <select
+                  id="chat-model"
+                  value={model}
+                  onChange={(e) => handleModelChange(e.target.value)}
+                  disabled={streaming || models.length === 0}
+                  className="min-w-0 max-w-[60vw] rounded-md border-2 border-ink bg-paper px-2 py-1 text-xs font-bold sm:max-w-xs"
+                >
+                  {Object.entries(modelGroups).map(([category, options]) => (
+                    <optgroup key={category} label={category}>
+                      {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              {!isPaying && (
+                <span
+                  className={`shrink-0 text-xs font-bold font-mono ${
+                    input.length > freeTierCharLimit
+                      ? "bg-pink px-1.5 py-0.5 text-ink"
+                      : "text-muted"
+                  }`}
+                >
+                  {input.length} / {freeTierCharLimit}
+                </span>
+              )}
+            </div>
+          </div>
         </form>
       </footer>
     </div>

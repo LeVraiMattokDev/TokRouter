@@ -325,7 +325,13 @@
     "freeTierStatus": "Version Gratuite : {count} restants",
     "freeTierTag": "Version Gratuite",
     "upgradeCta": "✨ Passer Premium →",
-    "rechargeCta": "Recharger mon compte →"
+    "rechargeCta": "Recharger mon compte →",
+    "groupToday": "Aujourd'hui",
+    "groupYesterday": "Hier",
+    "groupLast7Days": "7 derniers jours",
+    "groupOlder": "Plus ancien",
+    "openMenu": "Ouvrir le menu",
+    "attachFileAria": "Joindre un fichier"
   },
   "settings": {
     "title": "Paramètres",

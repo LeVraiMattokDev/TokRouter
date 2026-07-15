@@ -64,6 +64,7 @@ export default async function ConversationPage({
   return (
     <ChatShell
       conversationId={id}
+      title={conv.title}
       initialMessages={history}
       models={options}
       initialModel={initialModel}
