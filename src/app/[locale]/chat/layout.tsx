@@ -154,7 +154,7 @@ export default async function ChatLayout({
         <div className="border-t-2 border-ink p-3 text-sm">
           {!isPaying ? (
             <Link
-              href="/subscribe"
+              href="/pricing"
               className="nb-flat bg-pink block px-2 py-2 text-center font-bold text-ink hover:bg-yellow"
               title={t("freeTierTag")}
             >

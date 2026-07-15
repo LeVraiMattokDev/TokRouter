@@ -150,11 +150,6 @@
     "passwordMismatch": "Passwords do not match."
   },
   "subscribe": {
-    "title": "Choose your subscription",
-    "subtitle": "Subscribe to a plan to remove free tier limits and access all models without character restrictions.",
-    "subscribeButton": "Subscribe",
-    "noPlans": "No plans available right now. Check back later.",
-    "noPlansHint": "Check back later or contact support.",
     "currentPlan": "Current plan",
     "yourPlan": "Your subscription",
     "upgrade": "Upgrade",
@@ -163,7 +158,6 @@
     "renewsOn": "Renews on {date}",
     "upgradeExplainer": "Stripe processes payment before credits are added.",
     "downgradeExplainer": "Immediate change, no refund.",
-    "changeSuccess": "Subscription updated.",
     "mostPopular": "Most popular",
     "faqTitle": "Frequently asked questions",
     "faqCreditsQ": "How do credits work?",

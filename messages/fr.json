@@ -150,11 +150,6 @@
     "passwordMismatch": "Les mots de passe ne correspondent pas."
   },
   "subscribe": {
-    "title": "Choisissez votre abonnement",
-    "subtitle": "Souscrivez à un plan pour lever les limites de la version gratuite et accéder à tous les modèles sans restriction de caractères.",
-    "subscribeButton": "S'abonner",
-    "noPlans": "Aucun plan disponible pour le moment. Revenez plus tard.",
-    "noPlansHint": "Revenez plus tard ou contactez le support.",
     "currentPlan": "Plan actuel",
     "yourPlan": "Votre abonnement",
     "upgrade": "Monter",
@@ -163,7 +158,6 @@
     "renewsOn": "Renouvellement le {date}",
     "upgradeExplainer": "Stripe traite le paiement avant l'ajout des crédits.",
     "downgradeExplainer": "Changement immédiat, sans remboursement.",
-    "changeSuccess": "Abonnement mis à jour.",
     "mostPopular": "Le plus populaire",
     "faqTitle": "Questions fréquentes",
     "faqCreditsQ": "Comment fonctionnent les crédits ?",

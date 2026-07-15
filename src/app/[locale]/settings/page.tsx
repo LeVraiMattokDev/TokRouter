@@ -175,7 +175,7 @@ export default async function SettingsPage({
             />
           )}
           {(!sub || sub.cancelAtPeriodEnd) && (
-            <Link href="/subscribe" className="nb-btn bg-green text-ink font-bold">
+            <Link href="/pricing" className="nb-btn bg-green text-ink font-bold">
               {t("choosePlan")}
             </Link>
           )}

@@ -48,7 +48,7 @@ export default async function SalePage({
               TokRouter propose plusieurs formules d&apos;abonnement (ci-après les
               « Plans ») dont le détail — prix en euros, nombre de crédits
               mensuels inclus, fonctionnalités associées — est consultable sur
-              la page de souscription du Site (<em>/subscribe</em>).
+              la page tarifs du Site (<em>/pricing</em>).
             </p>
             <p className="mb-3 font-medium leading-relaxed">
               Chaque Plan donne droit à un certain nombre de crédits mensuels.
@@ -69,7 +69,7 @@ export default async function SalePage({
               TokRouter offers several subscription plans (hereinafter the
               &quot;Plans&quot;) whose details — price in euros, number of monthly credits
               included, associated features — are available on the Site&apos;s
-              subscription page (<em>/subscribe</em>).
+              pricing page (<em>/pricing</em>).
             </p>
             <p className="mb-3 font-medium leading-relaxed">
               Each Plan entitles the User to a certain number of monthly credits.

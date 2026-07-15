@@ -71,7 +71,7 @@ export default function RegisterPage() {
       setServerError(error.message ?? t("registerError"));
       return;
     }
-    router.push("/subscribe");
+    router.push("/pricing");
     router.refresh();
   }
 

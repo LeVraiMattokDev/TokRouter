@@ -5,11 +5,13 @@ import { TOPUP_MAX_EUROS, TOPUP_MIN_EUROS } from "./pricing";
 
 /**
  * These are source-level checks, not runtime ones: they make sure the
- * landing page, /pricing, and /subscribe all read plans through the same
- * `@/lib/pricing` accessor instead of each running their own drizzle query,
- * which is how the three pages silently drifted apart before (see git
- * history). A real end-to-end check would need a disposable database, which
- * isn't available in this environment (see PRICING_AND_CREDITS.md).
+ * landing page and /pricing (which also handles the authenticated
+ * subscribe/upgrade flow — /subscribe is just a redirect to it) read plans
+ * through the same `@/lib/pricing` accessor instead of each running their
+ * own drizzle query, which is how these pages silently drifted apart before
+ * (see git history). A real end-to-end check would need a disposable
+ * database, which isn't available in this environment (see
+ * PRICING_AND_CREDITS.md).
  */
 
 function readSource(relativePath: string): string {
@@ -29,10 +31,12 @@ describe("pricing source consistency", () => {
     expect(source).toMatch(/from ["']@\/lib\/pricing["']/);
   });
 
-  it("/subscribe sources plans from the shared pricing module", () => {
+  it("/subscribe is a redirect to /pricing, not a second copy of the plans grid", () => {
     const source = readSource("src/app/[locale]/subscribe/page.tsx");
-    expect(source).toMatch(/getActivePlans/);
-    expect(source).toMatch(/from ["']@\/lib\/pricing["']/);
+    expect(source).toMatch(/redirect\(/);
+    expect(source).toMatch(/["']\/pricing["']/);
+    // Regression guard: a second full plans grid must not silently reappear here.
+    expect(source).not.toMatch(/getActivePlans|getPublicPricingData/);
   });
 
   it("the Stripe top-up route enforces the same min/max exported for display", () => {

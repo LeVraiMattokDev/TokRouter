@@ -356,7 +356,7 @@ export function ChatShell({
             <span>{error}</span>
             {(errorCode === "daily_limit_reached" || errorCode === "insufficient_credits" || errorCode === "subscription_required" || errorCode === "message_too_long") && (
               <Link
-                href={errorCode === "insufficient_credits" ? "/settings" : "/subscribe"}
+                href={errorCode === "insufficient_credits" ? "/settings" : "/pricing"}
                 className="nb-btn bg-yellow text-xs py-1.5 px-3 shrink-0 text-center"
               >
                 {errorCode === "insufficient_credits" ? t("rechargeCta") : t("upgradeCta")}

@@ -12,7 +12,9 @@ import {
 
 /**
  * Point d'accès unique aux données de tarification publiques. Utilisé par la
- * landing page, /pricing et /subscribe : les trois lisent exactement la même
+ * landing page et /pricing (qui gère aussi bien la vitrine publique que le
+ * flux d'abonnement une fois connecté — /subscribe n'est plus qu'une
+ * redirection vers cette page) : toutes deux lisent exactement la même
  * requête pour éviter toute divergence entre ce qui est affiché et ce qui est
  * réellement facturé (plans, marge, recharge, limites gratuites).
  */

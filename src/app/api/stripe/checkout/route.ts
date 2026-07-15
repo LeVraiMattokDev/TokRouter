@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
         mode: "subscription",
         line_items: [{ price: plan.stripePriceId, quantity: 1 }],
         success_url: `${appUrl}/chat?checkout=success`,
-        cancel_url: `${appUrl}/subscribe?checkout=cancelled`,
+        cancel_url: `${appUrl}/pricing?checkout=cancelled`,
         subscription_data: {
           metadata,
         },

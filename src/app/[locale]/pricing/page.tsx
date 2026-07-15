@@ -6,7 +6,8 @@ import { models } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import { getPublicPricingData } from "@/lib/pricing";
 import { estimateDisplayRates } from "@/lib/openrouter";
-import { getSession } from "@/lib/session";
+import { getSession, getUserSubscription } from "@/lib/session";
+import { SubscribeButton } from "@/components/subscribe-button";
 
 export async function generateMetadata({
   params,
@@ -24,6 +25,22 @@ export async function generateMetadata({
   };
 }
 
+function FaqItem({ question, answer }: { question: string; answer: string }) {
+  return (
+    <details className="nb-flat group overflow-hidden">
+      <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow/15 transition-colors list-none flex items-center justify-between gap-3">
+        {question}
+        <span className="text-lg shrink-0 group-open:rotate-45 transition-transform duration-200">
+          +
+        </span>
+      </summary>
+      <div className="px-5 pb-4 text-sm font-medium text-muted leading-relaxed">
+        {answer}
+      </div>
+    </details>
+  );
+}
+
 export default async function PricingPage({
   params,
 }: {
@@ -34,11 +51,20 @@ export default async function PricingPage({
   const numberLocale = locale === "en" ? "en-US" : "fr-CH";
   const t = await getTranslations("pricing");
   const tLanding = await getTranslations("landing");
+  // Réutilise les libellés d'abonnement/upgrade déjà traduits (namespace
+  // "subscribe") plutôt que de les dupliquer dans "pricing".
+  const tSub = await getTranslations("subscribe");
 
   const [session, { plans: activePlans, config }] = await Promise.all([
     getSession(),
     getPublicPricingData(),
   ]);
+  const sub = session ? await getUserSubscription(session.user.id) : null;
+  // Un plan attribué par l'administration reste bien visible pour l'utilisateur.
+  // Sa montée vers une autre offre est néanmoins envoyée vers Stripe par
+  // /api/stripe/change-plan, car cette attribution n'a pas été réglée.
+  const currentPlanId = sub?.planId ?? null;
+  const mostPopularIdx = activePlans.length >= 3 ? Math.floor(activePlans.length / 2) : -1;
 
   // Modèle représentatif (le moins cher parmi ceux avec un prix connu) pour
   // un exemple de calcul chiffré fondé sur de vraies données, pas inventées.
@@ -95,9 +121,11 @@ export default async function PricingPage({
     <div className="min-h-screen">
       <section className="max-w-4xl mx-auto text-center px-4 pt-14 pb-8 sm:px-6 sm:pt-20 sm:pb-10">
         <span className="nb-tag bg-yellow mb-4 inline-block">{t("badge")}</span>
-        <h1 className="text-4xl sm:text-5xl font-black tracking-tight">{t("title")}</h1>
+        <h1 className="text-4xl sm:text-5xl font-black tracking-tight">
+          {sub ? tSub("yourPlan") : t("title")}
+        </h1>
         <p className="mt-4 text-lg text-muted font-medium max-w-2xl mx-auto leading-relaxed">
-          {t("subtitle")}
+          {sub ? tSub("changePlan") : t("subtitle")}
         </p>
       </section>
 
@@ -109,41 +137,87 @@ export default async function PricingPage({
           </div>
         ) : (
           <div className="flex flex-wrap justify-center gap-6 lg:gap-8">
-            {activePlans.map((plan) => (
-              <div
-                key={plan.id}
-                className="nb-card p-6 flex flex-col w-full sm:w-80"
-              >
-                <h3 className="font-black text-xl">{plan.name}</h3>
-                {plan.description && (
-                  <p className="mt-2 text-sm text-muted font-medium leading-relaxed">
-                    {plan.description}
-                  </p>
-                )}
-                <p className="mt-5 text-4xl font-black tracking-tight">
-                  {(plan.priceCents / 100).toLocaleString(numberLocale, {
-                    style: "currency",
-                    currency: plan.currency.toUpperCase(),
-                  })}
-                  <span className="text-sm font-bold text-muted">{tLanding("perMonth")}</span>
-                </p>
-                <p className="mt-1 text-xs text-muted font-medium">{t("vatIncluded")}</p>
-                <p className="mt-3">
-                  <span className="nb-tag bg-yellow">
-                    {tLanding("creditsIncluded", {
-                      credits: Number(plan.creditsPerMonth).toLocaleString(numberLocale),
-                    })}
-                  </span>
-                </p>
-                <div className="flex-1" />
-                <Link
-                  href={session ? "/subscribe" : "/register"}
-                  className="nb-btn bg-blue mt-6 text-center"
+            {activePlans.map((plan, idx) => {
+              const isCurrent = plan.id === currentPlanId;
+              const isMostPopular = idx === mostPopularIdx;
+              const currentCredits = currentPlanId
+                ? Number(
+                    activePlans.find((p) => p.id === currentPlanId)?.creditsPerMonth ?? 0,
+                  )
+                : 0;
+              const thisCredits = Number(plan.creditsPerMonth);
+              const isUpgrade = currentPlanId !== null && !isCurrent && thisCredits > currentCredits;
+
+              return (
+                <div
+                  key={plan.id}
+                  className={`nb-card p-6 flex flex-col relative w-full sm:w-80 ${
+                    isCurrent ? "ring-2 ring-green" : isMostPopular ? "ring-2 ring-yellow" : ""
+                  }`}
                 >
-                  {session ? t("ctaGoToSubscribe") : t("ctaSubscribe")}
-                </Link>
-              </div>
-            ))}
+                  {isMostPopular && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 nb-tag bg-yellow text-xs px-3 whitespace-nowrap">
+                      {tSub("mostPopular")}
+                    </span>
+                  )}
+
+                  <h3 className="font-black text-xl">{plan.name}</h3>
+                  {plan.description && (
+                    <p className="mt-2 text-sm text-muted font-medium leading-relaxed">
+                      {plan.description}
+                    </p>
+                  )}
+                  <p className="mt-5 text-4xl font-black tracking-tight">
+                    {(plan.priceCents / 100).toLocaleString(numberLocale, {
+                      style: "currency",
+                      currency: plan.currency.toUpperCase(),
+                    })}
+                    <span className="text-sm font-bold text-muted">{tLanding("perMonth")}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted font-medium">{t("vatIncluded")}</p>
+                  <p className="mt-3">
+                    <span className="nb-tag bg-yellow">
+                      {tLanding("creditsIncluded", {
+                        credits: thisCredits.toLocaleString(numberLocale),
+                      })}
+                    </span>
+                  </p>
+                  <div className="flex-1" />
+
+                  {!session ? (
+                    <Link href="/register" className="nb-btn bg-blue mt-6 text-center">
+                      {t("ctaSubscribe")}
+                    </Link>
+                  ) : isCurrent ? (
+                    <div className="mt-6">
+                      <span className="nb-tag bg-green block text-center text-sm py-1">
+                        ✓ {tSub("currentPlan")}
+                      </span>
+                      {sub?.currentPeriodEnd && (
+                        <p className="text-xs text-muted text-center mt-2 font-medium">
+                          {tSub("renewsOn", {
+                            date: new Date(sub.currentPeriodEnd).toLocaleDateString(locale),
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  ) : currentPlanId ? (
+                    <div className="mt-6 space-y-2">
+                      <SubscribeButton
+                        planId={plan.id}
+                        label={isUpgrade ? tSub("upgrade") : tSub("downgrade")}
+                        variant={isUpgrade ? "upgrade" : "downgrade"}
+                      />
+                      <p className="text-xs text-muted text-center font-medium">
+                        {isUpgrade ? tSub("upgradeExplainer") : tSub("downgradeExplainer")}
+                      </p>
+                    </div>
+                  ) : (
+                    <SubscribeButton planId={plan.id} label={t("ctaGoToSubscribe")} variant="subscribe" />
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
         {!session && (
@@ -243,6 +317,27 @@ export default async function PricingPage({
               {t("readSaleTerms")}
             </Link>
           </p>
+        </div>
+      </section>
+
+      {/* ---------- FAQ abonnement ---------- */}
+      <section className="max-w-2xl mx-auto px-4 pb-16 sm:px-6">
+        <h2 className="text-2xl font-black mb-6 text-center">
+          <span className="bg-pink px-2 border-2 border-ink rounded-md inline-block -rotate-1">
+            {tSub("faqTitle")}
+          </span>
+        </h2>
+        <div className="space-y-3">
+          {(
+            [
+              ["faqCreditsQ", "faqCreditsA"],
+              ["faqCancelQ", "faqCancelA"],
+              ["faqUpgradeQ", "faqUpgradeA"],
+              ["faqInvoiceQ", "faqInvoiceA"],
+            ] as const
+          ).map(([qKey, aKey]) => (
+            <FaqItem key={qKey} question={tSub(qKey)} answer={tSub(aKey)} />
+          ))}
         </div>
       </section>
 

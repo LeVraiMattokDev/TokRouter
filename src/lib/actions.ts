@@ -340,6 +340,7 @@ export async function createPlanAction(input: {
   });
   revalidatePath("/admin/plans");
   revalidatePath("/subscribe");
+  revalidatePath("/pricing");
 }
 
 export async function setPlanActiveAction(planId: string, active: boolean) {
@@ -347,6 +348,7 @@ export async function setPlanActiveAction(planId: string, active: boolean) {
   await db.update(plans).set({ active }).where(eq(plans.id, planId));
   revalidatePath("/admin/plans");
   revalidatePath("/subscribe");
+  revalidatePath("/pricing");
 }
 
 export async function updatePlanAction(input: {
@@ -439,6 +441,7 @@ export async function updatePlanAction(input: {
     .where(eq(plans.id, input.planId));
   revalidatePath("/admin/plans");
   revalidatePath("/subscribe");
+  revalidatePath("/pricing");
 }
 
 export async function deletePlanAction(planId: string) {
@@ -467,6 +470,7 @@ export async function deletePlanAction(planId: string) {
   await db.delete(plans).where(eq(plans.id, planId));
   revalidatePath("/admin/plans");
   revalidatePath("/subscribe");
+  revalidatePath("/pricing");
 }
 
 // ---------------------------------------------------------------------------
