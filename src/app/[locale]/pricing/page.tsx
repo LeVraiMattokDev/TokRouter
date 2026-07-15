@@ -104,9 +104,12 @@ export default async function PricingPage({
             <p className="text-lg font-bold text-muted">{t("noPlans")}</p>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-3 gap-6 lg:gap-8">
+          <div className="flex flex-wrap justify-center gap-6 lg:gap-8">
             {activePlans.map((plan) => (
-              <div key={plan.id} className="nb-card p-6 flex flex-col">
+              <div
+                key={plan.id}
+                className="nb-card p-6 flex flex-col w-full sm:w-80"
+              >
                 <h3 className="font-black text-xl">{plan.name}</h3>
                 {plan.description && (
                   <p className="mt-2 text-sm text-muted font-medium leading-relaxed">
@@ -146,7 +149,7 @@ export default async function PricingPage({
 
       {/* ---------- Comment sont calculés les coûts ---------- */}
       <section className="max-w-3xl mx-auto px-4 pb-16 sm:px-6">
-        <h2 className="text-2xl font-black mb-4">
+        <h2 className="text-2xl font-black mb-4 text-center">
           <span className="bg-blue px-2 border-2 border-ink rounded-md inline-block -rotate-1">
             {t("howCostsTitle")}
           </span>

@@ -82,7 +82,7 @@ export default async function SubscribePage({
       ) : (
         <>
           {/* Plans grid */}
-          <div className="mt-14 grid sm:grid-cols-3 gap-6 lg:gap-8">
+          <div className="mt-14 flex flex-wrap justify-center gap-6 lg:gap-8">
             {activePlans.map((plan, idx) => {
               const isCurrent = plan.id === currentPlanId;
               const isMostPopular = idx === mostPopularIdx;
@@ -99,7 +99,7 @@ export default async function SubscribePage({
               return (
                 <div
                   key={plan.id}
-                  className={`nb-card p-6 flex flex-col relative ${
+                  className={`nb-card p-6 flex flex-col relative w-full sm:w-80 ${
                     isCurrent
                       ? "ring-2 ring-green"
                       : isMostPopular
