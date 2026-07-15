@@ -21,7 +21,9 @@ function isPdf(file: File) {
   return file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 }
 
-function isImage(file: File) {
+/** Vrai pour n'importe quel format d'image (PNG, JPEG, WEBP, GIF…), pas
+ *  seulement PNG : le tri se fait sur le type MIME, jamais sur l'extension. */
+export function isImage(file: File) {
   return file.type.startsWith("image/");
 }
 

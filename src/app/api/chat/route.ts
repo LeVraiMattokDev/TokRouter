@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { conversations, messageAttachments, messages, models } from "@/db/schema";
 import {
   attachmentPromptBlock,
+  isImage,
   MAX_ATTACHMENT_FILES,
   prepareAttachment,
   type ImagePromptPart,
@@ -88,10 +89,12 @@ export async function POST(req: NextRequest) {
   const accessError = await checkModelAndBalance(model, userId);
   if (accessError) return accessError;
 
-  // Défense en profondeur : le bouton de pièce jointe est déjà masqué côté
-  // client pour les modèles qui ne le supportent pas (voir chat-shell.tsx),
-  // mais on revérifie ici au cas où l'état du client serait périmé.
-  if (files.length > 0) {
+  // Défense en profondeur : les PDF et fichiers texte sont convertis en texte
+  // et acceptés par n'importe quel modèle. Seules les images requièrent un
+  // modèle vision — déjà filtré côté client (voir chat-shell.tsx), revérifié
+  // ici au cas où l'état du client serait périmé.
+  const hasImageFile = files.some(isImage);
+  if (hasImageFile) {
     const [modelRow] = await db
       .select({ supportsImages: models.supportsImages })
       .from(models)
@@ -100,8 +103,8 @@ export async function POST(req: NextRequest) {
     if (!modelRow?.supportsImages) {
       return openAiError(
         400,
-        "Ce modèle ne prend pas en charge les fichiers joints. Choisissez un modèle compatible.",
-        "attachments_not_supported",
+        "Ce modèle ne prend pas en charge les images. Choisissez un modèle compatible ou joignez un autre type de fichier.",
+        "images_not_supported",
       );
     }
   }

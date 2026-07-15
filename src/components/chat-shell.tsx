@@ -14,6 +14,18 @@ export type ModelOption = {
   supportsImages: boolean;
 };
 
+/** N'importe quel format d'image (PNG, JPEG, WEBP, GIF…) : le tri se fait
+ *  sur le type MIME, jamais sur l'extension ou un format particulier. */
+function isImageFile(file: File) {
+  return file.type.startsWith("image/");
+}
+
+// Types non-image toujours acceptés (convertis en texte, aucun modèle
+// vision requis) : sert uniquement à guider le sélecteur de fichiers natif,
+// la validation réelle se fait dans handleFiles.
+const NON_IMAGE_ACCEPT =
+  ".pdf,.txt,.md,.markdown,.csv,.json,.xml,.yaml,.yml,.log,.ts,.tsx,.js,.jsx,.py,.html,.css";
+
 export function ChatShell({
   conversationId,
   title,
@@ -64,17 +76,32 @@ export function ChatShell({
     return groups;
   }, {});
 
-  const supportsAttachments = models.find((m) => m.id === model)?.supportsImages ?? false;
+  const modelSupportsImages = models.find((m) => m.id === model)?.supportsImages ?? false;
 
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
     setModel(next);
     try { localStorage.setItem("tokrouter_last_model", next); } catch { /* */ }
-    // Le modèle choisi peut ne plus accepter de pièces jointes : on retire
-    // les fichiers déjà sélectionnés plutôt que d'échouer à l'envoi.
+    // Les PDF et fichiers texte restent valables pour tout modèle ; seules
+    // les images requièrent un modèle vision, on ne retire donc que celles-ci
+    // si le nouveau modèle ne les supporte pas.
     if (!models.find((m) => m.id === next)?.supportsImages) {
-      setFiles([]);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      setFiles((current) => current.filter((f) => !isImageFile(f)));
+    }
+  }
+
+  // Ajoute des fichiers sélectionnés, en retirant les images si le modèle
+  // actuel ne les supporte pas (PDF/texte restent toujours acceptés).
+  function handleFiles(selected: File[]) {
+    if (selected.length === 0) return;
+    const accepted = modelSupportsImages ? selected : selected.filter((f) => !isImageFile(f));
+    const rejectedCount = selected.length - accepted.length;
+    if (accepted.length > 0) {
+      setFiles((current) => [...current, ...accepted].slice(0, 8));
+    }
+    if (rejectedCount > 0) {
+      setError(t("imagesNotSupported", { model: modelName(model, models) }));
+      setErrorCode(null);
     }
   }
 
@@ -365,29 +392,26 @@ export function ChatShell({
               </div>
             )}
             <div className="flex items-end gap-2">
-              {supportsAttachments && (
-                <>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      const selected = Array.from(e.target.files ?? []);
-                      setFiles((current) => [...current, ...selected].slice(0, 8));
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    aria-label={t("attachFileAria")}
-                    title={t("attachFile")}
-                    className="nb-btn shrink-0 bg-yellow px-3 text-base"
-                  >
-                    📎
-                  </button>
-                </>
-              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept={modelSupportsImages ? undefined : NON_IMAGE_ACCEPT}
+                className="hidden"
+                onChange={(e) => {
+                  handleFiles(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label={t("attachFileAria")}
+                title={modelSupportsImages ? t("attachFile") : t("attachFileNoImages")}
+                className="nb-btn shrink-0 bg-yellow px-3 text-base"
+              >
+                📎
+              </button>
               <label htmlFor={inputId} className="sr-only">
                 {t("placeholder")}
               </label>

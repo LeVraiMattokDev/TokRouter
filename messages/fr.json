@@ -331,7 +331,9 @@
     "groupLast7Days": "7 derniers jours",
     "groupOlder": "Plus ancien",
     "openMenu": "Ouvrir le menu",
-    "attachFileAria": "Joindre un fichier"
+    "attachFileAria": "Joindre un fichier",
+    "attachFileNoImages": "Joindre un fichier (PDF, texte) — images non prises en charge par ce modèle",
+    "imagesNotSupported": "{model} ne prend pas en charge les images. Les fichiers PDF et texte restent acceptés."
   },
   "settings": {
     "title": "Paramètres",

@@ -38,4 +38,6 @@ Le menu de modèle est placé dans le composeur. Son choix est appliqué au proc
 
 Ajoutez un fichier avec le bouton **Fichier**. Avant l'envoi, vérifiez que son nom apparaît au-dessus du composeur. Cliquez sur `×` pour retirer un fichier ajouté par erreur.
 
+Les PDF et fichiers texte (code, Markdown, CSV…) sont acceptés par tous les modèles : leur contenu est extrait en texte. Les images ne sont acceptées que par les modèles compatibles vision — la page **Modèles** indique lesquels.
+
 N'envoyez jamais de secrets, mots de passe, clés privées ou données sensibles que vous n'êtes pas autorisé à partager.

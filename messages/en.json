@@ -331,7 +331,9 @@
     "groupLast7Days": "Last 7 days",
     "groupOlder": "Older",
     "openMenu": "Open menu",
-    "attachFileAria": "Attach a file"
+    "attachFileAria": "Attach a file",
+    "attachFileNoImages": "Attach a file (PDF, text) — images not supported by this model",
+    "imagesNotSupported": "{model} doesn't support images. PDF and text files are still accepted."
   },
   "settings": {
     "title": "Settings",

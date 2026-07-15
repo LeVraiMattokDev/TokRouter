@@ -44,5 +44,9 @@ draft, then a reasoning model to check it.
 Add a file with the **File** button. Before sending, check that its name
 appears above the composer. Click `×` to remove a file added by mistake.
 
+PDF and text files (code, Markdown, CSV…) are accepted by every model:
+their content is extracted as text. Images are only accepted by
+vision-capable models — the **Models** page shows which ones.
+
 Never send secrets, passwords, private keys, or sensitive data you aren't
 authorized to share.
