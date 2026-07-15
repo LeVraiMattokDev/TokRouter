@@ -263,8 +263,8 @@ export default async function PrivacyPage({
         </ul>
         <p className="mt-4">
           {isFr
-            ? "Pour exercer ces droits, contactez-nous à dpo@tokrouter.com. Une réponse vous sera apportée dans un délai d'un mois."
-            : "To exercise these rights, contact us at dpo@tokrouter.com. A response will be provided within one month."}
+            ? "Le droit à l'effacement peut être exercé en libre-service depuis Paramètres → Zone dangereuse (suppression réversible pendant 14 jours). Pour les autres droits, contactez-nous à contact@mattok.ch. Une réponse vous sera apportée dans un délai d'un mois."
+            : "The right to erasure can be exercised directly from Settings → Danger zone (reversible for 14 days). For other rights, contact us at contact@mattok.ch. A response will be provided within one month."}
         </p>
       </section>
 

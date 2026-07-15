@@ -1,17 +1,24 @@
+import type { Metadata } from "next";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
 import { apiKeys, plans, subscriptions, usageRecords } from "@/db/schema";
 import { Link, redirect } from "@/i18n/navigation";
+import { daysAgo } from "@/lib/dates";
 import { isDevMode } from "@/lib/dev-mode";
+import { getPricingConfig } from "@/lib/pricing";
 import { getAccessStatus, getSession, getUserWithBalance } from "@/lib/session";
-import { getTopupCentsPerCredit } from "@/lib/settings";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { BuyCredits } from "@/components/buy-credits";
 import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
 import { ClaimCodeForm } from "@/components/claim-code-form";
+import { DeleteAccountButton } from "@/components/delete-account-button";
 import { LogoutButton } from "@/components/logout-button";
 import { PortalButton } from "@/components/portal-button";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function SettingsPage({
   searchParams,
@@ -27,7 +34,8 @@ export default async function SettingsPage({
   const t = await getTranslations("settings");
   const { topup } = await searchParams;
   const user = await getUserWithBalance(userId);
-  const centsPerCredit = await getTopupCentsPerCredit();
+  const { topupCentsPerCredit: centsPerCredit, topupMinEuros, topupMaxEuros } =
+    await getPricingConfig();
   const { isSubscribed, isPaying } = await getAccessStatus(userId);
 
   const [sub] = await db
@@ -49,7 +57,7 @@ export default async function SettingsPage({
     .where(eq(apiKeys.userId, userId))
     .orderBy(desc(apiKeys.createdAt));
 
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const since = daysAgo(30);
   const usage = await db
     .select({
       modelId: usageRecords.modelId,
@@ -114,12 +122,17 @@ export default async function SettingsPage({
         {isSubscribed ? (
           <BuyCredits
             centsPerCredit={centsPerCredit}
+            minEuros={topupMinEuros}
+            maxEuros={topupMaxEuros}
             success={topup === "success"}
             labels={{
               amountLabel: t("amountLabel"),
+              amountRange: t("amountRange", { min: topupMinEuros, max: topupMaxEuros }),
               youGet: t("youGet", { credits: "{credits}" }),
               buy: t("buy"),
               topupSuccess: t("topupSuccess"),
+              genericError: t("genericError"),
+              connectionError: t("connectionError"),
             }}
           />
         ) : (
@@ -241,8 +254,8 @@ claude`}
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left border-b-2 border-ink">
-                  <th className="py-2 font-black">Modèle</th>
-                  <th className="py-2 text-right font-black">Req.</th>
+                  <th className="py-2 font-black">{t("model")}</th>
+                  <th className="py-2 text-right font-black">{t("requests")}</th>
                   <th className="py-2 text-right font-black">{t("tokens")}</th>
                   <th className="py-2 text-right font-black">{t("cost")}</th>
                 </tr>
@@ -266,6 +279,20 @@ claude`}
             </table>
           </div>
         )}
+      </section>
+
+      <section className="nb-card p-5 sm:p-6 border-red/40">
+        <h2 className="font-black text-lg mb-1">{t("dangerZone")}</h2>
+        <p className="text-sm text-muted font-medium mb-4">{t("deleteAccountDesc")}</p>
+        <DeleteAccountButton
+          labels={{
+            deleteAccount: t("deleteAccount"),
+            deleteAccountConfirm: t("deleteAccountConfirm"),
+            deleteAccountExplain: t("deleteAccountExplain"),
+            deleteAccountDone: t("deleteAccountDone"),
+            genericError: t("genericError"),
+          }}
+        />
       </section>
     </div>
   );

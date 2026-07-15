@@ -289,6 +289,13 @@ export async function setApiRateLimitAction(limit: number) {
   revalidatePath("/models");
 }
 
+export async function setStatusIncidentAction(message: string) {
+  await requireAdmin();
+  await setSetting("status_incident_message", message.trim().slice(0, 500));
+  revalidatePath("/admin/settings");
+  revalidatePath("/status");
+}
+
 // ---------------------------------------------------------------------------
 // Admin — plans (crée aussi le produit + prix Stripe)
 // ---------------------------------------------------------------------------
@@ -512,23 +519,12 @@ export async function updateUserAction(input: {
   revalidatePath("/admin/users");
 }
 
-export async function scheduleUserDeletionAction(userId: string) {
-  await requireAdmin();
-  const currentSession = await getSession();
-  if (currentSession?.user.id === userId) {
-    throw new Error("Impossible de supprimer son propre compte");
-  }
-
-  const [target] = await db
-    .select({ id: userTable.id, role: userTable.role })
-    .from(userTable)
-    .where(eq(userTable.id, userId))
-    .limit(1);
-  if (!target) throw new Error("Utilisateur introuvable");
-  if (target.role === "admin") {
-    throw new Error("Retirez d'abord le rôle administrateur de ce compte");
-  }
-
+/**
+ * Désactivation réversible (14 jours) partagée par la suppression admin et la
+ * suppression en self-service : coupe la facturation Stripe, révoque les
+ * sessions et les clés API, sans jamais effacer les données immédiatement.
+ */
+async function scheduleAccountDeletion(userId: string) {
   const [activeSubscription] = await db
     .select()
     .from(subscriptions)
@@ -571,7 +567,45 @@ export async function scheduleUserDeletionAction(userId: string) {
     }
   });
 
+  return deletionScheduledFor;
+}
+
+export async function scheduleUserDeletionAction(userId: string) {
+  await requireAdmin();
+  const currentSession = await getSession();
+  if (currentSession?.user.id === userId) {
+    throw new Error("Impossible de supprimer son propre compte");
+  }
+
+  const [target] = await db
+    .select({ id: userTable.id, role: userTable.role })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  if (!target) throw new Error("Utilisateur introuvable");
+  if (target.role === "admin") {
+    throw new Error("Retirez d'abord le rôle administrateur de ce compte");
+  }
+
+  await scheduleAccountDeletion(userId);
   revalidatePath("/admin/users");
+}
+
+/**
+ * Suppression de compte demandée par l'utilisateur lui-même (RGPD, droit à
+ * l'effacement) : même mécanisme réversible (14 jours) que la désactivation
+ * admin, pour ne garder qu'un seul chemin de suppression dans le code.
+ */
+export async function deleteOwnAccountAction() {
+  const user = await requireUser();
+  if (user.role === "admin") {
+    throw new Error(
+      "Retirez d'abord votre rôle administrateur avant de supprimer votre compte.",
+    );
+  }
+  const deletionScheduledFor = await scheduleAccountDeletion(user.id);
+  revalidatePath("/settings");
+  return { deletionScheduledFor: deletionScheduledFor.toISOString() };
 }
 
 export async function restoreUserAction(userId: string) {

@@ -187,7 +187,7 @@ export function ClaimCodesManager({
   );
 }
 
-function useCopy(value: string, labels: Labels) {
+function useCopy(value: string) {
   const [copied, setCopied] = useState(false);
   return {
     copied,
@@ -214,7 +214,7 @@ function ClaimCodeCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(code.active);
-  const { copied, copy } = useCopy(code.code, labels);
+  const { copied, copy } = useCopy(code.code);
 
   async function remove() {
     if (!window.confirm(labels.deleteConfirm)) return;
@@ -294,7 +294,7 @@ function ClaimCodeTableRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(code.active);
-  const { copied, copy } = useCopy(code.code, labels);
+  const { copied, copy } = useCopy(code.code);
 
   async function remove() {
     if (!window.confirm(labels.deleteConfirm)) return;

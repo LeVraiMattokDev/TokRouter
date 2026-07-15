@@ -10,13 +10,14 @@ import {
   creditClaimCodes,
   creditClaimRedemptions,
 } from "@/db/schema";
+import { daysAgo, daysFromNow } from "@/lib/dates";
 
 export default async function AdminDashboardPage() {
   const locale = await getLocale();
   setRequestLocale(locale);
   const t = await getTranslations("admin");
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
-  const soon = new Date(Date.now() + 3 * 24 * 3600 * 1000);
+  const since = daysAgo(30);
+  const soon = daysFromNow(3);
   const now = new Date();
 
   const [

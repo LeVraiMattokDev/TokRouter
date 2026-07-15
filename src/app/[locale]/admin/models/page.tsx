@@ -3,10 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { db } from "@/db";
 import { models, usageRecords } from "@/db/schema";
 import { ModelsManager } from "@/components/admin/models-manager";
+import { daysAgo } from "@/lib/dates";
 
 export default async function AdminModelsPage() {
   const t = await getTranslations("admin");
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+  const since = daysAgo(30);
   const [allModels, usage] = await Promise.all([
     db.select().from(models).orderBy(desc(models.enabled), asc(models.id)),
     db

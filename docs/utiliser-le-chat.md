@@ -1,3 +1,11 @@
+---
+title: "Utiliser le chat"
+summary: "Écrire une bonne demande, changer de modèle et joindre des fichiers."
+locale: "fr"
+published: true
+order: 2
+---
+
 # Utiliser le chat
 
 Le chat TokRouter garde le contexte d'une discussion tout en vous laissant choisir le meilleur modèle pour chaque étape.

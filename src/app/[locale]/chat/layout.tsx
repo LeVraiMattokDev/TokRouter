@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { desc, eq, and, gt, sql } from "drizzle-orm";
 import {
   getLocale,
@@ -12,8 +13,11 @@ import {
   getSession,
   getUserWithBalance,
 } from "@/lib/session";
-import { LogoutButton } from "@/components/logout-button";
 import { DeleteConversationButton } from "@/components/delete-conversation-button";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function ChatLayout({
   children,

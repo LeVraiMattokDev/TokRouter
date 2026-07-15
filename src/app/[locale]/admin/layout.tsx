@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   getLocale,
   getTranslations,
@@ -5,6 +6,10 @@ import {
 } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { getSession } from "@/lib/session";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({
   children,

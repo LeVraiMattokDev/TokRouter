@@ -15,6 +15,8 @@ const DEFAULTS: Record<string, string> = {
   free_tier_msg_limit: "5",
   // Nombre max de requêtes API par minute et par clé API
   api_rate_limit_per_minute: "60",
+  // Message d'incident affiché sur /status. Vide = aucun incident en cours.
+  status_incident_message: "",
 };
 
 export async function getSetting(key: string): Promise<string> {
@@ -67,4 +69,9 @@ export async function getApiRateLimitPerMinute(): Promise<number> {
   const raw = await getSetting("api_rate_limit_per_minute");
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : 60;
+}
+
+/** Message d'incident affiché sur /status. Chaîne vide = aucun incident. */
+export async function getStatusIncidentMessage(): Promise<string> {
+  return getSetting("status_incident_message");
 }

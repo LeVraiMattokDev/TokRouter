@@ -1,3 +1,11 @@
+---
+title: "Bien démarrer"
+summary: "Créer un compte, lancer une conversation et découvrir le catalogue de modèles."
+locale: "fr"
+published: true
+order: 1
+---
+
 # Bien démarrer
 
 TokRouter réunit plusieurs modèles d'intelligence artificielle dans un seul espace de travail : une interface de chat et une API compatible avec les outils du marché.

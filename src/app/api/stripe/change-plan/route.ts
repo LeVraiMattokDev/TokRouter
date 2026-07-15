@@ -1,4 +1,3 @@
-import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { db } from "@/db";

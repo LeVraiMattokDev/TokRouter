@@ -139,9 +139,19 @@ avec les événements `customer.subscription.*` et `invoice.paid`.
 
 ## Scripts
 
-| Commande            | Rôle                          |
-| ------------------- | ----------------------------- |
-| `npm run dev`       | Serveur de développement      |
-| `npm run build`     | Build production              |
-| `npm run db:push`   | Applique le schéma Drizzle    |
-| `npm run db:studio` | Explorateur de base (Drizzle) |
+| Commande            | Rôle                                    |
+| ------------------- | ---------------------------------------- |
+| `npm run dev`       | Serveur de développement                |
+| `npm run build`     | Build production                        |
+| `npm run lint`      | ESLint (eslint-config-next)             |
+| `npm run test`      | Tests unitaires (Vitest, sans base de données) |
+| `npm run db:push`   | Applique le schéma Drizzle              |
+| `npm run db:studio` | Explorateur de base (Drizzle)           |
+
+## Documentation interne
+
+`ARCHITECTURE.md`, `SECURITY.md`, `PRICING_AND_CREDITS.md`, `PROVIDERS.md`,
+`DEPLOYMENT.md` et `LEGAL_REVIEW_REQUIRED.md` décrivent respectivement
+l'architecture réelle, l'état de la sécurité, le calcul exact des crédits,
+la gestion des sous-traitants (`/providers`), le déploiement, et les points
+juridiques en attente d'une décision humaine.

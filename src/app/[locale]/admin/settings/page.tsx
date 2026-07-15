@@ -6,8 +6,10 @@ import {
   getFreeTierCharLimit,
   getFreeTierMsgLimit,
   getApiRateLimitPerMinute,
+  getStatusIncidentMessage,
 } from "@/lib/settings";
 import { PricingSettingsForm } from "@/components/admin/margin-form";
+import { StatusIncidentForm } from "@/components/admin/status-incident-form";
 
 export default async function AdminSettingsPage() {
   const t = await getTranslations("admin");
@@ -17,6 +19,7 @@ export default async function AdminSettingsPage() {
   const freeTierCharLimit = await getFreeTierCharLimit();
   const freeTierMsgLimit = await getFreeTierMsgLimit();
   const apiRateLimit = await getApiRateLimitPerMinute();
+  const statusIncidentMessage = await getStatusIncidentMessage();
 
   return (
     <div className="space-y-8 max-w-2xl">
@@ -49,6 +52,27 @@ export default async function AdminSettingsPage() {
               apiRateLimitHelp: t("apiRateLimitHelp"),
               saved: t("settingsSaved"),
               perCredit: t("perCredit"),
+            }}
+          />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="font-black text-lg mb-4">
+          <span className="bg-pink px-2 border-2 border-ink rounded-md inline-block">
+            🚦 Statut public (/status)
+          </span>
+        </h2>
+        <div className="nb-card p-6">
+          <StatusIncidentForm
+            initialMessage={statusIncidentMessage}
+            labels={{
+              label: "Message d'incident",
+              placeholder: "Ex : Latence élevée sur l'API entre 14h et 15h, en cours de résolution.",
+              help: "Affiché en bandeau sur /status tant que ce champ n'est pas vide. Laissez vide en fonctionnement normal.",
+              clear: "Effacer (résolu)",
+              save: "Publier",
+              saved: "Enregistré",
             }}
           />
         </div>

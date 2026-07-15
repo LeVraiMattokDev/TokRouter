@@ -1,3 +1,11 @@
+---
+title: "Choisir un modèle"
+summary: "Rapide, raisonnement, code, vision ou généraliste : comment choisir."
+locale: "fr"
+published: true
+order: 3
+---
+
 # Choisir un modèle
 
 Il n'existe pas un modèle parfait pour toutes les tâches. Les catégories dans TokRouter servent à choisir plus rapidement celui qui convient à votre besoin.

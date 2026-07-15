@@ -2,12 +2,13 @@ import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { grantCredits } from "@/lib/credits";
 import { isDevMode } from "@/lib/dev-mode";
+import { TOPUP_MAX_EUROS, TOPUP_MIN_EUROS } from "@/lib/pricing";
 import { getSession } from "@/lib/session";
 import { getTopupCentsPerCredit } from "@/lib/settings";
 import { getOrCreateStripeCustomer, getStripe } from "@/lib/stripe";
 
-const MIN_EUROS = 10;
-const MAX_EUROS = 500;
+const MIN_EUROS = TOPUP_MIN_EUROS;
+const MAX_EUROS = TOPUP_MAX_EUROS;
 
 export async function POST(req: NextRequest) {
   const session = await getSession();

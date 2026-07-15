@@ -13,7 +13,6 @@ import {
   openRouterHeaders,
   recordUsageAndDebit,
 } from "@/lib/openrouter";
-import { hasActiveSubscription } from "@/lib/session";
 import { checkApiRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
 export const maxDuration = 300;
@@ -70,7 +69,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Extract message content for limit checking
-  const userMessages = body.messages.filter((m: any) => m?.role === "user");
+  const userMessages = body.messages.filter((m) => m?.role === "user");
   const lastUserMsg = userMessages[userMessages.length - 1];
   let lastContent = "";
   if (lastUserMsg) {
@@ -78,7 +77,7 @@ export async function POST(req: NextRequest) {
       lastContent = lastUserMsg.content;
     } else if (Array.isArray(lastUserMsg.content)) {
       lastContent = lastUserMsg.content
-        .map((p: any) => {
+        .map((p) => {
           if (typeof p === "string") return p;
           if (p && typeof p === "object" && p.type === "text" && typeof p.text === "string") return p.text;
           return "";

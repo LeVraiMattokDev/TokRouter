@@ -15,19 +15,34 @@ export type DocumentationFile = {
   sortOrder: number;
 };
 
-function parseFrontmatter(source: string) {
-  if (!source.startsWith("---\n")) return { metadata: {} as Record<string, string>, content: source };
+export function parseFrontmatter(source: string) {
+  if (!source.startsWith("---\n")) return { metadata: {} as Record<string, unknown>, content: source };
   const end = source.indexOf("\n---\n", 4);
-  if (end === -1) return { metadata: {} as Record<string, string>, content: source };
-  const metadata: Record<string, string> = {};
+  if (end === -1) return { metadata: {} as Record<string, unknown>, content: source };
+  const metadata: Record<string, unknown> = {};
   for (const line of source.slice(4, end).split("\n")) {
     const separator = line.indexOf(":");
     if (separator === -1) continue;
     const key = line.slice(0, separator).trim();
     const value = line.slice(separator + 1).trim();
+    // JSON.parse dé-quote les chaînes ("Titre" -> Titre) mais transforme aussi
+    // `false`/`true`/`7` en valeurs non-string : ne jamais comparer ces champs
+    // à une chaîne littérale ensuite (voir `metadataBoolean`).
     try { metadata[key] = JSON.parse(value); } catch { metadata[key] = value; }
   }
   return { metadata, content: source.slice(end + 5).trimStart() };
+}
+
+/** Lit un champ de frontmatter comme booléen, qu'il ait été parsé en `false`
+ *  (JSON) ou soit resté la chaîne `"false"` (valeur non-JSON). */
+export function metadataBoolean(value: unknown, defaultValue: boolean): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value !== "false";
+  return defaultValue;
+}
+
+function metadataString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
 }
 
 function firstHeading(content: string) {
@@ -64,11 +79,11 @@ export async function getDocumentationFiles() {
         return {
           id: slug,
           slug,
-          locale: metadata.locale || "fr",
-          title: metadata.title || firstHeading(content),
-          summary: metadata.summary || firstParagraph(content),
+          locale: metadataString(metadata.locale) || "fr",
+          title: metadataString(metadata.title) || firstHeading(content),
+          summary: metadataString(metadata.summary) || firstParagraph(content),
           content,
-          published: metadata.published !== "false",
+          published: metadataBoolean(metadata.published, true),
           sortOrder: Number(metadata.order) || 0,
         } satisfies DocumentationFile;
       }),

@@ -4,21 +4,28 @@ import { useState } from "react";
 
 type Labels = {
   amountLabel: string;
+  amountRange: string;
   youGet: string;
   buy: string;
   topupSuccess: string;
+  genericError: string;
+  connectionError: string;
 };
 
 export function BuyCredits({
   centsPerCredit,
+  minEuros,
+  maxEuros,
   success,
   labels,
 }: {
   centsPerCredit: number;
+  minEuros: number;
+  maxEuros: number;
   success?: boolean;
   labels: Labels;
 }) {
-  const [amount, setAmount] = useState("10");
+  const [amount, setAmount] = useState(String(minEuros));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,8 +35,8 @@ export function BuyCredits({
       ? (euros * 100) / centsPerCredit
       : 0;
   const amountError =
-    amount !== "" && (!Number.isFinite(euros) || euros < 5 || euros > 500)
-      ? "Entre 5 € et 500 €"
+    amount !== "" && (!Number.isFinite(euros) || euros < minEuros || euros > maxEuros)
+      ? labels.amountRange.replace("{min}", String(minEuros)).replace("{max}", String(maxEuros))
       : null;
 
   async function buy(e: React.FormEvent) {
@@ -47,9 +54,9 @@ export function BuyCredits({
         window.location.href = data.url;
         return;
       }
-      setError(data.error ?? "Erreur");
+      setError(data.error ?? labels.genericError);
     } catch {
-      setError("Erreur de connexion");
+      setError(labels.connectionError);
     }
     setLoading(false);
   }
@@ -68,8 +75,8 @@ export function BuyCredits({
           </label>
           <input
             type="number"
-            min="5"
-            max="500"
+            min={minEuros}
+            max={maxEuros}
             step="1"
             required
             value={amount}
@@ -84,7 +91,7 @@ export function BuyCredits({
           → {labels.youGet.replace("{credits}", credits.toFixed(2))}
         </p>
         <button
-          disabled={loading || !(euros >= 5)}
+          disabled={loading || !(euros >= minEuros && euros <= maxEuros)}
           className="nb-btn disabled:opacity-50"
         >
           {loading ? "…" : labels.buy}

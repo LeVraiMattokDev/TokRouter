@@ -8,7 +8,7 @@ import {
   prepareAttachment,
   type ImagePromptPart,
 } from "@/lib/attachments";
-import { getSession, hasActiveSubscription } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import {
   checkModelAndBalance,
   forwardChatCompletion,

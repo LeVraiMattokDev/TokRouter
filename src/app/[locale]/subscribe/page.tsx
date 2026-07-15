@@ -1,10 +1,15 @@
-import { asc, eq } from "drizzle-orm";
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { db } from "@/db";
-import { plans } from "@/db/schema";
 import { redirect } from "@/i18n/navigation";
+import { getActivePlans } from "@/lib/pricing";
 import { getSession, getUserSubscription } from "@/lib/session";
 import { SubscribeButton } from "./subscribe-button";
+
+// Contenu dupliqué avec /pricing (public, sans connexion) : /subscribe est le
+// flux de paiement authentifié, pas une page destinée au référencement.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 function FaqItem({
   question,
@@ -42,11 +47,7 @@ export default async function SubscribePage({
   const t = await getTranslations("subscribe");
   const tLanding = await getTranslations("landing");
 
-  const activePlans = await db
-    .select()
-    .from(plans)
-    .where(eq(plans.active, true))
-    .orderBy(asc(plans.sortOrder), asc(plans.priceCents));
+  const activePlans = await getActivePlans();
 
   const sub = await getUserSubscription(userId);
   // Un plan attribué par l'administration reste bien visible pour l'utilisateur.
@@ -94,8 +95,6 @@ export default async function SubscribePage({
               const thisCredits = Number(plan.creditsPerMonth);
               const isUpgrade =
                 currentPlanId && !isCurrent && thisCredits > currentCredits;
-              const isDowngrade =
-                currentPlanId && !isCurrent && thisCredits < currentCredits;
 
               return (
                 <div

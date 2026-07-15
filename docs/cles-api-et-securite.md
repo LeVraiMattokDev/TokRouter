@@ -1,3 +1,11 @@
+---
+title: "Clés API et sécurité"
+summary: "Bonnes pratiques, révocation et limitation de l'impact d'une fuite."
+locale: "fr"
+published: true
+order: 5
+---
+
 # Clés API et sécurité
 
 Une clé API donne accès à votre solde TokRouter. Traitez-la comme un mot de passe sensible.
@@ -16,7 +24,7 @@ Créez un fichier `.env.local` localement et ajoutez-le à `.gitignore` :
 
 ```bash
 OPENAI_API_KEY=sk-tok-...
-OPENAI_BASE_URL=https://votre-domaine.tld/api/v1
+OPENAI_BASE_URL=https://tokrouter.mattok.ch/api/v1
 ```
 
 En production, utilisez le gestionnaire de secrets proposé par votre hébergeur.

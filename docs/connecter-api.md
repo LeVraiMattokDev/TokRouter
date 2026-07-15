@@ -1,3 +1,11 @@
+---
+title: "Connecter l'API"
+summary: "Configurer le SDK OpenAI ou les outils Anthropic avec votre clé TokRouter."
+locale: "fr"
+published: true
+order: 4
+---
+
 # Connecter TokRouter à votre application
 
 TokRouter expose une API compatible OpenAI. Une seule clé vous permet d'appeler les modèles activés dans votre catalogue.
@@ -13,11 +21,11 @@ La clé en clair n'est affichée qu'une seule fois. Stockez-la dans un gestionna
 
 ## Configuration compatible OpenAI
 
-Remplacez `https://votre-domaine.tld` par l'URL de votre instance TokRouter.
+Remplacez `https://tokrouter.mattok.ch` par l'URL de votre instance TokRouter.
 
 ```bash
 export OPENAI_API_KEY=sk-tok-...
-export OPENAI_BASE_URL=https://votre-domaine.tld/api/v1
+export OPENAI_BASE_URL=https://tokrouter.mattok.ch/api/v1
 ```
 
 ```ts
@@ -44,7 +52,7 @@ Les outils Anthropic compatibles peuvent utiliser les variables suivantes :
 
 ```bash
 export ANTHROPIC_AUTH_TOKEN=sk-ant-tok-...
-export ANTHROPIC_BASE_URL=https://votre-domaine.tld/api
+export ANTHROPIC_BASE_URL=https://tokrouter.mattok.ch/api
 ```
 
 ## Vérifier la connexion

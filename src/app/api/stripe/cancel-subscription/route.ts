@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { apiKeys, subscriptions } from "@/db/schema";
@@ -14,7 +14,7 @@ import { getStripe, isAdminForcedSubscription } from "@/lib/stripe";
  * l'utilisateur repasse aussitôt sur le forfait gratuit — libre de
  * souscrire à nouveau à n'importe quel forfait tout de suite.
  */
-export async function POST(_req: NextRequest) {
+export async function POST() {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });

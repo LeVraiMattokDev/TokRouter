@@ -1,3 +1,11 @@
+---
+title: "Crédits et facturation"
+summary: "Comment les crédits sont consommés, rechargés et réclamés."
+locale: "fr"
+published: true
+order: 6
+---
+
 # Crédits et facturation
 
 Les crédits constituent votre solde unique : ils sont utilisés à la fois dans le chat et via l'API.

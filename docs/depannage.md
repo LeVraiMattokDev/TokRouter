@@ -1,3 +1,11 @@
+---
+title: "Dépannage"
+summary: "Les vérifications les plus utiles lorsqu'une requête échoue."
+locale: "fr"
+published: true
+order: 8
+---
+
 # Dépannage
 
 Voici les vérifications les plus utiles lorsqu'une requête ne fonctionne pas.

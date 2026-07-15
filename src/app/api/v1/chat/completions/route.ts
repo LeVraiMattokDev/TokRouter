@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
 import { verifyApiKey } from "@/lib/api-keys";
 import { forwardChatCompletion, openAiError } from "@/lib/openrouter";
-import { hasActiveSubscription } from "@/lib/session";
 import { checkApiRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+
+type ChatMessagePart = { type?: string; text?: string };
+type ChatMessage = { role?: string; content?: string | ChatMessagePart[] };
 
 export const maxDuration = 300;
 
@@ -54,7 +56,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Extract message content for limit checking
-  const userMessages = body.messages.filter((m: any) => m?.role === "user");
+  const messages = body.messages as ChatMessage[];
+  const userMessages = messages.filter((m) => m?.role === "user");
   const lastUserMsg = userMessages[userMessages.length - 1];
   let lastContent = "";
   if (lastUserMsg) {
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
       lastContent = lastUserMsg.content;
     } else if (Array.isArray(lastUserMsg.content)) {
       lastContent = lastUserMsg.content
-        .map((p: any) => (p && typeof p === "object" && p.type === "text" && typeof p.text === "string" ? p.text : ""))
+        .map((p) => (p && typeof p === "object" && p.type === "text" && typeof p.text === "string" ? p.text : ""))
         .join("");
     }
   }
