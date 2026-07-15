@@ -15,6 +15,7 @@ import {
   getUserWithBalance,
 } from "@/lib/session";
 import { DeleteConversationButton } from "@/components/delete-conversation-button";
+import { LogoutButton } from "@/components/logout-button";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -31,9 +32,11 @@ export default async function ChatLayout({
   const session = await getSession();
   if (!session) redirect({ href: "/login", locale });
   const userId = session!.user.id;
+  const isAdmin = session!.user.role === "admin";
   const { isPaying } = await getAccessStatus(userId);
 
   const t = await getTranslations("chat");
+  const tNav = await getTranslations("nav");
   const tSettings = await getTranslations("settings");
   const user = await getUserWithBalance(userId);
 
@@ -81,6 +84,38 @@ export default async function ChatLayout({
       />
 
       <aside className="fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 border-r-2 border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
+        {/* Le header du site est masqué sur mobile pendant le chat (voir
+            globals.css) : on replie sa navigation ici, uniquement visible
+            sous le point de rupture lg où ce header disparaît. */}
+        <nav
+          aria-label={tNav("home")}
+          className="lg:hidden flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-ink p-3 text-xs font-bold"
+        >
+          <Link href="/" className="hover:bg-yellow px-1">
+            {tNav("home")}
+          </Link>
+          <Link href="/pricing" className="hover:bg-yellow px-1">
+            {tNav("pricing")}
+          </Link>
+          <Link href="/models" className="hover:bg-yellow px-1">
+            {tNav("models")}
+          </Link>
+          <Link href="/docs" className="hover:bg-yellow px-1">
+            {tNav("documentation")}
+          </Link>
+          <Link href="/discord" className="hover:bg-yellow px-1">
+            {tNav("support")}
+          </Link>
+          <Link href="/settings" className="hover:bg-yellow px-1">
+            {tNav("settings")}
+          </Link>
+          {isAdmin && (
+            <Link href="/admin" className="hover:bg-yellow px-1">
+              {tNav("admin")}
+            </Link>
+          )}
+          <LogoutButton label={tNav("logout")} />
+        </nav>
         <div className="p-3 border-b-2 border-ink">
           <Link href="/chat" className="nb-btn bg-blue w-full">
             + {t("newChat")}
