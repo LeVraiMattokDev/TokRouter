@@ -466,44 +466,55 @@ export async function forwardChatCompletion(
     if (usage) await record(usage);
     const text: string = json.choices?.[0]?.message?.content ?? "";
     if (ctx.onFinish) await ctx.onFinish(text);
+    // Toujours requestedModelId (ce que l'appelant a demandé, alias inclus),
+    // jamais json.model (l'id réel renvoyé par l'upstream) — sinon un alias
+    // public serait aussitôt trahi dans la réponse.
+    json.model = requestedModelId;
     return Response.json(json, { headers: ctx.extraHeaders });
   }
 
   // --- Réponse streamée (SSE) ------------------------------------------------
-  // On transfère les octets tels quels (déjà au format OpenAI) tout en
-  // scannant les événements pour récupérer l'usage final et le texte complet.
+  // Contrairement à un simple passthrough d'octets, chaque ligne `data:` est
+  // parsée et reconstruite (avec `model` réécrit vers l'alias demandé) avant
+  // d'être renvoyée — nécessaire pour ne jamais laisser fuir l'id réel dans
+  // le flux, tout en scannant les événements pour l'usage et le texte final.
   let sseBuffer = "";
   let usage: Usage | null = null;
   let fullText = "";
   const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
 
-  const scanLine = (line: string) => {
+  const rewriteLine = (line: string): string => {
     const trimmed = line.trim();
-    if (!trimmed.startsWith("data:")) return;
+    if (!trimmed.startsWith("data:")) return line;
     const data = trimmed.slice(5).trim();
-    if (!data || data === "[DONE]") return;
+    if (!data || data === "[DONE]") return line;
     try {
       const parsed = JSON.parse(data);
       if (parsed.usage) usage = parsed.usage;
       const delta = parsed.choices?.[0]?.delta?.content;
       if (typeof delta === "string") fullText += delta;
+      if (typeof parsed.model === "string") parsed.model = requestedModelId;
+      return `data: ${JSON.stringify(parsed)}`;
     } catch {
-      // fragment non JSON — ignoré
+      // fragment non JSON — renvoyé tel quel, jamais un crash du flux
+      return line;
     }
   };
 
   const transform = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
-      controller.enqueue(chunk);
       sseBuffer += decoder.decode(chunk, { stream: true });
       let idx;
+      let output = "";
       while ((idx = sseBuffer.indexOf("\n")) !== -1) {
-        scanLine(sseBuffer.slice(0, idx));
+        output += `${rewriteLine(sseBuffer.slice(0, idx))}\n`;
         sseBuffer = sseBuffer.slice(idx + 1);
       }
+      if (output) controller.enqueue(encoder.encode(output));
     },
-    async flush() {
-      if (sseBuffer) scanLine(sseBuffer);
+    async flush(controller) {
+      if (sseBuffer) controller.enqueue(encoder.encode(rewriteLine(sseBuffer)));
       try {
         if (usage) await record(usage);
         if (ctx.onFinish) await ctx.onFinish(fullText);

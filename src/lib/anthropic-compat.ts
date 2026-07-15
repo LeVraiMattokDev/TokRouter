@@ -317,7 +317,10 @@ export function createAnthropicStreamTransformer(opts: {
         id: chunk.id ?? `msg_${Math.random().toString(36).slice(2)}`,
         type: "message",
         role: "assistant",
-        model: chunk.model ?? opts.model,
+        // Toujours opts.model (ce que l'appelant a demandé, alias inclus),
+        // jamais chunk.model (l'id réel renvoyé par l'upstream) — sinon un
+        // alias public serait aussitôt trahi dans la réponse.
+        model: opts.model,
         content: [],
         stop_reason: null,
         stop_sequence: null,

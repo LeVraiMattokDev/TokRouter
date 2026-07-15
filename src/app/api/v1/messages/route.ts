@@ -152,6 +152,9 @@ export async function POST(req: NextRequest) {
         usage: json.usage,
       });
     }
+    // Toujours body.model (ce que l'appelant a demandé, alias inclus),
+    // jamais json.model (l'id réel renvoyé par l'upstream).
+    json.model = body.model;
     return Response.json(openAIResponseToAnthropic(json), {
       headers: rateLimitHeaders(rateLimit),
     });
@@ -159,7 +162,7 @@ export async function POST(req: NextRequest) {
 
   // --- Streamé : traduction SSE OpenAI → SSE Anthropic ----------------------
   const transformer = createAnthropicStreamTransformer({
-    model: modelId,
+    model: body.model,
     onDone: async (usage) => {
       if (usage) {
         await recordUsageAndDebit({

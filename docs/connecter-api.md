@@ -44,7 +44,7 @@ const completion = await client.chat.completions.create({
 console.log(completion.choices[0]?.message.content);
 ```
 
-Utilisez l'identifiant technique affiché dans la page **Modèles**, et non nécessairement le nom public du modèle.
+Utilisez l'identifiant affiché dans la page **Modèles** (colonne « Identifiant API »), et non nécessairement le nom public du modèle. Si un alias public a été configuré pour ce modèle, c'est cet alias qu'il faut utiliser ici — TokRouter le traduit vers le modèle réel en coulisses.
 
 ## Configuration compatible Anthropic
 

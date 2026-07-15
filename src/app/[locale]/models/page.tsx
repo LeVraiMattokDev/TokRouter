@@ -58,6 +58,9 @@ export default async function ModelsPage({
       m.chatBaseCredits !== null ? Number(m.chatBaseCredits) : globalBaseCredits;
     return {
       id: m.id,
+      // Un alias public (Admin → Modèles) remplace l'id réel ici aussi —
+      // c'est exactement ce que l'API accepte/renvoie, jamais l'id interne.
+      apiId: m.apiAlias ?? m.id,
       name: m.displayName ?? m.name,
       contextLength: m.contextLength,
       freeTierAccess: m.freeTierAccess,
@@ -119,7 +122,7 @@ export default async function ModelsPage({
                 <td className="py-3 px-4 font-bold">{m.name}</td>
                 <td className="py-3 px-4">
                   <code className="nb-flat inline-block px-2 py-1 text-xs font-mono">
-                    {m.id}
+                    {m.apiId}
                   </code>
                 </td>
                 <td className="py-3 px-4"><span className="nb-tag text-xs">{m.category ?? t("otherModels")}</span></td>
