@@ -6,6 +6,7 @@ import { models } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import { getPublicPricingData } from "@/lib/pricing";
 import { estimateDisplayRates } from "@/lib/openrouter";
+import { getSession } from "@/lib/session";
 
 export async function generateMetadata({
   params,
@@ -34,7 +35,10 @@ export default async function PricingPage({
   const t = await getTranslations("pricing");
   const tLanding = await getTranslations("landing");
 
-  const { plans: activePlans, config } = await getPublicPricingData();
+  const [session, { plans: activePlans, config }] = await Promise.all([
+    getSession(),
+    getPublicPricingData(),
+  ]);
 
   // Modèle représentatif (le moins cher parmi ceux avec un prix connu) pour
   // un exemple de calcul chiffré fondé sur de vraies données, pas inventées.
@@ -132,19 +136,24 @@ export default async function PricingPage({
                   </span>
                 </p>
                 <div className="flex-1" />
-                <Link href="/register" className="nb-btn bg-blue mt-6 text-center">
-                  {t("ctaSubscribe")}
+                <Link
+                  href={session ? "/subscribe" : "/register"}
+                  className="nb-btn bg-blue mt-6 text-center"
+                >
+                  {session ? t("ctaGoToSubscribe") : t("ctaSubscribe")}
                 </Link>
               </div>
             ))}
           </div>
         )}
-        <p className="mt-6 text-center text-sm text-muted font-medium">
-          {t("alreadyHaveAccount")}{" "}
-          <Link href="/subscribe" className="font-bold underline decoration-2">
-            {t("goToSubscribe")}
-          </Link>
-        </p>
+        {!session && (
+          <p className="mt-6 text-center text-sm text-muted font-medium">
+            {t("alreadyHaveAccount")}{" "}
+            <Link href="/login" className="font-bold underline decoration-2">
+              {t("logIn")}
+            </Link>
+          </p>
+        )}
       </section>
 
       {/* ---------- Comment sont calculés les coûts ---------- */}
