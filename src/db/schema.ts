@@ -198,6 +198,11 @@ export const models = pgTable("models", {
   chatBaseCredits: numeric("chat_base_credits", { precision: 16, scale: 8 }),
   enabled: boolean("enabled").notNull().default(false),
   freeTierAccess: boolean("free_tier_access").notNull().default(false),
+  // Synchronisé depuis `architecture.input_modalities` d'OpenRouter (contient
+  // "image" pour les modèles vision). Détermine si le bouton de pièce jointe
+  // est proposé pour ce modèle dans le chat — jamais deviné, uniquement basé
+  // sur cette donnée vérifiée.
+  supportsImages: boolean("supports_images").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

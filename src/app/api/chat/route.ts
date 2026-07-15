@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { conversations, messageAttachments, messages } from "@/db/schema";
+import { conversations, messageAttachments, messages, models } from "@/db/schema";
 import {
   attachmentPromptBlock,
   MAX_ATTACHMENT_FILES,
@@ -87,6 +87,24 @@ export async function POST(req: NextRequest) {
 
   const accessError = await checkModelAndBalance(model, userId);
   if (accessError) return accessError;
+
+  // Défense en profondeur : le bouton de pièce jointe est déjà masqué côté
+  // client pour les modèles qui ne le supportent pas (voir chat-shell.tsx),
+  // mais on revérifie ici au cas où l'état du client serait périmé.
+  if (files.length > 0) {
+    const [modelRow] = await db
+      .select({ supportsImages: models.supportsImages })
+      .from(models)
+      .where(eq(models.id, model))
+      .limit(1);
+    if (!modelRow?.supportsImages) {
+      return openAiError(
+        400,
+        "Ce modèle ne prend pas en charge les fichiers joints. Choisissez un modèle compatible.",
+        "attachments_not_supported",
+      );
+    }
+  }
 
   // Charge ou crée la conversation
   let convId = conversationId ?? null;

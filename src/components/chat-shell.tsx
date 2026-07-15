@@ -7,7 +7,12 @@ import remarkGfm from "remark-gfm";
 import { Link, useRouter } from "@/i18n/navigation";
 
 export type ChatMessage = { role: string; content: string; model?: string | null; attachments?: string[] };
-export type ModelOption = { id: string; name: string; category: string | null };
+export type ModelOption = {
+  id: string;
+  name: string;
+  category: string | null;
+  supportsImages: boolean;
+};
 
 export function ChatShell({
   conversationId,
@@ -59,10 +64,18 @@ export function ChatShell({
     return groups;
   }, {});
 
+  const supportsAttachments = models.find((m) => m.id === model)?.supportsImages ?? false;
+
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
     setModel(next);
     try { localStorage.setItem("tokrouter_last_model", next); } catch { /* */ }
+    // Le modèle choisi peut ne plus accepter de pièces jointes : on retire
+    // les fichiers déjà sélectionnés plutôt que d'échouer à l'envoi.
+    if (!models.find((m) => m.id === next)?.supportsImages) {
+      setFiles([]);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   }
 
   useEffect(() => {
@@ -352,25 +365,29 @@ export function ChatShell({
               </div>
             )}
             <div className="flex items-end gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  const selected = Array.from(e.target.files ?? []);
-                  setFiles((current) => [...current, ...selected].slice(0, 8));
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                aria-label={t("attachFileAria")}
-                title={t("attachFile")}
-                className="nb-btn shrink-0 bg-yellow px-3 text-base"
-              >
-                📎
-              </button>
+              {supportsAttachments && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const selected = Array.from(e.target.files ?? []);
+                      setFiles((current) => [...current, ...selected].slice(0, 8));
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    aria-label={t("attachFileAria")}
+                    title={t("attachFile")}
+                    className="nb-btn shrink-0 bg-yellow px-3 text-base"
+                  >
+                    📎
+                  </button>
+                </>
+              )}
               <label htmlFor={inputId} className="sr-only">
                 {t("placeholder")}
               </label>

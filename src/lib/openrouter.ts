@@ -32,15 +32,23 @@ type OpenRouterModel = {
   description?: string;
   context_length?: number;
   pricing?: { prompt?: string; completion?: string };
+  architecture?: { input_modalities?: string[] };
 };
 
-function inferModelCategory(model: Pick<OpenRouterModel, "id" | "name">) {
+export function inferModelCategory(model: Pick<OpenRouterModel, "id" | "name">) {
   const text = `${model.id} ${model.name}`.toLowerCase();
   if (/coder|codex|codegen/.test(text)) return "Code";
   if (/reasoner|reasoning|thinking|\bo[134]\b|\br1\b/.test(text)) return "Raisonnement";
   if (/vision|image|multimodal/.test(text)) return "Vision";
   if (/mini|flash|haiku|small|nano/.test(text)) return "Rapide";
   return "Généraliste";
+}
+
+/** Seule source de vérité pour "ce modèle accepte-t-il des images ?" :
+ *  la donnée `architecture.input_modalities` renvoyée par OpenRouter, jamais
+ *  une inférence sur le nom du modèle. */
+export function supportsImageInput(model: Pick<OpenRouterModel, "architecture">): boolean {
+  return model.architecture?.input_modalities?.includes("image") ?? false;
 }
 
 export async function syncModels() {
@@ -56,6 +64,7 @@ export async function syncModels() {
     promptPrice: m.pricing?.prompt ?? null,
     completionPrice: m.pricing?.completion ?? null,
     category: inferModelCategory(m),
+    supportsImages: supportsImageInput(m),
     updatedAt: new Date(),
   }));
 
@@ -74,6 +83,7 @@ export async function syncModels() {
           completionPrice: sql`excluded.completion_price`,
           // Une catégorie renseignée par l'admin est toujours prioritaire.
           category: sql`coalesce(${models.category}, excluded.category)`,
+          supportsImages: sql`excluded.supports_images`,
           updatedAt: new Date(),
         },
       });
@@ -135,7 +145,12 @@ export async function getEnabledModelOptions(isPaying: boolean = true) {
     conditions.push(eq(models.freeTierAccess, true));
   }
   return db
-    .select({ id: models.id, name: displayNameSql(), category: models.category })
+    .select({
+      id: models.id,
+      name: displayNameSql(),
+      category: models.category,
+      supportsImages: models.supportsImages,
+    })
     .from(models)
     .where(and(...conditions))
     .orderBy(models.category, displayNameSql());

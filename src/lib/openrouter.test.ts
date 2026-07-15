@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateDisplayRates } from "./openrouter";
+import { estimateDisplayRates, supportsImageInput } from "./openrouter";
 
 describe("estimateDisplayRates", () => {
   it("applies the margin on the catalog price when no custom price is set", () => {
@@ -56,5 +56,22 @@ describe("estimateDisplayRates", () => {
       0,
     );
     expect(promptRate).toBeCloseTo(4, 8);
+  });
+});
+
+describe("supportsImageInput", () => {
+  it("is true only when OpenRouter explicitly lists 'image' as an input modality", () => {
+    expect(supportsImageInput({ architecture: { input_modalities: ["text", "image"] } })).toBe(true);
+  });
+
+  it("is false for a text-only model, never guessed from its name", () => {
+    // A model literally named "vision-something" but reporting text-only
+    // input must NOT be flagged — the name is not a source of truth.
+    expect(supportsImageInput({ architecture: { input_modalities: ["text"] } })).toBe(false);
+  });
+
+  it("defaults to false when architecture data is missing", () => {
+    expect(supportsImageInput({})).toBe(false);
+    expect(supportsImageInput({ architecture: {} })).toBe(false);
   });
 });
