@@ -171,11 +171,35 @@ export const creditClaimRedemptions = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Modèles IA (catalogue synchronisé depuis OpenRouter)
+// Fournisseurs personnalisés (au-delà d'OpenRouter)
+// ---------------------------------------------------------------------------
+
+// Un fournisseur additionnel, compatible API OpenAI (base URL + clé), pour
+// exposer des modèles qu'OpenRouter n'a pas. Réservé à l'admin : les modèles
+// qui en dépendent sont ensuite proposés à tous les utilisateurs comme
+// n'importe quel modèle OpenRouter.
+export const providers = pgTable("providers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Nom affiché dans l'admin uniquement (jamais exposé aux utilisateurs).
+  name: text("name").notNull(),
+  // Sans slash final, ex: "https://api.openai.com/v1".
+  baseUrl: text("base_url").notNull(),
+  // Chiffrée (AES-256-GCM, voir src/lib/crypto.ts) : jamais en clair en base,
+  // jamais journalisée, jamais renvoyée au client après création.
+  apiKeyEncrypted: text("api_key_encrypted").notNull(),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Modèles IA (catalogue synchronisé depuis OpenRouter, ou ajoutés à la main
+// pour un fournisseur personnalisé)
 // ---------------------------------------------------------------------------
 
 export const models = pgTable("models", {
-  // Id OpenRouter, ex: "openai/gpt-4o"
+  // Id OpenRouter (ex: "openai/gpt-4o"), ou identifiant attendu par le
+  // fournisseur personnalisé (ex: "gpt-4o") si providerId est renseigné.
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   // Nom public optionnel choisi par l'admin. `name` reste synchronisé OpenRouter.
@@ -185,7 +209,9 @@ export const models = pgTable("models", {
   description: text("description"),
   contextLength: integer("context_length"),
   // Prix OpenRouter en USD par token (informatif ; la facturation réelle
-  // utilise le coût exact retourné par OpenRouter)
+  // utilise le coût exact retourné par OpenRouter). Toujours null pour un
+  // modèle de fournisseur personnalisé : un tarif crédits explicite est
+  // obligatoire dans ce cas (voir promptCreditPrice / completionCreditPrice).
   promptPrice: numeric("prompt_price", { precision: 20, scale: 12 }),
   completionPrice: numeric("completion_price", { precision: 20, scale: 12 }),
   // Tarifs custom en crédits par million de tokens. Null = coût OpenRouter + marge.
@@ -201,8 +227,12 @@ export const models = pgTable("models", {
   // Synchronisé depuis `architecture.input_modalities` d'OpenRouter (contient
   // "image" pour les modèles vision). Détermine si le bouton de pièce jointe
   // est proposé pour ce modèle dans le chat — jamais deviné, uniquement basé
-  // sur cette donnée vérifiée.
+  // sur cette donnée vérifiée. Pour un modèle de fournisseur personnalisé,
+  // réglé à la main par l'admin (aucune donnée de capacité à synchroniser).
   supportsImages: boolean("supports_images").notNull().default(false),
+  // Null = routé vers OpenRouter (comportement historique, inchangé).
+  // Renseigné = routé vers ce fournisseur personnalisé à la place.
+  providerId: uuid("provider_id").references(() => providers.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

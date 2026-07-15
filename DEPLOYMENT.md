@@ -37,6 +37,11 @@ particulier :
   (voir `SECURITY.md` pour la vulnérabilité `nodemailer` à traiter avant mise
   en production si ce n'est pas déjà fait)
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`
+- `PROVIDER_KEY_ENCRYPTION_SECRET` — requis uniquement si vous ajoutez un
+  fournisseur personnalisé depuis Admin → Fournisseurs (chiffre les clés API
+  de ces fournisseurs en base). La générer avant le premier fournisseur créé
+  et ne plus la changer ensuite : elle casserait le déchiffrement des clés
+  déjà stockées.
 
 ## Processus (PM2)
 

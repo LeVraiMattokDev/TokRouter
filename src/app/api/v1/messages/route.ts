@@ -8,10 +8,9 @@ import {
   type AnthropicRequest,
 } from "@/lib/anthropic-compat";
 import {
-  OPENROUTER_URL,
   checkModelAndBalance,
-  openRouterHeaders,
   recordUsageAndDebit,
+  resolveModelUpstream,
 } from "@/lib/openrouter";
 import { checkApiRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 
@@ -103,22 +102,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const openaiBody = anthropicToOpenAI(body);
-  const upstream = await fetch(`${OPENROUTER_URL}/chat/completions`, {
+  const { baseUrl, headers, providerName } = await resolveModelUpstream(body.model);
+  const openaiBody: Record<string, unknown> = { ...anthropicToOpenAI(body), usage: { include: true } };
+  if (body.stream === true) {
+    openaiBody.stream_options = { include_usage: true };
+  }
+  const upstream = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: openRouterHeaders(),
-    body: JSON.stringify({ ...openaiBody, usage: { include: true } }),
+    headers,
+    body: JSON.stringify(openaiBody),
   });
 
   if (!upstream.ok) {
     if (upstream.status === 401 || upstream.status === 403) {
       console.error(
-        `OpenRouter a refusé la clé serveur (${upstream.status}). Vérifier OPENROUTER_API_KEY et redémarrer le serveur.`,
+        `${providerName} a refusé la clé serveur (${upstream.status}). Vérifier la configuration et redémarrer le serveur.`,
       );
       return anthropicError(
         502,
         "api_error",
-        "Server misconfiguration: the site's OpenRouter key is missing or invalid. Contact the administrator.",
+        `Server misconfiguration: the "${providerName}" key is missing or invalid. Contact the administrator.`,
       );
     }
     const text = await upstream.text();

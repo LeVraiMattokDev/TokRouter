@@ -46,7 +46,9 @@ appears above the composer. Click `×` to remove a file added by mistake.
 
 PDF and text files (code, Markdown, CSV…) are accepted by every model:
 their content is extracted as text. Images are only accepted by
-vision-capable models — the **Models** page shows which ones.
+vision-capable models — the **Models** page shows which ones. If a PDF has
+no extractable text (a scanned document, for example) and a vision-capable
+model is selected, its first pages are sent as images instead.
 
 Never send secrets, passwords, private keys, or sensitive data you aren't
 authorized to share.

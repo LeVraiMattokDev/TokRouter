@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { models, usageRecords } from "@/db/schema";
+import { models, providers, usageRecords } from "@/db/schema";
+import { decryptSecret } from "./crypto";
 import { debitCredits } from "./credits";
 import { getChatBaseCredits, getMarginPercent } from "./settings";
 
@@ -13,6 +14,42 @@ export function openRouterHeaders() {
     "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
     "X-Title": "TokRouter",
   };
+}
+
+/**
+ * Résout vers quel fournisseur router un modèle : OpenRouter par défaut, ou
+ * un fournisseur personnalisé (compatible API OpenAI) si le modèle y est
+ * rattaché. C'est le seul point de décision — tout le reste du proxy ignore
+ * d'où vient réellement la réponse.
+ */
+export async function resolveModelUpstream(
+  modelId: string,
+): Promise<{ baseUrl: string; headers: Record<string, string>; providerName: string }> {
+  const [model] = await db
+    .select({ providerId: models.providerId })
+    .from(models)
+    .where(eq(models.id, modelId))
+    .limit(1);
+
+  if (model?.providerId) {
+    const [provider] = await db
+      .select()
+      .from(providers)
+      .where(and(eq(providers.id, model.providerId), eq(providers.enabled, true)))
+      .limit(1);
+    if (provider) {
+      return {
+        baseUrl: provider.baseUrl.replace(/\/+$/, ""),
+        headers: {
+          Authorization: `Bearer ${decryptSecret(provider.apiKeyEncrypted)}`,
+          "Content-Type": "application/json",
+        },
+        providerName: provider.name,
+      };
+    }
+  }
+
+  return { baseUrl: OPENROUTER_URL, headers: openRouterHeaders(), providerName: "OpenRouter" };
 }
 
 export function openAiError(status: number, message: string, code: string) {
@@ -231,6 +268,7 @@ async function calculateCredits(modelId: string, usage: Usage) {
       promptCreditPrice: models.promptCreditPrice,
       completionCreditPrice: models.completionCreditPrice,
       chatBaseCredits: models.chatBaseCredits,
+      providerId: models.providerId,
     })
     .from(models)
     .where(eq(models.id, modelId))
@@ -240,6 +278,17 @@ async function calculateCredits(modelId: string, usage: Usage) {
   const promptCustom = nullableNumber(model?.promptCreditPrice);
   const completionCustom = nullableNumber(model?.completionCreditPrice);
   const costUsd = usage.cost ?? 0;
+
+  // Un modèle de fournisseur personnalisé n'a jamais de `usage.cost` (c'est
+  // une donnée propre à OpenRouter) ni de prix catalogue : sans tarif
+  // crédits explicite, on facturerait 0 par erreur plutôt que de débiter le
+  // bon montant. On refuse d'exécuter la requête plutôt que sous-facturer en
+  // silence — voir la contrainte "aucun débit silencieusement erroné".
+  if (model?.providerId && promptCustom === null && completionCustom === null) {
+    throw new Error(
+      `Modèle "${modelId}" rattaché à un fournisseur personnalisé sans tarif crédits configuré (Admin → Modèles).`,
+    );
+  }
 
   if (!model || (promptCustom === null && completionCustom === null)) {
     return baseCredits + costUsd * (1 + margin / 100);
@@ -320,9 +369,10 @@ export type CompletionContext = {
 };
 
 /**
- * Transfère une requête chat/completions à OpenRouter (format identique à
- * OpenAI), en interceptant le bloc `usage` (incluant le coût exact en USD)
- * pour débiter les crédits de l'utilisateur avec la marge configurée.
+ * Transfère une requête chat/completions au fournisseur du modèle (OpenRouter
+ * par défaut, ou un fournisseur personnalisé — voir `resolveModelUpstream`),
+ * en interceptant le bloc `usage` pour débiter les crédits de l'utilisateur
+ * avec la marge configurée.
  */
 export async function forwardChatCompletion(
   body: Record<string, unknown>,
@@ -332,21 +382,30 @@ export async function forwardChatCompletion(
   const accessError = await checkModelAndBalance(modelId, ctx.userId);
   if (accessError) return accessError;
 
-  const upstream = await fetch(`${OPENROUTER_URL}/chat/completions`, {
+  const { baseUrl, headers, providerName } = await resolveModelUpstream(modelId);
+  const requestBody: Record<string, unknown> = { ...body, usage: { include: true } };
+  // Convention standard OpenAI pour recevoir l'usage en fin de flux SSE —
+  // OpenRouter l'ignore sans effet de bord, les fournisseurs personnalisés
+  // compatibles OpenAI en ont besoin pour renvoyer les tokens exacts.
+  if (body.stream === true) {
+    requestBody.stream_options = { include_usage: true };
+  }
+
+  const upstream = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: openRouterHeaders(),
-    body: JSON.stringify({ ...body, usage: { include: true } }),
+    headers,
+    body: JSON.stringify(requestBody),
   });
 
   if (!upstream.ok) {
-    // 401/403 d'OpenRouter = notre clé serveur est invalide, pas celle du client
+    // 401/403 = notre clé serveur pour ce fournisseur est invalide, pas celle du client
     if (upstream.status === 401 || upstream.status === 403) {
       console.error(
-        `OpenRouter a refusé la clé serveur (${upstream.status}). Vérifier OPENROUTER_API_KEY et redémarrer le serveur.`,
+        `${providerName} a refusé la clé serveur (${upstream.status}). Vérifier la configuration et redémarrer le serveur.`,
       );
       return openAiError(
         502,
-        "Configuration serveur invalide : la clé OpenRouter du site est manquante ou invalide. Contactez l'administrateur.",
+        `Configuration serveur invalide : la clé du fournisseur "${providerName}" est manquante ou invalide. Contactez l'administrateur.`,
         "upstream_auth_error",
       );
     }

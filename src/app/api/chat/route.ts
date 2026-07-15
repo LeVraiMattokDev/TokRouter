@@ -89,18 +89,23 @@ export async function POST(req: NextRequest) {
   const accessError = await checkModelAndBalance(model, userId);
   if (accessError) return accessError;
 
-  // Défense en profondeur : les PDF et fichiers texte sont convertis en texte
-  // et acceptés par n'importe quel modèle. Seules les images requièrent un
-  // modèle vision — déjà filtré côté client (voir chat-shell.tsx), revérifié
-  // ici au cas où l'état du client serait périmé.
-  const hasImageFile = files.some(isImage);
-  if (hasImageFile) {
+  // La capacité vision du modèle sert à deux choses : rejeter une image
+  // envoyée à un modèle qui ne la supporte pas, et décider si un PDF sans
+  // texte extractible (scan) doit être rendu en images plutôt qu'ignoré.
+  let modelSupportsImages = false;
+  if (files.length > 0) {
     const [modelRow] = await db
       .select({ supportsImages: models.supportsImages })
       .from(models)
       .where(eq(models.id, model))
       .limit(1);
-    if (!modelRow?.supportsImages) {
+    modelSupportsImages = modelRow?.supportsImages ?? false;
+
+    // Défense en profondeur : les PDF et fichiers texte sont convertis en
+    // texte et acceptés par n'importe quel modèle. Seules les images
+    // requièrent un modèle vision — déjà filtré côté client (voir
+    // chat-shell.tsx), revérifié ici au cas où l'état du client serait périmé.
+    if (!modelSupportsImages && files.some(isImage)) {
       return openAiError(
         400,
         "Ce modèle ne prend pas en charge les images. Choisissez un modèle compatible ou joignez un autre type de fichier.",
@@ -133,7 +138,7 @@ export async function POST(req: NextRequest) {
   const extractedAttachments = [];
   try {
     for (const file of files) {
-      extractedAttachments.push(await prepareAttachment(file));
+      extractedAttachments.push(await prepareAttachment(file, { modelSupportsImages }));
     }
   } catch (err) {
     const code = (err as Error).message;
@@ -196,9 +201,9 @@ export async function POST(req: NextRequest) {
     group.push(attachment);
     attachmentsByMessage.set(attachment.messageId, group);
   }
-  const currentImageParts = extractedAttachments
-    .map((a) => a.imagePart)
-    .filter((part): part is ImagePromptPart => !!part);
+  const currentImageParts: ImagePromptPart[] = extractedAttachments.flatMap(
+    (a) => a.imageParts ?? [],
+  );
   const promptMessages = recent.map((m) => {
     const text =
       m.role === "user"

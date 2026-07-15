@@ -26,6 +26,23 @@ publiquement.
 - Toute perte d'abonnement (webhook `customer.subscription.*` en statut non
   actif) supprime immédiatement les clés API de l'utilisateur.
 
+## Fournisseurs personnalisés
+
+- Un admin peut ajouter un fournisseur compatible API OpenAI (Admin →
+  Fournisseurs) pour router des modèles absents d'OpenRouter. Sa clé API est
+  chiffrée avant stockage (AES-256-GCM, `src/lib/crypto.ts`), jamais
+  conservée en clair en base.
+- Clé de chiffrement dérivée de `PROVIDER_KEY_ENCRYPTION_SECRET`
+  (`scryptSync`, non versionnée) : changer cette variable rend illisibles
+  les clés déjà stockées.
+- Un modèle rattaché à un fournisseur personnalisé n'a pas de coût
+  OpenRouter en repli : `calculateCredits` lève une erreur plutôt que de
+  facturer 0 si son tarif crédits (in/out) n'est pas explicitement défini
+  (`src/lib/openrouter.ts`).
+- La suppression d'un fournisseur est bloquée tant que des modèles y sont
+  encore rattachés (`deleteProviderAction`), pour éviter des modèles orphelins
+  routés silencieusement vers rien.
+
 ## Facturation et paiement
 
 - Signature des webhooks Stripe vérifiée (`stripe.webhooks.constructEvent`

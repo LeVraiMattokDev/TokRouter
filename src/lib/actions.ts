@@ -9,6 +9,7 @@ import {
   conversations,
   models,
   plans,
+  providers,
   subscriptions,
   user as userTable,
   session,
@@ -25,6 +26,7 @@ import {
   redeemClaimCode,
 } from "./claim-codes";
 import { grantCredits } from "./credits";
+import { encryptSecret } from "./crypto";
 import { syncModels } from "./openrouter";
 import { isDevMode } from "./dev-mode";
 import { getSession, isAdmin, requireUser } from "./session";
@@ -131,10 +133,16 @@ export async function updateModelBillingAction(input: {
   promptCreditPrice?: string;
   completionCreditPrice?: string;
   chatBaseCredits?: string;
+  supportsImages?: boolean;
 }) {
   await requireAdmin();
   const displayName = input.displayName?.trim().slice(0, 120) || null;
   const category = input.category?.trim().slice(0, 60) || null;
+  const [existing] = await db
+    .select({ providerId: models.providerId })
+    .from(models)
+    .where(eq(models.id, input.modelId))
+    .limit(1);
   await db
     .update(models)
     .set({
@@ -143,11 +151,166 @@ export async function updateModelBillingAction(input: {
       promptCreditPrice: nullablePrice(input.promptCreditPrice),
       completionCreditPrice: nullablePrice(input.completionCreditPrice),
       chatBaseCredits: nullablePrice(input.chatBaseCredits),
+      // La capacité vision d'un modèle synchronisé OpenRouter vient de
+      // données vérifiées (voir syncModels) : seul un modèle de fournisseur
+      // personnalisé, qui n'a pas cette donnée, peut être réglé à la main.
+      ...(existing?.providerId && input.supportsImages !== undefined
+        ? { supportsImages: input.supportsImages }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(models.id, input.modelId));
   revalidatePath("/admin/models");
   revalidatePath("/chat");
+}
+
+export async function deleteCustomModelAction(modelId: string) {
+  await requireAdmin();
+  const [model] = await db
+    .select({ providerId: models.providerId })
+    .from(models)
+    .where(eq(models.id, modelId))
+    .limit(1);
+  if (!model) throw new Error("Modèle introuvable");
+  // Un modèle synchronisé OpenRouter n'a pas vocation à être supprimé (il
+  // réapparaîtrait à la prochaine synchro) : seuls les modèles de
+  // fournisseurs personnalisés, ajoutés à la main, sont supprimables.
+  if (!model.providerId) {
+    throw new Error("Seuls les modèles de fournisseurs personnalisés peuvent être supprimés.");
+  }
+  await db.delete(models).where(eq(models.id, modelId));
+  revalidatePath("/admin/models");
+  revalidatePath("/admin/providers");
+  revalidatePath("/chat");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — fournisseurs personnalisés
+// ---------------------------------------------------------------------------
+
+function validateProviderInput(input: { name: string; baseUrl: string }) {
+  const name = input.name.trim().slice(0, 120);
+  if (!name) throw new Error("Nom requis");
+  let baseUrl: string;
+  try {
+    const url = new URL(input.baseUrl.trim());
+    if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error();
+    baseUrl = url.toString().replace(/\/+$/, "");
+  } catch {
+    throw new Error("URL de base invalide (ex: https://api.openai.com/v1)");
+  }
+  return { name, baseUrl };
+}
+
+export async function createProviderAction(input: {
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+}) {
+  await requireAdmin();
+  const { name, baseUrl } = validateProviderInput(input);
+  const apiKey = input.apiKey.trim();
+  if (!apiKey) throw new Error("Clé API requise");
+  const [row] = await db
+    .insert(providers)
+    .values({ name, baseUrl, apiKeyEncrypted: encryptSecret(apiKey) })
+    .returning({ id: providers.id, name: providers.name, baseUrl: providers.baseUrl });
+  revalidatePath("/admin/providers");
+  return row;
+}
+
+export async function updateProviderAction(input: {
+  id: string;
+  name: string;
+  baseUrl: string;
+  /** Laisser vide pour conserver la clé actuelle. */
+  apiKey?: string;
+}) {
+  await requireAdmin();
+  const { name, baseUrl } = validateProviderInput(input);
+  await db
+    .update(providers)
+    .set({
+      name,
+      baseUrl,
+      ...(input.apiKey?.trim() ? { apiKeyEncrypted: encryptSecret(input.apiKey.trim()) } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(providers.id, input.id));
+  revalidatePath("/admin/providers");
+}
+
+export async function setProviderEnabledAction(id: string, enabled: boolean) {
+  await requireAdmin();
+  await db.update(providers).set({ enabled, updatedAt: new Date() }).where(eq(providers.id, id));
+  revalidatePath("/admin/providers");
+}
+
+export async function deleteProviderAction(id: string) {
+  await requireAdmin();
+  const [stillUsed] = await db
+    .select({ id: models.id })
+    .from(models)
+    .where(eq(models.providerId, id))
+    .limit(1);
+  if (stillUsed) {
+    throw new Error(
+      "Des modèles utilisent encore ce fournisseur : supprimez-les ou changez leur fournisseur d'abord.",
+    );
+  }
+  await db.delete(providers).where(eq(providers.id, id));
+  revalidatePath("/admin/providers");
+}
+
+export async function createCustomModelAction(input: {
+  id: string;
+  providerId: string;
+  name: string;
+  category?: string;
+  contextLength?: string;
+  promptCreditPrice: string;
+  completionCreditPrice: string;
+  chatBaseCredits?: string;
+  supportsImages: boolean;
+}) {
+  await requireAdmin();
+  const id = input.id.trim();
+  if (!id) throw new Error("Identifiant de modèle requis (ex: gpt-4o)");
+  const name = input.name.trim().slice(0, 120) || id;
+  const [provider] = await db
+    .select({ id: providers.id })
+    .from(providers)
+    .where(eq(providers.id, input.providerId))
+    .limit(1);
+  if (!provider) throw new Error("Fournisseur introuvable");
+
+  // Un modèle de fournisseur personnalisé n'a pas de coût OpenRouter en
+  // repli : un tarif crédits explicite est obligatoire pour ne jamais
+  // facturer 0 par erreur (voir calculateCredits dans lib/openrouter.ts).
+  const promptCreditPrice = nullablePrice(input.promptCreditPrice);
+  const completionCreditPrice = nullablePrice(input.completionCreditPrice);
+  if (promptCreditPrice === null || completionCreditPrice === null) {
+    throw new Error("Les prix d'entrée et de sortie (crédits/M) sont obligatoires pour un modèle personnalisé.");
+  }
+
+  const [existing] = await db.select({ id: models.id }).from(models).where(eq(models.id, id)).limit(1);
+  if (existing) throw new Error(`L'identifiant "${id}" est déjà utilisé par un autre modèle.`);
+
+  await db.insert(models).values({
+    id,
+    name,
+    category: input.category?.trim().slice(0, 60) || null,
+    contextLength: input.contextLength ? Math.round(Number(input.contextLength)) || null : null,
+    promptCreditPrice,
+    completionCreditPrice,
+    chatBaseCredits: nullablePrice(input.chatBaseCredits),
+    supportsImages: input.supportsImages,
+    providerId: input.providerId,
+    enabled: false,
+    freeTierAccess: false,
+  });
+  revalidatePath("/admin/models");
+  revalidatePath("/admin/providers");
 }
 
 // ---------------------------------------------------------------------------

@@ -1,14 +1,14 @@
-import { asc, desc, gte, sql } from "drizzle-orm";
+import { asc, desc, eq, gte, sql } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { db } from "@/db";
-import { models, usageRecords } from "@/db/schema";
+import { models, providers, usageRecords } from "@/db/schema";
 import { ModelsManager } from "@/components/admin/models-manager";
 import { daysAgo } from "@/lib/dates";
 
 export default async function AdminModelsPage() {
   const t = await getTranslations("admin");
   const since = daysAgo(30);
-  const [allModels, usage] = await Promise.all([
+  const [allModels, usage, allProviders] = await Promise.all([
     db.select().from(models).orderBy(desc(models.enabled), asc(models.id)),
     db
       .select({
@@ -22,9 +22,11 @@ export default async function AdminModelsPage() {
       .from(usageRecords)
       .where(gte(usageRecords.createdAt, since))
       .groupBy(usageRecords.modelId),
+    db.select({ id: providers.id, name: providers.name }).from(providers).where(eq(providers.enabled, true)),
   ]);
 
   const usageByModel = new Map(usage.map((u) => [u.modelId, u]));
+  const providerNameById = new Map(allProviders.map((p) => [p.id, p.name]));
 
   return (
     <ModelsManager
@@ -43,6 +45,9 @@ export default async function AdminModelsPage() {
           chatBaseCredits: m.chatBaseCredits,
           enabled: m.enabled,
           freeTierAccess: m.freeTierAccess,
+          supportsImages: m.supportsImages,
+          providerId: m.providerId,
+          providerName: m.providerId ? providerNameById.get(m.providerId) ?? null : null,
           requests: u?.requests ?? 0,
           promptTokens: Number(u?.promptTokens ?? 0),
           completionTokens: Number(u?.completionTokens ?? 0),
@@ -50,6 +55,7 @@ export default async function AdminModelsPage() {
           creditsCharged: u?.creditsCharged ?? "0",
         };
       })}
+      providers={allProviders}
       labels={{
         syncModels: t("syncModels"),
         enabled: t("enabled"),
@@ -58,6 +64,16 @@ export default async function AdminModelsPage() {
         displayName: t("displayName"),
         category: t("modelCategory"),
         modelPricingHelp: t("modelPricingHelp"),
+        addCustomModel: t("addCustomModel"),
+        customModelId: t("customModelId"),
+        customModelIdPlaceholder: t("customModelIdPlaceholder"),
+        customModelProvider: t("customModelProvider"),
+        customModelPricingRequired: t("customModelPricingRequired"),
+        customModelSupportsImages: t("customModelSupportsImages"),
+        noCustomProviders: t("noCustomProviders"),
+        customModelCreated: t("customModelCreated"),
+        delete: t("delete"),
+        deleteConfirm: t("deleteCustomModelConfirm"),
       }}
     />
   );
