@@ -430,6 +430,7 @@
     "customModelProvider": "Fournisseur",
     "customModelPricingRequired": "Obligatoire : ce modèle n'a pas de coût OpenRouter en repli.",
     "customModelSupportsImages": "Supporte les images (vision)",
+    "customModelSupportsTools": "Supporte les appels d'outils (function calling)",
     "noCustomProviders": "Ajoutez d'abord un fournisseur dans Admin → Fournisseurs pour pouvoir créer un modèle personnalisé.",
     "customModelCreated": "Modèle ajouté. Activez-le dans la liste ci-dessous pour le rendre disponible.",
     "deleteCustomModelConfirm": "Supprimer ce modèle personnalisé ? Cette action est définitive.",

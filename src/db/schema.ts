@@ -230,6 +230,12 @@ export const models = pgTable("models", {
   // sur cette donnée vérifiée. Pour un modèle de fournisseur personnalisé,
   // réglé à la main par l'admin (aucune donnée de capacité à synchroniser).
   supportsImages: boolean("supports_images").notNull().default(false),
+  // Synchronisé depuis `supported_parameters` d'OpenRouter (contient "tools"
+  // pour les modèles supportant le function calling). Même principe que
+  // supportsImages : jamais deviné, uniquement basé sur cette donnée
+  // vérifiée. Pour un modèle de fournisseur personnalisé, réglé à la main
+  // par l'admin (aucune donnée de capacité à synchroniser).
+  supportsTools: boolean("supports_tools").notNull().default(false),
   // Null = routé vers OpenRouter (comportement historique, inchangé).
   // Renseigné = routé vers ce fournisseur personnalisé à la place.
   providerId: uuid("provider_id").references(() => providers.id, { onDelete: "set null" }),

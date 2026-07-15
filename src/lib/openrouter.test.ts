@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateDisplayRates, supportsImageInput } from "./openrouter";
+import { estimateDisplayRates, supportsImageInput, supportsToolCalling } from "./openrouter";
 
 describe("estimateDisplayRates", () => {
   it("applies the margin on the catalog price when no custom price is set", () => {
@@ -73,5 +73,22 @@ describe("supportsImageInput", () => {
   it("defaults to false when architecture data is missing", () => {
     expect(supportsImageInput({})).toBe(false);
     expect(supportsImageInput({ architecture: {} })).toBe(false);
+  });
+});
+
+describe("supportsToolCalling", () => {
+  it("is true only when OpenRouter explicitly lists 'tools' as a supported parameter", () => {
+    expect(supportsToolCalling({ supported_parameters: ["temperature", "tools"] })).toBe(true);
+  });
+
+  it("is false when 'tools' is absent from supported_parameters, never guessed from the name", () => {
+    // A model literally named "agent-something" but not reporting tool
+    // support must NOT be flagged — the name is not a source of truth.
+    expect(supportsToolCalling({ supported_parameters: ["temperature"] })).toBe(false);
+  });
+
+  it("defaults to false when supported_parameters data is missing", () => {
+    expect(supportsToolCalling({})).toBe(false);
+    expect(supportsToolCalling({ supported_parameters: [] })).toBe(false);
   });
 });

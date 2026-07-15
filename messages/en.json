@@ -430,6 +430,7 @@
     "customModelProvider": "Provider",
     "customModelPricingRequired": "Required: this model has no OpenRouter cost to fall back on.",
     "customModelSupportsImages": "Supports images (vision)",
+    "customModelSupportsTools": "Supports tool calls (function calling)",
     "noCustomProviders": "Add a provider under Admin → Providers first to create a custom model.",
     "customModelCreated": "Model added. Enable it in the list below to make it available.",
     "deleteCustomModelConfirm": "Delete this custom model? This action is permanent.",

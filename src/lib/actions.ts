@@ -134,6 +134,7 @@ export async function updateModelBillingAction(input: {
   completionCreditPrice?: string;
   chatBaseCredits?: string;
   supportsImages?: boolean;
+  supportsTools?: boolean;
 }) {
   await requireAdmin();
   const displayName = input.displayName?.trim().slice(0, 120) || null;
@@ -151,11 +152,15 @@ export async function updateModelBillingAction(input: {
       promptCreditPrice: nullablePrice(input.promptCreditPrice),
       completionCreditPrice: nullablePrice(input.completionCreditPrice),
       chatBaseCredits: nullablePrice(input.chatBaseCredits),
-      // La capacité vision d'un modèle synchronisé OpenRouter vient de
-      // données vérifiées (voir syncModels) : seul un modèle de fournisseur
-      // personnalisé, qui n'a pas cette donnée, peut être réglé à la main.
+      // Les capacités (vision, tools) d'un modèle synchronisé OpenRouter
+      // viennent de données vérifiées (voir syncModels) : seul un modèle de
+      // fournisseur personnalisé, qui n'a pas cette donnée, peut être réglé
+      // à la main.
       ...(existing?.providerId && input.supportsImages !== undefined
         ? { supportsImages: input.supportsImages }
+        : {}),
+      ...(existing?.providerId && input.supportsTools !== undefined
+        ? { supportsTools: input.supportsTools }
         : {}),
       updatedAt: new Date(),
     })
@@ -272,6 +277,7 @@ export async function createCustomModelAction(input: {
   completionCreditPrice: string;
   chatBaseCredits?: string;
   supportsImages: boolean;
+  supportsTools: boolean;
 }) {
   await requireAdmin();
   const id = input.id.trim();
@@ -305,6 +311,7 @@ export async function createCustomModelAction(input: {
     completionCreditPrice,
     chatBaseCredits: nullablePrice(input.chatBaseCredits),
     supportsImages: input.supportsImages,
+    supportsTools: input.supportsTools,
     providerId: input.providerId,
     enabled: false,
     freeTierAccess: false,

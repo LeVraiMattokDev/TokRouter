@@ -70,6 +70,7 @@ type OpenRouterModel = {
   context_length?: number;
   pricing?: { prompt?: string; completion?: string };
   architecture?: { input_modalities?: string[] };
+  supported_parameters?: string[];
 };
 
 export function inferModelCategory(model: Pick<OpenRouterModel, "id" | "name">) {
@@ -88,6 +89,13 @@ export function supportsImageInput(model: Pick<OpenRouterModel, "architecture">)
   return model.architecture?.input_modalities?.includes("image") ?? false;
 }
 
+/** Seule source de vérité pour "ce modèle supporte-t-il le function/tool
+ *  calling ?" : la donnée `supported_parameters` renvoyée par OpenRouter,
+ *  jamais une inférence sur le nom du modèle. */
+export function supportsToolCalling(model: Pick<OpenRouterModel, "supported_parameters">): boolean {
+  return model.supported_parameters?.includes("tools") ?? false;
+}
+
 export async function syncModels() {
   const res = await fetch(`${OPENROUTER_URL}/models`);
   if (!res.ok) throw new Error(`OpenRouter /models a répondu ${res.status}`);
@@ -102,6 +110,7 @@ export async function syncModels() {
     completionPrice: m.pricing?.completion ?? null,
     category: inferModelCategory(m),
     supportsImages: supportsImageInput(m),
+    supportsTools: supportsToolCalling(m),
     updatedAt: new Date(),
   }));
 
@@ -121,6 +130,7 @@ export async function syncModels() {
           // Une catégorie renseignée par l'admin est toujours prioritaire.
           category: sql`coalesce(${models.category}, excluded.category)`,
           supportsImages: sql`excluded.supports_images`,
+          supportsTools: sql`excluded.supports_tools`,
           updatedAt: new Date(),
         },
       });
