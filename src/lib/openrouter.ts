@@ -52,6 +52,25 @@ export async function resolveModelUpstream(
   return { baseUrl: OPENROUTER_URL, headers: openRouterHeaders(), providerName: "OpenRouter" };
 }
 
+/**
+ * Résout un alias API public (`models.apiAlias`) vers l'id réel du modèle.
+ * Permet à l'admin d'exposer un modèle sous un nom personnalisé côté API
+ * (/api/v1/*) : les appelants externes utilisent l'alias, tout le reste du
+ * système (facturation, résolution du fournisseur, catalogue) continue
+ * d'utiliser l'id réel en interne, appelé une seule fois ici. Si aucun alias
+ * ne correspond, l'id fourni est retourné inchangé — comportement historique
+ * préservé pour quiconque appelle déjà avec l'id réel.
+ */
+export async function resolveModelAlias(requestedId: string): Promise<string> {
+  if (!requestedId) return requestedId;
+  const [match] = await db
+    .select({ id: models.id })
+    .from(models)
+    .where(eq(models.apiAlias, requestedId))
+    .limit(1);
+  return match?.id ?? requestedId;
+}
+
 export function openAiError(status: number, message: string, code: string) {
   return Response.json(
     { error: { message, type: "invalid_request_error", code, param: null } },
@@ -388,12 +407,16 @@ export async function forwardChatCompletion(
   body: Record<string, unknown>,
   ctx: CompletionContext,
 ): Promise<Response> {
-  const modelId = typeof body.model === "string" ? body.model : "";
+  const requestedModelId = typeof body.model === "string" ? body.model : "";
+  const modelId = await resolveModelAlias(requestedModelId);
   const accessError = await checkModelAndBalance(modelId, ctx.userId);
   if (accessError) return accessError;
 
   const { baseUrl, headers, providerName } = await resolveModelUpstream(modelId);
-  const requestBody: Record<string, unknown> = { ...body, usage: { include: true } };
+  // `model` est réécrit avec l'id réel : si l'appelant a utilisé un alias
+  // public, le fournisseur upstream (OpenRouter ou personnalisé) doit
+  // recevoir le véritable identifiant, jamais l'alias.
+  const requestBody: Record<string, unknown> = { ...body, model: modelId, usage: { include: true } };
   // Convention standard OpenAI pour recevoir l'usage en fin de flux SSE —
   // OpenRouter l'ignore sans effet de bord, les fournisseurs personnalisés
   // compatibles OpenAI en ont besoin pour renvoyer les tokens exacts.

@@ -10,6 +10,7 @@ import {
 import {
   checkModelAndBalance,
   recordUsageAndDebit,
+  resolveModelAlias,
   resolveModelUpstream,
 } from "@/lib/openrouter";
 import { checkApiRateLimit, rateLimitHeaders } from "@/lib/rate-limit";
@@ -89,7 +90,12 @@ export async function POST(req: NextRequest) {
   const limitError = await checkFreeTierLimits(apiKey.userId, lastContent, "anthropic");
   if (limitError) return limitError;
 
-  const accessError = await checkModelAndBalance(body.model, apiKey.userId);
+  // Si l'appelant a utilisé un alias public (voir models.apiAlias), on le
+  // résout une seule fois ici vers l'id réel — tout le reste (facturation,
+  // routage, corps envoyé à l'upstream) utilise ensuite cet id résolu.
+  const modelId = await resolveModelAlias(body.model);
+
+  const accessError = await checkModelAndBalance(modelId, apiKey.userId);
   if (accessError) {
     const status = accessError.status;
     const detail = (await accessError.json()) as {
@@ -102,8 +108,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { baseUrl, headers, providerName } = await resolveModelUpstream(body.model);
-  const openaiBody: Record<string, unknown> = { ...anthropicToOpenAI(body), usage: { include: true } };
+  const { baseUrl, headers, providerName } = await resolveModelUpstream(modelId);
+  const openaiBody: Record<string, unknown> = { ...anthropicToOpenAI(body), model: modelId, usage: { include: true } };
   if (body.stream === true) {
     openaiBody.stream_options = { include_usage: true };
   }
@@ -142,7 +148,7 @@ export async function POST(req: NextRequest) {
         userId: apiKey.userId,
         apiKeyId: apiKey.id,
         source: "api",
-        modelId: body.model,
+        modelId,
         usage: json.usage,
       });
     }
@@ -153,14 +159,14 @@ export async function POST(req: NextRequest) {
 
   // --- Streamé : traduction SSE OpenAI → SSE Anthropic ----------------------
   const transformer = createAnthropicStreamTransformer({
-    model: body.model,
+    model: modelId,
     onDone: async (usage) => {
       if (usage) {
         await recordUsageAndDebit({
           userId: apiKey.userId,
           apiKeyId: apiKey.id,
           source: "api",
-          modelId: body.model,
+          modelId,
           usage,
         });
       }

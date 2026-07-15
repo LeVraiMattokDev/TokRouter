@@ -204,6 +204,13 @@ export const models = pgTable("models", {
   name: text("name").notNull(),
   // Nom public optionnel choisi par l'admin. `name` reste synchronisé OpenRouter.
   displayName: text("display_name"),
+  // Alias public optionnel exposé/accepté par l'API (/api/v1/*) à la place de
+  // `id`. Permet de "marque blanche" un modèle : les appelants externes
+  // utilisent cet alias, jamais l'id réel (ex: "openai/gpt-4o") — tout le
+  // reste du système (facturation, routage vers le fournisseur) continue
+  // d'utiliser `id` en interne, inchangé. Null = pas d'alias, comportement
+  // historique (id réel exposé tel quel).
+  apiAlias: text("api_alias").unique(),
   // Classification libre, utilisée pour organiser le catalogue et le sélecteur de chat.
   category: text("category"),
   description: text("description"),

@@ -135,6 +135,8 @@ export async function updateModelBillingAction(input: {
   chatBaseCredits?: string;
   supportsImages?: boolean;
   supportsTools?: boolean;
+  /** Alias public exposé/accepté par l'API à la place de l'id réel — voir models.apiAlias. Chaîne vide = retire l'alias. */
+  apiAlias?: string;
 }) {
   await requireAdmin();
   const displayName = input.displayName?.trim().slice(0, 120) || null;
@@ -144,6 +146,22 @@ export async function updateModelBillingAction(input: {
     .from(models)
     .where(eq(models.id, input.modelId))
     .limit(1);
+
+  let apiAlias: string | null | undefined;
+  if (input.apiAlias !== undefined) {
+    apiAlias = input.apiAlias.trim().slice(0, 120) || null;
+    if (apiAlias) {
+      const [collision] = await db
+        .select({ id: models.id })
+        .from(models)
+        .where(eq(models.apiAlias, apiAlias))
+        .limit(1);
+      if (collision && collision.id !== input.modelId) {
+        throw new Error(`L'alias "${apiAlias}" est déjà utilisé par le modèle "${collision.id}".`);
+      }
+    }
+  }
+
   await db
     .update(models)
     .set({
@@ -162,6 +180,7 @@ export async function updateModelBillingAction(input: {
       ...(existing?.providerId && input.supportsTools !== undefined
         ? { supportsTools: input.supportsTools }
         : {}),
+      ...(apiAlias !== undefined ? { apiAlias } : {}),
       updatedAt: new Date(),
     })
     .where(eq(models.id, input.modelId));

@@ -48,6 +48,7 @@ export async function GET(req: NextRequest) {
   const enabled = await db
     .select({
       id: models.id,
+      apiAlias: models.apiAlias,
       displayName: models.displayName,
       name: models.name,
       category: models.category,
@@ -70,7 +71,9 @@ export async function GET(req: NextRequest) {
       data: enabled.map((m) => {
         const { promptRate, completionRate } = estimateDisplayRates(m, margin);
         return {
-          id: m.id,
+          // Un alias public remplace l'id réel ici aussi — mêmes règles que
+          // GET /api/v1/models (voir ce fichier pour le raisonnement complet).
+          id: m.apiAlias ?? m.id,
           display_name: m.displayName ?? m.name,
           category: m.category,
           context_length: m.contextLength,
