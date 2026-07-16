@@ -2,6 +2,7 @@
   "name": "tokcode",
   "version": "0.1.0",
   "private": true,
+  "description": "Agent de code en ligne de commande de l'écosystème TokRouter — cœur headless serveur/SSE inspiré d'opencode, modèle de message en parts, agents build/plan, suivi coût/crédits.",
   "type": "module",
   "bin": {
     "tokcode": "./dist/index.js"

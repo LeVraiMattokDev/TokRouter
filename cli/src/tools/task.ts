@@ -1,14 +1,11 @@
 import { z } from "zod";
 import type { ToolDefinition } from "./types.js";
-import type { ToolRegistry } from "./registry.js";
-import { toolsToApiFormat } from "./registry.js";
-import type { AgentDefinition } from "./agent-definitions.js";
-import { createConversation } from "../core/conversation.js";
-import { runTurn } from "../core/loop.js";
-import { createToolCallHandler, type PermissionAsker } from "../core/tool-runner.js";
 import type { ApiClient } from "../api/client.js";
-import type { PermissionMode } from "../permissions/engine.js";
 import type { HooksConfig } from "../config/schema.js";
+import type { SkillIndexEntry } from "./skill.js";
+import { BUILTIN_AGENTS, buildPromptAgent, type AgentConfig } from "../agent/agent.js";
+import { runPrompt } from "../session/prompt.js";
+import { addUserMessage, createSession, getSession } from "../session/session.js";
 
 const inputSchema = z.object({
   description: z.string().min(1),
@@ -16,35 +13,31 @@ const inputSchema = z.object({
   subagent_type: z.string().optional(),
 });
 
-/** Sous-ensemble générique par défaut quand aucun `.tokcode/agents/<type>.md` n'est déclaré : lecture seule uniquement. */
-const DEFAULT_SUBAGENT_TOOLS = ["Read", "Glob", "Grep"];
-
 export type TaskToolDeps = {
   client: ApiClient;
-  /** Modèle par défaut du sous-agent (hérité du modèle courant du parent, sauf override par .tokcode/agents/<type>.md). */
+  /** Modèle par défaut hérité du parent (sauf override par la config du sous-agent). */
   model: string;
-  permissionMode: PermissionMode;
-  /** Même mécanisme que les appels d'outils du parent — les prompts de permission du sous-agent passent par la même UI. */
-  askPermission: PermissionAsker;
-  /** Registre complet du parent, SANS le tool Task lui-même (voir registry.ts) — d'où sont filtrés les sous-ensembles de sous-agent. */
-  fullRegistry: ToolRegistry;
-  agentDefinitions: Map<string, AgentDefinition>;
-  cwd: string;
+  /** Registre complet du parent, SANS l'outil Task (filtré ici pour empêcher les sous-agents récursifs). */
+  tools: ToolDefinition[];
+  agents: Map<string, AgentConfig>;
+  skills: SkillIndexEntry[];
+  instructions?: string;
   hooks?: HooksConfig | null;
 };
 
 /**
- * Outil Task : un sous-agent n'est pas un nouveau modèle d'exécution — c'est
- * un rappel récursif de core/loop.ts avec un sous-ensemble d'outils
- * restreint et une conversation neuve. Le sous-ensemble ne contient jamais
- * "Task" (filtré explicitement) : garde-fou structurel contre les
- * sous-agents-de-sous-agents, pas une vérification à l'exécution.
+ * Outil Task : délègue une sous-tâche à un sous-agent. Un sous-agent n'est pas
+ * un moteur d'exécution différent — c'est une **session enfant** pilotée par la
+ * même boucle `runPrompt`, avec un agent restreint. Ses événements passent sur
+ * le même bus (l'UI peut suivre sa progression), et son texte final est renvoyé
+ * comme résultat de l'outil. L'outil Task est retiré du registre du sous-agent :
+ * garde-fou structurel contre les sous-agents de sous-agents.
  */
 export function createTaskTool(deps: TaskToolDeps): ToolDefinition {
   return {
     name: "Task",
     description:
-      "Délègue une sous-tâche à un sous-agent avec un accès restreint aux outils (utile pour une recherche ou une sous-tâche encapsulée sans polluer la conversation principale).",
+      "Délègue une sous-tâche à un sous-agent isolé (recherche, sous-tâche encapsulée) sans polluer la conversation principale.",
     inputSchema: {
       type: "object",
       properties: {
@@ -52,54 +45,52 @@ export function createTaskTool(deps: TaskToolDeps): ToolDefinition {
         prompt: { type: "string", description: "Instructions complètes et autonomes pour le sous-agent." },
         subagent_type: {
           type: "string",
-          description: "Type de sous-agent déclaré dans .tokcode/agents/ (sinon : générique lecture seule Read/Glob/Grep).",
+          description: "Nom d'un agent déclaré (mode subagent/all) — sinon l'agent build par défaut.",
         },
       },
       required: ["description", "prompt"],
       additionalProperties: false,
     },
-    // Le tool Task lui-même ne mute rien directement — chaque appel d'outil
-    // du sous-agent repasse par le même moteur de permission (askPermission)
-    // avant exécution, jamais de bypass.
     mutatesFilesystem: false,
     mutatesSystem: false,
-    async execute(rawInput) {
+    async execute(rawInput, ctx) {
       const input = inputSchema.parse(rawInput);
 
-      const agentDef = input.subagent_type ? deps.agentDefinitions.get(input.subagent_type) : undefined;
-      if (input.subagent_type && !agentDef) {
-        return {
-          output: `Type de sous-agent inconnu : "${input.subagent_type}". Disponibles : ${[...deps.agentDefinitions.keys()].join(", ") || "(aucun déclaré, seul le générique lecture seule est utilisable sans subagent_type)"}`,
-          isError: true,
-        };
+      let config: AgentConfig | undefined;
+      if (input.subagent_type) {
+        config = deps.agents.get(input.subagent_type);
+        if (!config || config.mode === "primary") {
+          const available = [...deps.agents.values()].filter((a) => a.mode !== "primary").map((a) => a.name);
+          return {
+            output: `Sous-agent inconnu : "${input.subagent_type}". Disponibles : ${available.join(", ") || "(aucun déclaré — omets subagent_type pour l'agent build par défaut)"}`,
+            isError: true,
+          };
+        }
       }
+      config ??= BUILTIN_AGENTS.build;
 
-      const allowedToolNames = agentDef?.tools ?? DEFAULT_SUBAGENT_TOOLS;
-      const restrictedRegistry: ToolRegistry = new Map(
-        [...deps.fullRegistry.entries()].filter(([name]) => name !== "Task" && allowedToolNames.includes(name)),
-      );
-
-      const handleToolCall = createToolCallHandler({
-        registry: restrictedRegistry,
-        cwd: deps.cwd,
-        permissionMode: deps.permissionMode,
-        askPermission: deps.askPermission,
-        hooks: deps.hooks,
+      const agent = buildPromptAgent({
+        config,
+        model: config.model ?? deps.model,
+        tools: deps.tools.filter((t) => t.name !== "Task"),
+        skills: deps.skills,
+        instructions: deps.instructions,
       });
 
-      const model = agentDef?.model ?? deps.model;
-      const conversation = createConversation(model, agentDef?.systemPrompt);
+      const info = await createSession(ctx.cwd, `Task : ${input.description}`);
+      const data = await getSession(ctx.cwd, info.id);
+      if (!data) return { output: "Impossible de créer la session du sous-agent.", isError: true };
 
-      const finalState = await runTurn(conversation, input.prompt, {
-        client: deps.client,
-        tools: toolsToApiFormat(restrictedRegistry),
-        cwd: deps.cwd,
-        handleToolCall,
-      });
+      addUserMessage(data, [{ type: "text", text: input.prompt }]);
+      await runPrompt(data, input.prompt, { client: deps.client, agent, hooks: deps.hooks });
 
-      const lastAssistant = [...finalState.messages].reverse().find((m) => m.role === "assistant");
-      const text = lastAssistant && lastAssistant.role === "assistant" ? lastAssistant.content : null;
-      return { output: text ?? "(le sous-agent n'a produit aucun texte final)" };
+      const lastAssistant = [...data.messages].reverse().find((m) => m.info.role === "assistant");
+      const text = lastAssistant?.parts
+        .filter((p): p is Extract<typeof p, { type: "text" }> => p.type === "text")
+        .map((p) => p.text)
+        .join("")
+        .trim();
+      return { output: text || "(le sous-agent n'a produit aucun texte final)", title: input.description };
     },
   };
 }
