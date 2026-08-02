@@ -245,7 +245,7 @@
     "service_dashboard": "Dashboard and chat",
     "service_database": "Database",
     "service_payments": "Payments (Stripe)",
-    "service_models": "Model provider (OpenRouter)",
+    "service_models": "Model provider",
     "state_operational": "Operational",
     "state_maintenance": "Maintenance",
     "state_degraded": "Degraded",
