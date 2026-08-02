@@ -9,6 +9,8 @@ import { Link, useRouter } from "@/i18n/navigation";
 export type ChatMessage = { role: string; content: string; model?: string | null; attachments?: string[] };
 export type ModelOption = {
   id: string;
+  /** Alias public du modèle (models.apiAlias) ou, à défaut, son id réel. */
+  apiId: string;
   name: string;
   category: string | null;
   supportsImages: boolean;
@@ -465,7 +467,7 @@ export function ChatShell({
                     <optgroup key={category} label={category}>
                       {options.map((option) => (
                         <option key={option.id} value={option.id}>
-                          {option.name} — {option.id}
+                          {option.name} — {option.apiId}
                         </option>
                       ))}
                     </optgroup>

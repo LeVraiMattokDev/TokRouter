@@ -213,6 +213,10 @@ export async function getEnabledModelOptions(isPaying: boolean = true) {
   return db
     .select({
       id: models.id,
+      // Identifiant à afficher : l'alias public quand il existe, jamais l'id
+      // réel du fournisseur (voir models.apiAlias). `id` reste la valeur
+      // envoyée à /api/chat, le routage interne est inchangé.
+      apiId: sql<string>`coalesce(${models.apiAlias}, ${models.id})`,
       name: displayNameSql(),
       category: models.category,
       supportsImages: models.supportsImages,
