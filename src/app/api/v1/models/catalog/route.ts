@@ -58,6 +58,7 @@ export async function GET(req: NextRequest) {
       promptCreditPrice: models.promptCreditPrice,
       completionCreditPrice: models.completionCreditPrice,
       supportsImages: models.supportsImages,
+      supportsImageOutput: models.supportsImageOutput,
       supportsTools: models.supportsTools,
       freeTierAccess: models.freeTierAccess,
     })
@@ -80,6 +81,7 @@ export async function GET(req: NextRequest) {
           prompt_credit_price_per_million: promptRate,
           completion_credit_price_per_million: completionRate,
           supports_images: m.supportsImages,
+          supports_image_output: m.supportsImageOutput,
           supports_tools: m.supportsTools,
           free_tier_access: m.freeTierAccess,
         };

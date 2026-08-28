@@ -46,6 +46,38 @@ une architecture cible. Voir aussi `PRICING_AND_CREDITS.md`, `SECURITY.md`,
 
 Voir `PRICING_AND_CREDITS.md` pour le détail chiffré.
 
+## Fichiers dans le chat (entrée et sortie)
+
+Trois mécanismes distincts, volontairement séparés :
+
+1. **Pièces jointes de l'utilisateur** — `src/lib/attachments.ts` convertit
+   chaque fichier en texte (PDF via `pdf-parse`, fichiers texte tels quels) et,
+   pour une image ou un PDF scanné, en parties `image_url` envoyées au modèle.
+   Une image est conservée en base (`message_attachments.data_url`, plafonnée)
+   pour être réinjectée aux tours suivants : sans cela une conversation vision
+   « oubliait » l'image dès le message d'après. Les images d'historique sont
+   plafonnées (`MAX_HISTORY_IMAGES`) pour ne pas gonfler chaque requête.
+2. **Images produites par le modèle** — `forwardChatCompletion` demande
+   `modalities: ["image", "text"]` aux seuls modèles qui déclarent une sortie
+   image (`models.supports_image_output`, synchronisé depuis OpenRouter), lit
+   les images du flux (`delta.images`) et les remonte à `onFinish`. Le chat les
+   stocke dans `generated_images` (base, pas disque : cluster PM2 sans volume
+   partagé) et les ressert via `/api/files/images/<id>`, avec vérification du
+   propriétaire de la conversation. Les images du tour précédent sont
+   renvoyées avec le message suivant (jointes à la demande de l'utilisateur,
+   le format OpenAI n'acceptant pas d'image dans un message assistant) pour
+   permettre une retouche — limité au message précédent immédiat, car chaque
+   image renvoyée est facturée.
+3. **Documents produits par le modèle** — `src/lib/generated-files.ts` (module
+   isomorphe : le navigateur l'utilise pendant le streaming) définit la
+   convention ` ```tokfile:nom.ext `, le prompt système qui l'enseigne au
+   modèle, et la liste blanche d'extensions. Rien n'est stocké : le fichier est
+   rendu à la demande par `POST /api/files/render`
+   (`src/lib/file-render.ts` + `src/lib/pdf.ts`), donc toujours identique au
+   message affiché. `src/lib/pdf.ts` est un générateur de PDF 1.4 écrit à la
+   main (polices standard, largeurs de glyphes réelles, pagination,
+   encodage WinAnsi) : produire un PDF n'ajoute aucune dépendance.
+
 ## Modules centraux (à ne pas dupliquer)
 
 - `src/lib/pricing.ts` — point d'accès unique aux plans actifs et à la
@@ -59,6 +91,10 @@ Voir `PRICING_AND_CREDITS.md` pour le détail chiffré.
   à la main.
 - `src/lib/site.ts` — URL de production utilisée dans le contenu statique
   public (exemples de code, sitemap).
+- `src/lib/generated-files.ts` — convention `tokfile` (parsing + prompt
+  système) partagée par le serveur et le chat. Toute évolution du format doit
+  rester cohérente avec `FILE_OUTPUT_SYSTEM_PROMPT`, ce que vérifie un test.
+- `src/lib/pdf.ts` — seul générateur de PDF du projet.
 - `src/lib/dates.ts` — petits helpers de date (`daysAgo`, `daysFromNow`) pour
   rester compatible avec la règle ESLint `react-hooks/purity`, qui interdit
   d'appeler `Date.now()`/`new Date()` directement dans un composant serveur.
@@ -79,7 +115,10 @@ entièrement sur le français avec un bandeau explicite (voir
 Anthropic↔OpenAI, calcul des tarifs affichés, génération/normalisation des
 codes de réclamation, hachage des clés API, détection des erreurs Stripe,
 cohérence des clés i18n FR/EN, cohérence des sources de prix entre les
-pages. Ces tests n'ont pas besoin de base de données.
+pages, extraction des pièces jointes (PDF avec et sans couche de texte,
+images), découpage des blocs `tokfile` et génération de PDF (relu par
+`pdf-parse`, ce qui vérifie que le fichier produit est réellement valide).
+Ces tests n'ont pas besoin de base de données.
 
 Les tests qui nécessiteraient une vraie base de données (ledger de crédits,
 webhooks Stripe, rate limiting, flux de checkout complet) n'ont pas été

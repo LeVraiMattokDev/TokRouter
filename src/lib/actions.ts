@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, sql, desc, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  account,
   conversations,
   models,
   plans,
@@ -19,6 +20,7 @@ import {
   creditClaimCodes,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
+import { auth } from "./auth";
 import {
   ClaimCodeError,
   generateClaimCode,
@@ -134,6 +136,7 @@ export async function updateModelBillingAction(input: {
   completionCreditPrice?: string;
   chatBaseCredits?: string;
   supportsImages?: boolean;
+  supportsImageOutput?: boolean;
   supportsTools?: boolean;
   /** Alias public exposé/accepté par l'API à la place de l'id réel — voir models.apiAlias. Chaîne vide = retire l'alias. */
   apiAlias?: string;
@@ -176,6 +179,9 @@ export async function updateModelBillingAction(input: {
       // à la main.
       ...(existing?.providerId && input.supportsImages !== undefined
         ? { supportsImages: input.supportsImages }
+        : {}),
+      ...(existing?.providerId && input.supportsImageOutput !== undefined
+        ? { supportsImageOutput: input.supportsImageOutput }
         : {}),
       ...(existing?.providerId && input.supportsTools !== undefined
         ? { supportsTools: input.supportsTools }
@@ -296,6 +302,7 @@ export async function createCustomModelAction(input: {
   completionCreditPrice: string;
   chatBaseCredits?: string;
   supportsImages: boolean;
+  supportsImageOutput: boolean;
   supportsTools: boolean;
 }) {
   await requireAdmin();
@@ -330,6 +337,7 @@ export async function createCustomModelAction(input: {
     completionCreditPrice,
     chatBaseCredits: nullablePrice(input.chatBaseCredits),
     supportsImages: input.supportsImages,
+    supportsImageOutput: input.supportsImageOutput,
     supportsTools: input.supportsTools,
     providerId: input.providerId,
     enabled: false,
@@ -709,6 +717,66 @@ export async function updateUserAction(input: {
       updatedAt: new Date(),
     })
     .where(eq(userTable.id, input.userId));
+  revalidatePath("/admin/users");
+}
+
+/**
+ * Réinitialise le mot de passe d'un utilisateur depuis l'administration
+ * (support : compte verrouillé, adresse e-mail inaccessible).
+ *
+ * Le hachage passe par Better Auth (`auth.$context`) et jamais par un calcul
+ * maison : c'est la seule façon de garantir que la connexion suivante
+ * fonctionnera, quel que soit l'algorithme configuré. Toutes les sessions de
+ * l'utilisateur sont ensuite révoquées, comme lors d'une réinitialisation par
+ * e-mail (`revokeSessionsOnPasswordReset`).
+ */
+export async function setUserPasswordAction(userId: string, newPassword: string) {
+  await requireAdmin();
+  const password = newPassword.trim();
+  if (password.length < 8) {
+    throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
+  }
+  if (password.length > 128) {
+    throw new Error("Le mot de passe ne peut pas dépasser 128 caractères.");
+  }
+
+  const [target] = await db
+    .select({ id: userTable.id })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1);
+  if (!target) throw new Error("Utilisateur introuvable");
+
+  const ctx = await auth.$context;
+  const hash = await ctx.password.hash(password);
+
+  const [credential] = await db
+    .select({ id: account.id })
+    .from(account)
+    .where(and(eq(account.userId, userId), eq(account.providerId, "credential")))
+    .limit(1);
+
+  await db.transaction(async (tx) => {
+    if (credential) {
+      await tx
+        .update(account)
+        .set({ password: hash, updatedAt: new Date() })
+        .where(eq(account.id, credential.id));
+    } else {
+      // Compte sans identifiants e-mail/mot de passe (créé autrement) : on
+      // crée la ligne plutôt que de laisser la réinitialisation sans effet.
+      await tx.insert(account).values({
+        id: randomUUID(),
+        accountId: userId,
+        providerId: "credential",
+        userId,
+        password: hash,
+      });
+    }
+    // Un mot de passe réinitialisé doit couper les accès en cours.
+    await tx.delete(session).where(eq(session.userId, userId));
+  });
+
   revalidatePath("/admin/users");
 }
 

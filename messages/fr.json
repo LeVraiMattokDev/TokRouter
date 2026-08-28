@@ -309,7 +309,8 @@
       "Écris un script Python pour trier des fichiers",
       "Résume ce texte en 3 points",
       "Traduis ce document en anglais",
-      "Aide-moi à débugger ce code"
+      "Aide-moi à débugger ce code",
+      "Génère un PDF récapitulatif de ce projet"
     ],
     "noCredits": "Solde de crédits épuisé. Vos crédits seront renouvelés à la prochaine facturation.",
     "subscriptionRequired": "Abonnement requis. Souscrivez un abonnement pour utiliser le chat.",
@@ -328,7 +329,13 @@
     "openMenu": "Ouvrir le menu",
     "attachFileAria": "Joindre un fichier",
     "attachFileNoImages": "Joindre un fichier (PDF, texte) — images non prises en charge par ce modèle",
-    "imagesNotSupported": "{model} ne prend pas en charge les images. Les fichiers PDF et texte restent acceptés."
+    "imagesNotSupported": "{model} ne prend pas en charge les images. Les fichiers PDF et texte restent acceptés.",
+    "generatedFile": "Fichier généré",
+    "downloadFile": "Télécharger",
+    "generatingFile": "Génération en cours…",
+    "downloadError": "Le téléchargement a échoué. Réessayez.",
+    "generatedImageAlt": "Image générée {index}",
+    "imageGenerationTag": "🎨 Génère des images"
   },
   "settings": {
     "title": "Paramètres",
@@ -389,7 +396,17 @@
     "deleteAccount": "Supprimer mon compte",
     "deleteAccountConfirm": "Confirmer la suppression",
     "deleteAccountExplain": "Votre compte sera désactivé immédiatement (déconnexion, clés API révoquées, abonnement annulé) puis définitivement supprimé après 14 jours. Contactez le support avant ce délai pour annuler la suppression.",
-    "deleteAccountDone": "Compte désactivé. Redirection…"
+    "deleteAccountDone": "Compte désactivé. Redirection…",
+    "password": "Mot de passe",
+    "passwordDesc": "Changez votre mot de passe. Vos autres sessions seront déconnectées.",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le nouveau mot de passe",
+    "changePassword": "Changer le mot de passe",
+    "passwordChanged": "Mot de passe mis à jour.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
+    "passwordCurrentInvalid": "Mot de passe actuel incorrect."
   },
   "admin": {
     "title": "Administration",
@@ -433,6 +450,7 @@
     "customModelProvider": "Fournisseur",
     "customModelPricingRequired": "Obligatoire : ce modèle n'a pas de coût OpenRouter en repli.",
     "customModelSupportsImages": "Supporte les images (vision)",
+    "customModelSupportsImageOutput": "Génère des images",
     "customModelSupportsTools": "Supporte les appels d'outils (function calling)",
     "noCustomProviders": "Ajoutez d'abord un fournisseur dans Admin → Fournisseurs pour pouvoir créer un modèle personnalisé.",
     "customModelCreated": "Modèle ajouté. Activez-le dans la liste ci-dessous pour le rendre disponible.",
@@ -484,6 +502,9 @@
     "deletionScheduled": "Désactivé — restauration possible jusqu'au {date}",
     "deletionExpired": "Désactivé définitivement",
     "restoreUser": "Restaurer",
+    "setPassword": "Mot de passe",
+    "setPasswordPrompt": "Nouveau mot de passe pour {name} (8 caractères minimum) :",
+    "setPasswordDone": "Mot de passe mis à jour. Les sessions de cet utilisateur ont été révoquées.",
     "freeTierAccess": "Accès Gratuit",
     "revenueEstimate": "Revenu estimé (30j)",
     "quickActions": "Actions rapides",
@@ -549,6 +570,8 @@
     "colCompletionPrice": "Prix sortie (crédits/M)",
     "colBase": "Frais fixe/req.",
     "colFreeTier": "Gratuit",
+    "capabilityVision": "👁 Vision",
+    "capabilityImageOutput": "🎨 Génère des images",
     "freeTierYes": "Accessible",
     "noModels": "Aucun modèle activé pour le moment.",
     "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact de chaque modèle, généralement identique à ces valeurs.",

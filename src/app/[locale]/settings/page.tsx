@@ -11,6 +11,7 @@ import { getAccessStatus, getSession, getUserWithBalance } from "@/lib/session";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { BuyCredits } from "@/components/buy-credits";
 import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
+import { ChangePasswordForm } from "@/components/change-password-form";
 import { ClaimCodeForm } from "@/components/claim-code-form";
 import { DeleteAccountButton } from "@/components/delete-account-button";
 import { LogoutButton } from "@/components/logout-button";
@@ -279,6 +280,24 @@ claude`}
             </table>
           </div>
         )}
+      </section>
+
+      <section className="nb-card p-5 sm:p-6">
+        <h2 className="font-black text-lg mb-1">{t("password")}</h2>
+        <p className="text-sm text-muted font-medium mb-4">{t("passwordDesc")}</p>
+        <ChangePasswordForm
+          labels={{
+            currentPassword: t("currentPassword"),
+            newPassword: t("newPassword"),
+            confirmPassword: t("confirmPassword"),
+            changePassword: t("changePassword"),
+            passwordChanged: t("passwordChanged"),
+            passwordTooShort: t("passwordTooShort"),
+            passwordMismatch: t("passwordMismatch"),
+            passwordCurrentInvalid: t("passwordCurrentInvalid"),
+            genericError: t("genericError"),
+          }}
+        />
       </section>
 
       <section className="nb-card p-5 sm:p-6 border-red/40">

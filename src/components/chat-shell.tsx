@@ -5,8 +5,24 @@ import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Link, useRouter } from "@/i18n/navigation";
+import {
+  splitGeneratedFileSegments,
+  type MessageSegment,
+} from "@/lib/generated-files";
 
-export type ChatMessage = { role: string; content: string; model?: string | null; attachments?: string[] };
+/** Pièce jointe d'un message. `imageUrl` n'est renseignée que pour une image
+ *  conservée en base : elle est servie par /api/files/attachments/<id>, jamais
+ *  inlinée dans la page. */
+export type ChatAttachment = { name: string; imageUrl?: string };
+export type ChatMessage = {
+  role: string;
+  content: string;
+  model?: string | null;
+  attachments?: ChatAttachment[];
+  /** Images produites par le modèle : data URL pendant le streaming, URL
+   *  /api/files/images/<id> une fois la conversation rechargée. */
+  images?: string[];
+};
 export type ModelOption = {
   id: string;
   /** Alias public du modèle (models.apiAlias) ou, à défaut, son id réel. */
@@ -14,6 +30,8 @@ export type ModelOption = {
   name: string;
   category: string | null;
   supportsImages: boolean;
+  /** Le modèle sait produire des images (models.supportsImageOutput). */
+  supportsImageOutput: boolean;
 };
 
 /** N'importe quel format d'image (PNG, JPEG, WEBP, GIF…) : le tri se fait
@@ -78,7 +96,9 @@ export function ChatShell({
     return groups;
   }, {});
 
-  const modelSupportsImages = models.find((m) => m.id === model)?.supportsImages ?? false;
+  const selectedModel = models.find((m) => m.id === model);
+  const modelSupportsImages = selectedModel?.supportsImages ?? false;
+  const modelGeneratesImages = selectedModel?.supportsImageOutput ?? false;
 
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
@@ -136,7 +156,12 @@ export function ChatShell({
           `Fichier${filesToSend.length > 1 ? "s" : ""} joint${filesToSend.length > 1 ? "s" : ""}: ${filesToSend
             .map((file) => file.name)
             .join(", ")}`,
-        attachments: filesToSend.map((file) => file.name),
+        attachments: filesToSend.map((file) => ({
+          name: file.name,
+          // Aperçu local en attendant le rechargement de la conversation, qui
+          // servira ensuite l'image depuis /api/files/attachments/<id>.
+          imageUrl: isImageFile(file) ? URL.createObjectURL(file) : undefined,
+        })),
       },
       { role: "assistant", content: "", model },
     ]);
@@ -146,6 +171,9 @@ export function ChatShell({
     abortRef.current = controller;
     const isNewConversation = !convIdRef.current;
     let assistantText = "";
+    // Images produites par le modèle pendant ce tour : affichées tout de suite
+    // via leur data URL, avant même d'être enregistrées côté serveur.
+    const assistantImages: string[] = [];
 
     try {
       const formData = new FormData();
@@ -188,6 +216,7 @@ export function ChatShell({
       const decoder = new TextDecoder();
       let buffer = "";
       assistantText = "";
+      assistantImages.length = 0;
 
       for (;;) {
         const { done, value } = await reader.read();
@@ -202,44 +231,33 @@ export function ChatShell({
           if (!data || data === "[DONE]") continue;
           try {
             const parsed = JSON.parse(data);
-            const delta = parsed.choices?.[0]?.delta?.content;
-            if (typeof delta === "string" && delta) {
-              assistantText += delta;
-              setMessages((m) => {
-                const copy = [...m];
-                copy[copy.length - 1] = {
-                  role: "assistant",
-                  content: assistantText,
-                  model,
-                };
-                return copy;
-              });
-            }
+            const delta = parsed.choices?.[0]?.delta;
+            const chunk = typeof delta?.content === "string" ? delta.content : "";
+            const images = extractDeltaImages(delta);
+            if (!chunk && images.length === 0) continue;
+            assistantText += chunk;
+            assistantImages.push(...images);
+            setMessages((m) => {
+              const copy = [...m];
+              copy[copy.length - 1] = {
+                role: "assistant",
+                content: assistantText,
+                model,
+                images: [...assistantImages],
+              };
+              return copy;
+            });
           } catch {
             // fragment incomplet
           }
         }
       }
     } catch (err) {
-      if ((err as Error).name === "AbortError") {
-        setMessages((m) => {
-          const last = m[m.length - 1];
-          if (last?.role === "assistant" && !last.content) {
-            return m.slice(0, -1);
-          }
-          return m;
-        });
-      } else {
+      if ((err as Error).name !== "AbortError") {
         setError("Erreur de connexion");
         setErrorCode("connection_error");
-        setMessages((m) => {
-          const last = m[m.length - 1];
-          if (last?.role === "assistant" && !last.content) {
-            return m.slice(0, -1);
-          }
-          return m;
-        });
       }
+      setMessages(dropEmptyAssistant);
     } finally {
       setStreaming(false);
       abortRef.current = null;
@@ -248,14 +266,9 @@ export function ChatShell({
         router.replace(`/chat/${convIdRef.current}`);
       }
       // Nettoie le message assistant vide si le stream n'a rien produit
-      if (!assistantText) {
-        setMessages((m) => {
-          const last = m[m.length - 1];
-          if (last?.role === "assistant" && !last.content) {
-            return m.slice(0, -1);
-          }
-          return m;
-        });
+      // (ni texte, ni image).
+      if (!assistantText && assistantImages.length === 0) {
+        setMessages(dropEmptyAssistant);
       }
       // Met à jour la sidebar (titre / ordre des conversations) et le solde
       router.refresh();
@@ -322,12 +335,29 @@ export function ChatShell({
                     <p>{m.content}</p>
                     {m.model && <span className="nb-tag mt-2 bg-card text-[10px]">{modelName(m.model, models)}</span>}
                     {m.attachments && m.attachments.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {m.attachments.map((name) => (
-                          <span key={name} className="nb-tag bg-card text-xs">
-                            Fichier · {name}
-                          </span>
-                        ))}
+                      <div className="mt-2 space-y-2">
+                        <div className="flex flex-wrap gap-1">
+                          {m.attachments.map((attachment) => (
+                            <span key={attachment.name} className="nb-tag bg-card text-xs">
+                              Fichier · {attachment.name}
+                            </span>
+                          ))}
+                        </div>
+                        {m.attachments.some((attachment) => attachment.imageUrl) && (
+                          <div className="flex flex-wrap gap-2">
+                            {m.attachments
+                              .filter((attachment) => attachment.imageUrl)
+                              .map((attachment) => (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  key={attachment.imageUrl}
+                                  src={attachment.imageUrl}
+                                  alt={attachment.name}
+                                  className="max-h-48 w-auto border-2 border-ink"
+                                />
+                              ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -336,13 +366,34 @@ export function ChatShell({
                     {m.model && <span className="nb-tag mb-2 bg-blue text-[10px]">{modelName(m.model, models)}</span>}
                     <div className="prose-chat text-[15px]">
                     {m.content ? (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {m.content}
-                      </ReactMarkdown>
-                    ) : (
+                      <AssistantContent
+                        content={m.content}
+                        labels={{
+                          generatedFile: t("generatedFile"),
+                          download: t("downloadFile"),
+                          generating: t("generatingFile"),
+                          error: t("downloadError"),
+                        }}
+                      />
+                    ) : m.images?.length ? null : (
                       <span className="thinking-bubble" />
                     )}
                     </div>
+                    {m.images && m.images.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {m.images.map((src, index) => (
+                          // Une image générée n'a pas de description : l'alt
+                          // reprend le rang de l'image dans la réponse.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={`${src.slice(0, 64)}-${index}`}
+                            src={src}
+                            alt={t("generatedImageAlt", { index: index + 1 })}
+                            className="max-h-96 w-auto border-2 border-ink"
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -474,6 +525,11 @@ export function ChatShell({
                   ))}
                 </select>
               </div>
+              {modelGeneratesImages && (
+                <span className="nb-tag bg-green text-[10px] shrink-0">
+                  {t("imageGenerationTag")}
+                </span>
+              )}
               {!isPaying && (
                 <span
                   className={`shrink-0 text-xs font-bold font-mono ${
@@ -495,4 +551,124 @@ export function ChatShell({
 
 function modelName(id: string, models: ModelOption[]) {
   return models.find((model) => model.id === id)?.name ?? id;
+}
+
+/** Images d'un événement SSE (`delta.images`), au format OpenRouter. Seules
+ *  les data URLs sont retenues : jamais une URL distante arbitraire. */
+function extractDeltaImages(delta: unknown): string[] {
+  const images = (delta as { images?: unknown })?.images;
+  if (!Array.isArray(images)) return [];
+  return images.flatMap((entry) => {
+    const url = (entry as { image_url?: { url?: unknown } })?.image_url?.url;
+    return typeof url === "string" && url.startsWith("data:image/") ? [url] : [];
+  });
+}
+
+/** Retire le message assistant en attente lorsqu'il n'a rien reçu. */
+function dropEmptyAssistant(current: ChatMessage[]) {
+  const last = current[current.length - 1];
+  const empty = last?.role === "assistant" && !last.content && !last.images?.length;
+  return empty ? current.slice(0, -1) : current;
+}
+
+/**
+ * Réponse de l'assistant : du Markdown, entrecoupé des fichiers que le modèle
+ * a produits (blocs `tokfile`, voir lib/generated-files.ts) rendus comme des
+ * cartes de téléchargement plutôt que comme des pavés de code.
+ */
+function AssistantContent({
+  content,
+  labels,
+}: {
+  content: string;
+  labels: { generatedFile: string; download: string; generating: string; error: string };
+}) {
+  const segments: MessageSegment[] = splitGeneratedFileSegments(content);
+  return (
+    <>
+      {segments.map((segment, index) =>
+        segment.type === "text" ? (
+          <ReactMarkdown key={index} remarkPlugins={[remarkGfm]}>
+            {segment.text}
+          </ReactMarkdown>
+        ) : (
+          <GeneratedFileCard
+            key={index}
+            filename={segment.filename}
+            content={segment.content}
+            complete={segment.complete}
+            labels={labels}
+          />
+        ),
+      )}
+    </>
+  );
+}
+
+function GeneratedFileCard({
+  filename,
+  content,
+  complete,
+  labels,
+}: {
+  filename: string;
+  content: string;
+  complete: boolean;
+  labels: { generatedFile: string; download: string; generating: string; error: string };
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // Le fichier est fabriqué à la demande à partir du texte du message : rien
+  // n'est stocké côté serveur, le téléchargement correspond toujours à ce qui
+  // est affiché.
+  async function download() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await fetch("/api/files/render", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename, content }),
+      });
+      if (!res.ok) throw new Error("RENDER_FAILED");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Révoquer immédiatement annule le téléchargement sur certains
+      // navigateurs : on laisse le temps au transfert de démarrer.
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="my-3 nb-flat bg-yellow px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-xs font-bold uppercase">{labels.generatedFile}</p>
+        <p className="truncate font-mono text-sm font-bold">{filename}</p>
+        {failed && <p className="text-xs font-bold text-pink">{labels.error}</p>}
+      </div>
+      {complete ? (
+        <button
+          type="button"
+          onClick={download}
+          disabled={busy}
+          className="nb-btn bg-card px-3 py-1.5 text-sm disabled:opacity-50"
+        >
+          {busy ? "…" : `⬇ ${labels.download}`}
+        </button>
+      ) : (
+        <span className="text-xs font-bold">{labels.generating}</span>
+      )}
+    </div>
+  );
 }

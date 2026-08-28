@@ -26,6 +26,7 @@ type ModelRow = {
   enabled: boolean;
   freeTierAccess: boolean;
   supportsImages: boolean;
+  supportsImageOutput: boolean;
   supportsTools: boolean;
   providerId: string | null;
   providerName: string | null;
@@ -55,6 +56,7 @@ type Labels = {
   customModelProvider: string;
   customModelPricingRequired: string;
   customModelSupportsImages: string;
+  customModelSupportsImageOutput: string;
   customModelSupportsTools: string;
   noCustomProviders: string;
   customModelCreated: string;
@@ -207,6 +209,7 @@ type Values = {
   completionCreditPrice: string;
   chatBaseCredits: string;
   supportsImages: boolean;
+  supportsImageOutput: boolean;
   supportsTools: boolean;
   apiAlias: string;
 };
@@ -218,6 +221,7 @@ function useModelValues(model: ModelRow): [Values, React.Dispatch<React.SetState
     completionCreditPrice: model.completionCreditPrice ?? "",
     chatBaseCredits: model.chatBaseCredits ?? "",
     supportsImages: model.supportsImages,
+    supportsImageOutput: model.supportsImageOutput,
     supportsTools: model.supportsTools,
     apiAlias: model.apiAlias ?? "",
   });
@@ -250,6 +254,7 @@ function ModelEditor({
       <label className="text-xs font-bold" title={labels.apiAliasHelp}>{labels.apiAlias}<input value={values.apiAlias} onChange={(event) => update("apiAlias", event.target.value)} placeholder={labels.apiAliasPlaceholder} className="nb-input mt-1 w-full font-mono" /></label>
       <div><p className="text-xs font-bold">Prix crédits (in / out / base)</p><div className="mt-1 grid grid-cols-3 gap-2"><input value={values.promptCreditPrice} onChange={(event) => update("promptCreditPrice", event.target.value)} type="number" min="0" step="0.0001" placeholder="in/M" className="nb-input min-w-0 px-2 text-sm" /><input value={values.completionCreditPrice} onChange={(event) => update("completionCreditPrice", event.target.value)} type="number" min="0" step="0.0001" placeholder="out/M" className="nb-input min-w-0 px-2 text-sm" /><input value={values.chatBaseCredits} onChange={(event) => update("chatBaseCredits", event.target.value)} type="number" min="0" step="0.0001" placeholder="base" className="nb-input min-w-0 px-2 text-sm" /></div></div>
       {showCapabilityToggles && <label className="flex items-center gap-2 text-xs font-bold whitespace-nowrap"><input type="checkbox" checked={values.supportsImages} onChange={(event) => update("supportsImages", event.target.checked)} className="nb-check" /> {labels.customModelSupportsImages}</label>}
+      {showCapabilityToggles && <label className="flex items-center gap-2 text-xs font-bold whitespace-nowrap"><input type="checkbox" checked={values.supportsImageOutput} onChange={(event) => update("supportsImageOutput", event.target.checked)} className="nb-check" /> {labels.customModelSupportsImageOutput}</label>}
       {showCapabilityToggles && <label className="flex items-center gap-2 text-xs font-bold whitespace-nowrap"><input type="checkbox" checked={values.supportsTools} onChange={(event) => update("supportsTools", event.target.checked)} className="nb-check" /> {labels.customModelSupportsTools}</label>}
       <div className="flex gap-2"><button disabled={saving} type="button" onClick={onSave} className="nb-btn bg-green text-xs">{saving ? "…" : labels.save}</button><button disabled={saving} type="button" onClick={onCancel} className="nb-btn text-xs">Annuler</button></div>
     </div>
@@ -268,6 +273,7 @@ function CreateCustomModelForm({ providers, labels, onCreated }: { providers: Pr
   const [completionCreditPrice, setCompletionCreditPrice] = useState("");
   const [chatBaseCredits, setChatBaseCredits] = useState("");
   const [supportsImages, setSupportsImages] = useState(false);
+  const [supportsImageOutput, setSupportsImageOutput] = useState(false);
   const [supportsTools, setSupportsTools] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -290,9 +296,10 @@ function CreateCustomModelForm({ providers, labels, onCreated }: { providers: Pr
         completionCreditPrice,
         chatBaseCredits: chatBaseCredits.trim() || undefined,
         supportsImages,
+        supportsImageOutput,
         supportsTools,
       });
-      setId(""); setName(""); setCategory(""); setContextLength(""); setPromptCreditPrice(""); setCompletionCreditPrice(""); setChatBaseCredits(""); setSupportsImages(false); setSupportsTools(false);
+      setId(""); setName(""); setCategory(""); setContextLength(""); setPromptCreditPrice(""); setCompletionCreditPrice(""); setChatBaseCredits(""); setSupportsImages(false); setSupportsImageOutput(false); setSupportsTools(false);
       onCreated();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur inconnue");
@@ -315,6 +322,7 @@ function CreateCustomModelForm({ providers, labels, onCreated }: { providers: Pr
         <label className="text-xs font-bold">{labels.category}<input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Code, Raisonnement…" maxLength={60} className="nb-input mt-1 w-full" /></label>
         <label className="text-xs font-bold">Contexte (tokens)<input value={contextLength} onChange={(event) => setContextLength(event.target.value)} type="number" min="0" placeholder="128000" className="nb-input mt-1 w-full" /></label>
         <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={supportsImages} onChange={(event) => setSupportsImages(event.target.checked)} className="nb-check" /> {labels.customModelSupportsImages}</label>
+        <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={supportsImageOutput} onChange={(event) => setSupportsImageOutput(event.target.checked)} className="nb-check" /> {labels.customModelSupportsImageOutput}</label>
         <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={supportsTools} onChange={(event) => setSupportsTools(event.target.checked)} className="nb-check" /> {labels.customModelSupportsTools}</label>
       </div>
       <div>

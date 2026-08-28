@@ -64,6 +64,8 @@ export default async function ModelsPage({
       name: m.displayName ?? m.name,
       contextLength: m.contextLength,
       freeTierAccess: m.freeTierAccess,
+      supportsImages: m.supportsImages,
+      supportsImageOutput: m.supportsImageOutput,
       category: m.category,
       promptRate,
       completionRate,
@@ -119,7 +121,23 @@ export default async function ModelsPage({
           <tbody>
             {rows.map((m) => (
               <tr key={m.id} className="border-b border-ink/20 align-top">
-                <td className="py-3 px-4 font-bold">{m.name}</td>
+                <td className="py-3 px-4 font-bold">
+                  {m.name}
+                  {/* Capacités affichées d'après les données synchronisées
+                      depuis OpenRouter, jamais d'après le nom du modèle. */}
+                  {(m.supportsImages || m.supportsImageOutput) && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {m.supportsImages && (
+                        <span className="nb-tag bg-blue text-[10px]">{t("capabilityVision")}</span>
+                      )}
+                      {m.supportsImageOutput && (
+                        <span className="nb-tag bg-green text-[10px]">
+                          {t("capabilityImageOutput")}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </td>
                 <td className="py-3 px-4">
                   <code className="nb-flat inline-block px-2 py-1 text-xs font-mono">
                     {m.apiId}

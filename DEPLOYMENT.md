@@ -23,6 +23,22 @@ Aucune de ces commandes ne doit être ignorée avant un déploiement. Le build
 échoue si TypeScript échoue ; le lint et les tests n'y sont pas intégrés par
 défaut (à ajouter dans le pipeline CI si vous en configurez un).
 
+## Après une mise à jour du schéma
+
+Les fonctionnalités « images générées » et « images d'historique » ajoutent une
+table (`generated_images`) et deux colonnes (`models.supports_image_output`,
+`message_attachments.data_url`). Comme il n'y a pas de fichiers de migration,
+un déploiement doit exécuter :
+
+```bash
+npm run db:push        # applique le schéma Drizzle
+```
+
+Puis, dans **Admin → Modèles**, relancer « Synchroniser depuis OpenRouter »
+pour renseigner `supports_image_output` sur le catalogue existant (la colonne
+vaut `false` par défaut : sans resynchronisation, aucun modèle ne se verra
+demander d'images).
+
 ## Variables d'environnement obligatoires en production
 
 Voir `.env.example` pour la liste complète et les commentaires. En

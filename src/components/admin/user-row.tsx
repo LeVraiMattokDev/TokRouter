@@ -8,6 +8,7 @@ import {
   resetCreditsAction,
   restoreUserAction,
   scheduleUserDeletionAction,
+  setUserPasswordAction,
   setUserRoleAction,
   updateUserAction,
 } from "@/lib/actions";
@@ -40,6 +41,9 @@ type Labels = {
   deletionScheduled: string;
   deletionExpired: string;
   restoreUser: string;
+  setPassword: string;
+  setPasswordPrompt: string;
+  setPasswordDone: string;
 };
 
 type UserLogs = {
@@ -141,6 +145,22 @@ export function UserRow({
               {labels.makeAdmin}
             </button>
           )}
+          <button
+            disabled={busy}
+            onClick={async () => {
+              const password = window.prompt(
+                labels.setPasswordPrompt.replace("{name}", user.name),
+                "",
+              );
+              if (password === null) return;
+              if (await run(() => setUserPasswordAction(user.id, password))) {
+                alert(labels.setPasswordDone);
+              }
+            }}
+            className="text-xs font-bold underline decoration-2 hover:bg-yellow disabled:opacity-50"
+          >
+            {labels.setPassword}
+          </button>
           <button
             disabled={busy}
             onClick={() => {

@@ -24,12 +24,23 @@ export function openRouterHeaders() {
  */
 export async function resolveModelUpstream(
   modelId: string,
-): Promise<{ baseUrl: string; headers: Record<string, string>; providerName: string }> {
+): Promise<{
+  baseUrl: string;
+  headers: Record<string, string>;
+  providerName: string;
+  /** Remonté ici plutôt que par une requête séparée : la ligne du modèle est
+   *  déjà chargée, et l'appelant en a besoin pour demander des images. */
+  supportsImageOutput: boolean;
+}> {
   const [model] = await db
-    .select({ providerId: models.providerId })
+    .select({
+      providerId: models.providerId,
+      supportsImageOutput: models.supportsImageOutput,
+    })
     .from(models)
     .where(eq(models.id, modelId))
     .limit(1);
+  const supportsImageOutput = model?.supportsImageOutput ?? false;
 
   if (model?.providerId) {
     const [provider] = await db
@@ -45,11 +56,17 @@ export async function resolveModelUpstream(
           "Content-Type": "application/json",
         },
         providerName: provider.name,
+        supportsImageOutput,
       };
     }
   }
 
-  return { baseUrl: OPENROUTER_URL, headers: openRouterHeaders(), providerName: "OpenRouter" };
+  return {
+    baseUrl: OPENROUTER_URL,
+    headers: openRouterHeaders(),
+    providerName: "OpenRouter",
+    supportsImageOutput,
+  };
 }
 
 /**
@@ -71,6 +88,31 @@ export async function resolveModelAlias(requestedId: string): Promise<string> {
   return match?.id ?? requestedId;
 }
 
+/**
+ * Capacités d'un modèle telles qu'enregistrées en base (jamais devinées :
+ * voir supportsImageInput / supportsImageOutput). Un modèle inconnu est
+ * traité comme sans capacité particulière plutôt que de faire échouer
+ * l'appel — la vérification d'accès (checkModelAndBalance) reste seule
+ * responsable de refuser un modèle inexistant.
+ */
+export async function getModelCapabilities(modelId: string): Promise<{
+  supportsImages: boolean;
+  supportsImageOutput: boolean;
+}> {
+  const [row] = await db
+    .select({
+      supportsImages: models.supportsImages,
+      supportsImageOutput: models.supportsImageOutput,
+    })
+    .from(models)
+    .where(eq(models.id, modelId))
+    .limit(1);
+  return {
+    supportsImages: row?.supportsImages ?? false,
+    supportsImageOutput: row?.supportsImageOutput ?? false,
+  };
+}
+
 export function openAiError(status: number, message: string, code: string) {
   return Response.json(
     { error: { message, type: "invalid_request_error", code, param: null } },
@@ -88,7 +130,7 @@ type OpenRouterModel = {
   description?: string;
   context_length?: number;
   pricing?: { prompt?: string; completion?: string };
-  architecture?: { input_modalities?: string[] };
+  architecture?: { input_modalities?: string[]; output_modalities?: string[] };
   supported_parameters?: string[];
 };
 
@@ -106,6 +148,14 @@ export function inferModelCategory(model: Pick<OpenRouterModel, "id" | "name">) 
  *  une inférence sur le nom du modèle. */
 export function supportsImageInput(model: Pick<OpenRouterModel, "architecture">): boolean {
   return model.architecture?.input_modalities?.includes("image") ?? false;
+}
+
+/** Seule source de vérité pour "ce modèle sait-il *produire* des images ?" :
+ *  la donnée `architecture.output_modalities` renvoyée par OpenRouter, jamais
+ *  une inférence sur le nom du modèle. Détermine si la requête part avec
+ *  `modalities: ["image", "text"]` (voir forwardChatCompletion). */
+export function supportsImageOutput(model: Pick<OpenRouterModel, "architecture">): boolean {
+  return model.architecture?.output_modalities?.includes("image") ?? false;
 }
 
 /** Seule source de vérité pour "ce modèle supporte-t-il le function/tool
@@ -129,6 +179,7 @@ export async function syncModels() {
     completionPrice: m.pricing?.completion ?? null,
     category: inferModelCategory(m),
     supportsImages: supportsImageInput(m),
+    supportsImageOutput: supportsImageOutput(m),
     supportsTools: supportsToolCalling(m),
     updatedAt: new Date(),
   }));
@@ -149,6 +200,7 @@ export async function syncModels() {
           // Une catégorie renseignée par l'admin est toujours prioritaire.
           category: sql`coalesce(${models.category}, excluded.category)`,
           supportsImages: sql`excluded.supports_images`,
+          supportsImageOutput: sql`excluded.supports_image_output`,
           supportsTools: sql`excluded.supports_tools`,
           updatedAt: new Date(),
         },
@@ -220,6 +272,7 @@ export async function getEnabledModelOptions(isPaying: boolean = true) {
       name: displayNameSql(),
       category: models.category,
       supportsImages: models.supportsImages,
+      supportsImageOutput: models.supportsImageOutput,
     })
     .from(models)
     .where(and(...conditions))
@@ -391,15 +444,38 @@ export async function recordUsageAndDebit(opts: {
   }
 }
 
+/** Image produite par le modèle, telle que renvoyée par le fournisseur :
+ *  une data URL (`data:image/png;base64,…`). */
+export type GeneratedImage = { dataUrl: string };
+
 export type CompletionContext = {
   userId: string;
   apiKeyId?: string;
   source: "web" | "api";
-  /** Appelé à la fin avec le texte assistant complet (streaming inclus). */
-  onFinish?: (fullText: string) => Promise<void> | void;
+  /** Appelé à la fin avec le texte assistant complet et les images
+   *  éventuellement générées par le modèle (streaming inclus). */
+  onFinish?: (result: {
+    text: string;
+    images: GeneratedImage[];
+  }) => Promise<void> | void;
   /** En-têtes supplémentaires à joindre à la réponse. */
   extraHeaders?: Record<string, string>;
 };
+
+/** Extrait les images d'un `message`/`delta` au format OpenRouter :
+ *  `images: [{ type: "image_url", image_url: { url: "data:image/png;base64,…" } }]`.
+ *  Tout ce qui n'est pas une data URL est ignoré : on ne stocke, ni ne
+ *  réaffiche, jamais une URL distante fournie par un tiers. */
+export function extractGeneratedImages(payload: unknown): GeneratedImage[] {
+  const images = (payload as { images?: unknown })?.images;
+  if (!Array.isArray(images)) return [];
+  return images.flatMap((entry) => {
+    const url = (entry as { image_url?: { url?: unknown } })?.image_url?.url;
+    return typeof url === "string" && url.startsWith("data:image/")
+      ? [{ dataUrl: url }]
+      : [];
+  });
+}
 
 /**
  * Transfère une requête chat/completions au fournisseur du modèle (OpenRouter
@@ -416,11 +492,20 @@ export async function forwardChatCompletion(
   const accessError = await checkModelAndBalance(modelId, ctx.userId);
   if (accessError) return accessError;
 
-  const { baseUrl, headers, providerName } = await resolveModelUpstream(modelId);
+  const { baseUrl, headers, providerName, supportsImageOutput: canGenerateImages } =
+    await resolveModelUpstream(modelId);
   // `model` est réécrit avec l'id réel : si l'appelant a utilisé un alias
   // public, le fournisseur upstream (OpenRouter ou personnalisé) doit
   // recevoir le véritable identifiant, jamais l'alias.
   const requestBody: Record<string, unknown> = { ...body, model: modelId, usage: { include: true } };
+  // Un modèle capable de produire des images n'en renvoie que si la requête
+  // le demande explicitement. On ne l'ajoute que pour ces modèles-là (donnée
+  // vérifiée, voir supportsImageOutput) : envoyé à un modèle texte, ce champ
+  // fait échouer la requête chez certains fournisseurs. Un appelant API qui
+  // a déjà fixé `modalities` garde la main.
+  if (body.modalities === undefined && canGenerateImages) {
+    requestBody.modalities = ["image", "text"];
+  }
   // Convention standard OpenAI pour recevoir l'usage en fin de flux SSE —
   // OpenRouter l'ignore sans effet de bord, les fournisseurs personnalisés
   // compatibles OpenAI en ont besoin pour renvoyer les tokens exacts.
@@ -469,7 +554,12 @@ export async function forwardChatCompletion(
     const usage: Usage | undefined = json.usage;
     if (usage) await record(usage);
     const text: string = json.choices?.[0]?.message?.content ?? "";
-    if (ctx.onFinish) await ctx.onFinish(text);
+    if (ctx.onFinish) {
+      await ctx.onFinish({
+        text,
+        images: extractGeneratedImages(json.choices?.[0]?.message),
+      });
+    }
     // Toujours requestedModelId (ce que l'appelant a demandé, alias inclus),
     // jamais json.model (l'id réel renvoyé par l'upstream) — sinon un alias
     // public serait aussitôt trahi dans la réponse.
@@ -485,6 +575,7 @@ export async function forwardChatCompletion(
   let sseBuffer = "";
   let usage: Usage | null = null;
   let fullText = "";
+  const generatedImages: GeneratedImage[] = [];
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
 
@@ -496,8 +587,9 @@ export async function forwardChatCompletion(
     try {
       const parsed = JSON.parse(data);
       if (parsed.usage) usage = parsed.usage;
-      const delta = parsed.choices?.[0]?.delta?.content;
-      if (typeof delta === "string") fullText += delta;
+      const delta = parsed.choices?.[0]?.delta;
+      if (typeof delta?.content === "string") fullText += delta.content;
+      generatedImages.push(...extractGeneratedImages(delta));
       if (typeof parsed.model === "string") parsed.model = requestedModelId;
       return `data: ${JSON.stringify(parsed)}`;
     } catch {
@@ -521,7 +613,7 @@ export async function forwardChatCompletion(
       if (sseBuffer) controller.enqueue(encoder.encode(rewriteLine(sseBuffer)));
       try {
         if (usage) await record(usage);
-        if (ctx.onFinish) await ctx.onFinish(fullText);
+        if (ctx.onFinish) await ctx.onFinish({ text: fullText, images: generatedImages });
       } catch (err) {
         console.error("Erreur de facturation post-stream:", err);
       }

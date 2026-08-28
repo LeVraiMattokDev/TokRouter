@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isImage, prepareAttachment } from "./attachments";
+import {
+  isImage,
+  MAX_HISTORY_IMAGES,
+  prepareAttachment,
+  selectHistoryImageParts,
+} from "./attachments";
 
 function fakeFile(type: string): File {
   return new File(["x"], "f", { type });
@@ -61,5 +66,61 @@ describe("prepareAttachment — PDF handling", () => {
     // real guarantee under test is that no image fallback happens here.
     expect(result.imageParts).toBeUndefined();
     expect(result.extractedText.length).toBeLessThan(50);
+  });
+});
+
+describe("prepareAttachment — images", () => {
+  function imageFile(bytes: number, type = "image/png") {
+    return new File([new Uint8Array(bytes)], "photo.png", { type });
+  }
+
+  it("keeps the image available for later turns by storing its data URL", async () => {
+    const result = await prepareAttachment(imageFile(64), { modelSupportsImages: true });
+    expect(result.imageParts).toHaveLength(1);
+    expect(result.storedDataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(result.storedDataUrl).toBe(result.imageParts![0].image_url.url);
+  });
+
+  it("still sends — but does not store — an image above the storage limit", async () => {
+    const result = await prepareAttachment(imageFile(5 * 1024 * 1024), {
+      modelSupportsImages: true,
+    });
+    expect(result.imageParts).toHaveLength(1);
+    expect(result.storedDataUrl).toBeUndefined();
+  });
+
+  it("never stores a data URL for a non-image attachment", async () => {
+    const result = await prepareAttachment(
+      new File(["bonjour"], "notes.txt", { type: "text/plain" }),
+    );
+    expect(result.storedDataUrl).toBeUndefined();
+  });
+});
+
+describe("selectHistoryImageParts", () => {
+  const row = (messageId: string, dataUrl: string | null) => ({ messageId, dataUrl });
+
+  it("groups stored images by message", () => {
+    const parts = selectHistoryImageParts([
+      row("m1", "data:image/png;base64,A"),
+      row("m1", "data:image/png;base64,B"),
+      row("m2", null),
+      row("m3", "data:image/png;base64,C"),
+    ]);
+    expect(parts.get("m1")).toHaveLength(2);
+    expect(parts.has("m2")).toBe(false);
+    expect(parts.get("m3")![0].image_url.url).toBe("data:image/png;base64,C");
+  });
+
+  it("keeps only the most recent images when the conversation piles them up", () => {
+    const rows = Array.from({ length: MAX_HISTORY_IMAGES + 4 }, (_, i) =>
+      row(`m${i}`, `data:image/png;base64,${i}`),
+    );
+    const parts = selectHistoryImageParts(rows);
+    const total = [...parts.values()].reduce((sum, group) => sum + group.length, 0);
+    expect(total).toBe(MAX_HISTORY_IMAGES);
+    // Ce sont bien les dernières images qui survivent, pas les premières.
+    expect(parts.has("m0")).toBe(false);
+    expect(parts.has(`m${MAX_HISTORY_IMAGES + 3}`)).toBe(true);
   });
 });

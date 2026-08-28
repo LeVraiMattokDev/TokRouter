@@ -1,23 +1,42 @@
 import { NextRequest } from "next/server";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { conversations, messageAttachments, messages, models } from "@/db/schema";
+import {
+  conversations,
+  generatedImages,
+  messageAttachments,
+  messages,
+} from "@/db/schema";
 import {
   attachmentPromptBlock,
   isImage,
   MAX_ATTACHMENT_FILES,
   prepareAttachment,
+  selectHistoryImageParts,
   type ImagePromptPart,
 } from "@/lib/attachments";
+import { FILE_OUTPUT_SYSTEM_PROMPT } from "@/lib/generated-files";
 import { getSession } from "@/lib/session";
 import {
   checkModelAndBalance,
   forwardChatCompletion,
+  getModelCapabilities,
   openAiError,
+  type GeneratedImage,
 } from "@/lib/openrouter";
 
 export const maxDuration = 300;
 export const runtime = "nodejs";
+
+// Une réponse ne conserve qu'un nombre borné d'images, et aucune au-delà de
+// cette taille : le stockage vit en base (voir schema.generatedImages), il ne
+// doit pas pouvoir grossir sans limite au rythme d'un modèle bavard.
+const MAX_STORED_GENERATED_IMAGES = 4;
+const MAX_GENERATED_IMAGE_BYTES = 8 * 1024 * 1024;
+// Images générées au tour précédent renvoyées au modèle pour permettre une
+// retouche. Chaque image renvoyée est facturée à l'utilisateur : on en garde
+// le strict nécessaire.
+const MAX_REPLAYED_GENERATED_IMAGES = 2;
 
 type ParsedChatBody = {
   conversationId?: string;
@@ -62,6 +81,26 @@ function promptMessageContent(
   return `${base}${attachmentPromptBlock(attachments)}`;
 }
 
+/** Découpe une data URL en couple (type MIME, base64), ou null si elle n'est
+ *  pas exploitable — on ne stocke jamais une valeur qu'on ne saurait resservir. */
+function parseImageDataUrl(dataUrl: string) {
+  const match = dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) return null;
+  const data = match[2].replace(/\s+/g, "");
+  const sizeBytes = Math.floor((data.length * 3) / 4);
+  if (sizeBytes === 0 || sizeBytes > MAX_GENERATED_IMAGE_BYTES) return null;
+  return { mimeType: match[1].toLowerCase(), data, sizeBytes };
+}
+
+async function storeGeneratedImages(messageId: string, images: GeneratedImage[]) {
+  const rows = images
+    .slice(0, MAX_STORED_GENERATED_IMAGES)
+    .map((image) => parseImageDataUrl(image.dataUrl))
+    .filter((row): row is NonNullable<typeof row> => row !== null)
+    .map((row) => ({ messageId, ...row }));
+  if (rows.length > 0) await db.insert(generatedImages).values(rows);
+}
+
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return openAiError(401, "Non authentifié.", "unauthorized");
@@ -89,29 +128,22 @@ export async function POST(req: NextRequest) {
   const accessError = await checkModelAndBalance(model, userId);
   if (accessError) return accessError;
 
-  // La capacité vision du modèle sert à deux choses : rejeter une image
-  // envoyée à un modèle qui ne la supporte pas, et décider si un PDF sans
-  // texte extractible (scan) doit être rendu en images plutôt qu'ignoré.
-  let modelSupportsImages = false;
-  if (files.length > 0) {
-    const [modelRow] = await db
-      .select({ supportsImages: models.supportsImages })
-      .from(models)
-      .where(eq(models.id, model))
-      .limit(1);
-    modelSupportsImages = modelRow?.supportsImages ?? false;
+  // La capacité vision du modèle sert à trois choses : rejeter une image
+  // envoyée à un modèle qui ne la supporte pas, décider si un PDF sans texte
+  // extractible (scan) doit être rendu en images plutôt qu'ignoré, et
+  // réinjecter les images de l'historique.
+  const { supportsImages: modelSupportsImages } = await getModelCapabilities(model);
 
-    // Défense en profondeur : les PDF et fichiers texte sont convertis en
-    // texte et acceptés par n'importe quel modèle. Seules les images
-    // requièrent un modèle vision — déjà filtré côté client (voir
-    // chat-shell.tsx), revérifié ici au cas où l'état du client serait périmé.
-    if (!modelSupportsImages && files.some(isImage)) {
-      return openAiError(
-        400,
-        "Ce modèle ne prend pas en charge les images. Choisissez un modèle compatible ou joignez un autre type de fichier.",
-        "images_not_supported",
-      );
-    }
+  // Défense en profondeur : les PDF et fichiers texte sont convertis en
+  // texte et acceptés par n'importe quel modèle. Seules les images
+  // requièrent un modèle vision — déjà filtré côté client (voir
+  // chat-shell.tsx), revérifié ici au cas où l'état du client serait périmé.
+  if (!modelSupportsImages && files.some(isImage)) {
+    return openAiError(
+      400,
+      "Ce modèle ne prend pas en charge les images. Choisissez un modèle compatible ou joignez un autre type de fichier.",
+      "images_not_supported",
+    );
   }
 
   // Charge ou crée la conversation
@@ -172,6 +204,7 @@ export async function POST(req: NextRequest) {
         mimeType: file.mimeType,
         sizeBytes: file.sizeBytes,
         extractedText: file.extractedText,
+        dataUrl: file.storedDataUrl ?? null,
       })),
     );
   }
@@ -191,9 +224,11 @@ export async function POST(req: NextRequest) {
             messageId: messageAttachments.messageId,
             filename: messageAttachments.filename,
             extractedText: messageAttachments.extractedText,
+            dataUrl: messageAttachments.dataUrl,
           })
           .from(messageAttachments)
           .where(inArray(messageAttachments.messageId, recentIds))
+          .orderBy(asc(messageAttachments.createdAt))
       : [];
   const attachmentsByMessage = new Map<string, typeof attachments>();
   for (const attachment of attachments) {
@@ -201,10 +236,44 @@ export async function POST(req: NextRequest) {
     group.push(attachment);
     attachmentsByMessage.set(attachment.messageId, group);
   }
+  // Les images conservées en base sont réinjectées dans l'historique : sans
+  // cela, une conversation vision « oubliait » l'image dès le tour suivant.
+  // Les pages d'un PDF scanné, elles, ne sont rendues que pour le tour courant
+  // (elles ne sont pas stockées) — d'où la fusion des deux sources ci-dessous.
+  const historyImageParts = modelSupportsImages
+    ? selectHistoryImageParts(attachments)
+    : new Map<string, ImagePromptPart[]>();
   const currentImageParts: ImagePromptPart[] = extractedAttachments.flatMap(
     (a) => a.imageParts ?? [],
   );
-  const promptMessages = recent.map((m) => {
+
+  // Itération sur une image générée (« rends le ciel plus bleu ») : la
+  // dernière image produite par le modèle est renvoyée avec le message
+  // courant. Le format OpenAI ne permet pas d'images dans un message
+  // assistant, elles sont donc jointes à la demande de l'utilisateur — c'est
+  // exactement ce qu'attendent les modèles d'édition d'image. Limité au
+  // message précédent immédiat : au-delà, on ferait grossir (et payer) chaque
+  // requête pour une image que l'utilisateur ne regarde plus.
+  const previousMessage = recent[recent.length - 2];
+  if (modelSupportsImages && previousMessage?.role === "assistant") {
+    const previousImages = await db
+      .select({ mimeType: generatedImages.mimeType, data: generatedImages.data })
+      .from(generatedImages)
+      .where(eq(generatedImages.messageId, previousMessage.id))
+      .orderBy(asc(generatedImages.createdAt))
+      .limit(MAX_REPLAYED_GENERATED_IMAGES);
+    currentImageParts.push(
+      ...previousImages.map((image) => ({
+        type: "image_url" as const,
+        image_url: { url: `data:${image.mimeType};base64,${image.data}` },
+      })),
+    );
+  }
+
+  const promptMessages: {
+    role: string;
+    content: string | ({ type: string; text?: string } | ImagePromptPart)[];
+  }[] = recent.map((m) => {
     const text =
       m.role === "user"
         ? promptMessageContent(
@@ -215,10 +284,12 @@ export async function POST(req: NextRequest) {
             })) ?? [],
           )
         : m.content;
-    if (m.id === userMessage.id && currentImageParts.length > 0) {
+    const imageParts =
+      m.id === userMessage.id ? currentImageParts : (historyImageParts.get(m.id) ?? []);
+    if (imageParts.length > 0) {
       return {
         role: m.role,
-        content: [{ type: "text", text }, ...currentImageParts],
+        content: [{ type: "text", text }, ...imageParts],
       };
     }
     return {
@@ -228,19 +299,34 @@ export async function POST(req: NextRequest) {
   });
 
   return forwardChatCompletion(
-    { model, messages: promptMessages, stream: true },
+    {
+      model,
+      messages: [
+        // Le modèle ne peut produire un fichier que s'il connaît la
+        // convention attendue (voir lib/generated-files.ts).
+        { role: "system", content: FILE_OUTPUT_SYSTEM_PROMPT },
+        ...promptMessages,
+      ],
+      stream: true,
+    },
     {
       userId,
       source: "web",
       extraHeaders: { "X-Conversation-Id": convId },
-      onFinish: async (fullText) => {
-        if (!fullText) return;
-        await db.insert(messages).values({
-          conversationId: convId!,
-          role: "assistant",
-          content: fullText,
-          model,
-        });
+      onFinish: async ({ text, images }) => {
+        if (!text && images.length === 0) return;
+        const [assistantMessage] = await db
+          .insert(messages)
+          .values({
+            conversationId: convId!,
+            role: "assistant",
+            content: text,
+            model,
+          })
+          .returning();
+        if (images.length > 0) {
+          await storeGeneratedImages(assistantMessage.id, images);
+        }
         await db
           .update(conversations)
           .set({ updatedAt: new Date(), model })

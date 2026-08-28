@@ -37,6 +37,9 @@ type Labels = {
   deletionScheduled: string;
   deletionExpired: string;
   restoreUser: string;
+  setPassword: string;
+  setPasswordPrompt: string;
+  setPasswordDone: string;
   allRoles: string;
   allSubscriptions: string;
   activeOnly: string;
@@ -185,6 +188,9 @@ export function UsersClient({
                       deletionScheduled: labels.deletionScheduled,
                       deletionExpired: labels.deletionExpired,
                       restoreUser: labels.restoreUser,
+                      setPassword: labels.setPassword,
+                      setPasswordPrompt: labels.setPasswordPrompt,
+                      setPasswordDone: labels.setPasswordDone,
                     }}
                   />
                 ))}
@@ -213,6 +219,9 @@ export function UsersClient({
                   deletionScheduled: labels.deletionScheduled,
                   deletionExpired: labels.deletionExpired,
                   restoreUser: labels.restoreUser,
+                  setPassword: labels.setPassword,
+                  setPasswordPrompt: labels.setPasswordPrompt,
+                  setPasswordDone: labels.setPasswordDone,
                 }}
               />
             ))}

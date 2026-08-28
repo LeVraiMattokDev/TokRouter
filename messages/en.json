@@ -309,7 +309,8 @@
       "Write a Python script to sort files",
       "Summarize this text in 3 points",
       "Translate this document to French",
-      "Help me debug this code"
+      "Help me debug this code",
+      "Generate a PDF summary of this project"
     ],
     "noCredits": "Credit balance exhausted. Your credits will renew at the next billing cycle.",
     "subscriptionRequired": "Subscription required. Subscribe to a plan to use the chat.",
@@ -328,7 +329,13 @@
     "openMenu": "Open menu",
     "attachFileAria": "Attach a file",
     "attachFileNoImages": "Attach a file (PDF, text) — images not supported by this model",
-    "imagesNotSupported": "{model} doesn't support images. PDF and text files are still accepted."
+    "imagesNotSupported": "{model} doesn't support images. PDF and text files are still accepted.",
+    "generatedFile": "Generated file",
+    "downloadFile": "Download",
+    "generatingFile": "Generating…",
+    "downloadError": "Download failed. Please try again.",
+    "generatedImageAlt": "Generated image {index}",
+    "imageGenerationTag": "🎨 Generates images"
   },
   "settings": {
     "title": "Settings",
@@ -389,7 +396,17 @@
     "deleteAccount": "Delete my account",
     "deleteAccountConfirm": "Confirm deletion",
     "deleteAccountExplain": "Your account will be deactivated immediately (logged out, API keys revoked, subscription cancelled) then permanently deleted after 14 days. Contact support before then to cancel the deletion.",
-    "deleteAccountDone": "Account deactivated. Redirecting…"
+    "deleteAccountDone": "Account deactivated. Redirecting…",
+    "password": "Password",
+    "passwordDesc": "Change your password. Your other sessions will be signed out.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password updated.",
+    "passwordTooShort": "The password must be at least 8 characters long.",
+    "passwordMismatch": "The two passwords do not match.",
+    "passwordCurrentInvalid": "Current password is incorrect."
   },
   "admin": {
     "title": "Administration",
@@ -433,6 +450,7 @@
     "customModelProvider": "Provider",
     "customModelPricingRequired": "Required: this model has no OpenRouter cost to fall back on.",
     "customModelSupportsImages": "Supports images (vision)",
+    "customModelSupportsImageOutput": "Generates images",
     "customModelSupportsTools": "Supports tool calls (function calling)",
     "noCustomProviders": "Add a provider under Admin → Providers first to create a custom model.",
     "customModelCreated": "Model added. Enable it in the list below to make it available.",
@@ -484,6 +502,9 @@
     "deletionScheduled": "Deactivated — restorable until {date}",
     "deletionExpired": "Permanently deactivated",
     "restoreUser": "Restore",
+    "setPassword": "Password",
+    "setPasswordPrompt": "New password for {name} (8 characters minimum):",
+    "setPasswordDone": "Password updated. This user's sessions have been revoked.",
     "freeTierAccess": "Free Access",
     "revenueEstimate": "Est. revenue (30d)",
     "quickActions": "Quick actions",
@@ -549,6 +570,8 @@
     "colCompletionPrice": "Output price (credits/M)",
     "colBase": "Fixed fee/req.",
     "colFreeTier": "Free",
+    "capabilityVision": "👁 Vision",
+    "capabilityImageOutput": "🎨 Generates images",
     "freeTierYes": "Available",
     "noModels": "No models enabled yet.",
     "pricingUnit": "Indicative prices in credits per 1,000,000 tokens (1 credit = 1 USD billed). Actual billing uses each model's exact cost, generally identical to these values.",

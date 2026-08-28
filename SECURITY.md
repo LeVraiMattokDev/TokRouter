@@ -13,6 +13,14 @@ publiquement.
 - Un compte dont la suppression est programmée (`deletionScheduledFor`) est
   immédiatement traité comme déconnecté par `getSession`, même si une
   session existe encore en base.
+- Changement de mot de passe en libre-service (Paramètres → Mot de passe) :
+  passe par Better Auth (`/change-password`), qui revérifie le mot de passe
+  actuel côté serveur, avec `revokeOtherSessions` toujours activé.
+- Réinitialisation par un admin (`setUserPasswordAction`) : hachage délégué à
+  Better Auth (`auth.$context.password.hash`, jamais un hachage maison),
+  longueur minimale de 8 caractères, et suppression de toutes les sessions de
+  l'utilisateur ciblé dans la même transaction. L'action est réservée aux
+  administrateurs (`requireAdmin`) ; le mot de passe n'est jamais journalisé.
 
 ## Clés API
 
@@ -79,6 +87,23 @@ publiquement.
   (`SLUG_PATTERN`) avant toute lecture/écriture de fichier, ce qui empêche
   la traversée de répertoire (`../`) lors de la création/renommage d'une
   page depuis l'admin.
+- Fichiers produits par un modèle (`POST /api/files/render`) : session
+  requise, extensions limitées à une liste blanche documentaire (aucun
+  exécutable, script ou archive), nom de fichier normalisé (chemins et
+  caractères de contrôle retirés), contenu plafonné, et réponse toujours
+  servie en `Content-Disposition: attachment` avec `X-Content-Type-Options:
+  nosniff` — un HTML généré par un modèle ne s'exécute jamais sur notre
+  origine. Le contenu n'est ni stocké ni partagé : il ne repart que vers
+  l'utilisateur qui l'a envoyé.
+- Images d'une conversation (`GET /api/files/{images,attachments}/<id>`) :
+  identifiant validé comme UUID puis jointure jusqu'à `conversations.user_id`
+  — connaître l'identifiant ne suffit jamais à lire l'image d'un autre
+  utilisateur. Le type MIME servi est restreint à une liste blanche
+  (`image/png|jpeg|webp|gif`) plutôt que repris tel quel depuis la base, et la
+  réponse est marquée `Cache-Control: private`.
+- Seules des data URLs sont acceptées comme images générées : une URL distante
+  renvoyée par un fournisseur n'est jamais stockée ni affichée (pas de
+  traceur tiers chargé depuis la page de conversation).
 
 ## Vulnérabilité connue à traiter : `nodemailer`
 

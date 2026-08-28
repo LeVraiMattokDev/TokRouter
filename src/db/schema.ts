@@ -243,6 +243,13 @@ export const models = pgTable("models", {
   // vérifiée. Pour un modèle de fournisseur personnalisé, réglé à la main
   // par l'admin (aucune donnée de capacité à synchroniser).
   supportsTools: boolean("supports_tools").notNull().default(false),
+  // Synchronisé depuis `architecture.output_modalities` d'OpenRouter (contient
+  // "image" pour les modèles capables de *produire* des images). Même principe
+  // que supportsImages, mais dans l'autre sens : cette colonne décide si la
+  // requête est envoyée avec `modalities: ["image", "text"]`, jamais une
+  // inférence sur le nom du modèle. Pour un modèle de fournisseur
+  // personnalisé, réglé à la main par l'admin.
+  supportsImageOutput: boolean("supports_image_output").notNull().default(false),
   // Null = routé vers OpenRouter (comportement historique, inchangé).
   // Renseigné = routé vers ce fournisseur personnalisé à la place.
   providerId: uuid("provider_id").references(() => providers.id, { onDelete: "set null" }),
@@ -317,9 +324,39 @@ export const messageAttachments = pgTable(
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
     extractedText: text("extracted_text").notNull(),
+    // Data URL (`data:image/png;base64,…`) conservée pour les images envoyées
+    // par l'utilisateur. Sans elle, une conversation vision perdait ses images
+    // dès le tour suivant : seul le message courant était transmis en image au
+    // modèle, l'historique retombait sur une ligne de texte. Null pour tout le
+    // reste (PDF, fichiers texte) et pour une image dépassant
+    // MAX_STORED_IMAGE_BYTES (voir lib/attachments.ts) : la conversation reste
+    // alors fonctionnelle, seule la relecture de l'image aux tours suivants
+    // est perdue.
+    dataUrl: text("data_url"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("message_attachments_message_idx").on(t.messageId)],
+);
+
+// Images produites par le modèle (génération d'images). Stockées en base
+// plutôt que sur disque : l'application tourne en cluster PM2 multi-process
+// sans volume partagé garanti, et une image générée n'est jamais
+// reconstructible (contrairement à un document, régénéré à la demande depuis
+// le texte du message — voir lib/generated-files.ts).
+export const generatedImages = pgTable(
+  "generated_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    // Contenu binaire encodé en base64 (sans le préfixe `data:`).
+    data: text("data").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("generated_images_message_idx").on(t.messageId)],
 );
 
 // ---------------------------------------------------------------------------

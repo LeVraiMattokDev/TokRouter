@@ -99,10 +99,48 @@ export ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5   # n'importe quel modèle ac
 claude
 ```
 
-## Réinitialisation de mot de passe
+## Chat : fichiers en entrée et en sortie
 
-Depuis la page de connexion, un utilisateur peut demander un lien de
-réinitialisation (`/forgot-password`). L'e-mail est envoyé via SMTP :
+**Ce que l'utilisateur envoie.** Le bouton 📎 accepte jusqu'à 8 fichiers de
+20 Mo. Les PDF et les fichiers texte (md, csv, json, code…) sont convertis en
+texte et acceptés par n'importe quel modèle ; un PDF scanné, sans couche de
+texte, est rendu en images de pages si le modèle est compatible vision. Les
+images ne sont proposées que pour les modèles vision (donnée synchronisée
+depuis OpenRouter, jamais devinée) et sont conservées pour rester visibles par
+le modèle aux tours suivants.
+
+**Ce que le modèle renvoie.**
+
+- *Images générées* : les modèles qui déclarent une sortie image (colonne
+  `supports_image_output`, synchronisée depuis OpenRouter) reçoivent
+  automatiquement `modalities: ["image", "text"]`. Les images arrivent dans le
+  flux et s'affichent immédiatement, puis sont stockées (table
+  `generated_images`) et resservies par `/api/files/images/<id>`, réservées au
+  propriétaire de la conversation. L'image du tour précédent est renvoyée au
+  modèle avec le message suivant, ce qui permet de la retoucher (« rends le
+  ciel plus bleu ») — une seule génération en arrière, pour ne pas facturer
+  une image que personne ne regarde plus.
+- *Fichiers générés* (PDF, csv, json, md, txt, html, xml, yaml) : le modèle
+  émet un bloc ` ```tokfile:rapport.pdf ` que le chat affiche comme une carte
+  de téléchargement. Le fichier est fabriqué à la demande à partir du texte du
+  message (`POST /api/files/render`) : rien de binaire n'est stocké et le
+  téléchargement correspond toujours au message affiché. Les PDF sont produits
+  par un générateur interne sans dépendance (`src/lib/pdf.ts`) qui met en page
+  du Markdown (titres, listes, tableaux en chasse fixe, pagination, accents).
+
+## Mots de passe
+
+- **Oubli** : lien de réinitialisation par e-mail depuis `/forgot-password`
+  (voir SMTP ci-dessous).
+- **Changement** : dans **Paramètres → Mot de passe**, avec le mot de passe
+  actuel ; les autres sessions sont déconnectées.
+- **Réinitialisation par l'admin** : **Admin → Utilisateurs → Mot de passe**
+  (support d'un compte verrouillé). Le hachage passe par Better Auth et
+  toutes les sessions de l'utilisateur sont révoquées.
+
+## Envoi d'e-mails (SMTP)
+
+L'e-mail de réinitialisation est envoyé via SMTP :
 
 ```
 SMTP_HOST=smtp.example.com

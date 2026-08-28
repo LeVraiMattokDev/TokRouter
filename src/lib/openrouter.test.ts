@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { estimateDisplayRates, supportsImageInput, supportsToolCalling } from "./openrouter";
+import {
+  estimateDisplayRates,
+  extractGeneratedImages,
+  supportsImageInput,
+  supportsImageOutput,
+  supportsToolCalling,
+} from "./openrouter";
 
 describe("estimateDisplayRates", () => {
   it("applies the margin on the catalog price when no custom price is set", () => {
@@ -90,5 +96,51 @@ describe("supportsToolCalling", () => {
   it("defaults to false when supported_parameters data is missing", () => {
     expect(supportsToolCalling({})).toBe(false);
     expect(supportsToolCalling({ supported_parameters: [] })).toBe(false);
+  });
+});
+
+describe("supportsImageOutput", () => {
+  it("reads the declared output modalities, never the model name", () => {
+    expect(
+      supportsImageOutput({ architecture: { output_modalities: ["text", "image"] } }),
+    ).toBe(true);
+    expect(supportsImageOutput({ architecture: { output_modalities: ["text"] } })).toBe(false);
+    // Un modèle dont le nom évoque l'image mais qui ne déclare rien ne doit
+    // jamais être considéré comme générateur d'images.
+    expect(supportsImageOutput({ architecture: { input_modalities: ["image"] } })).toBe(false);
+    expect(supportsImageOutput({})).toBe(false);
+  });
+});
+
+describe("extractGeneratedImages", () => {
+  it("collects data URLs from an OpenRouter message or delta", () => {
+    const images = extractGeneratedImages({
+      images: [
+        { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
+        { type: "image_url", image_url: { url: "data:image/webp;base64,BBBB" } },
+      ],
+    });
+    expect(images).toEqual([
+      { dataUrl: "data:image/png;base64,AAAA" },
+      { dataUrl: "data:image/webp;base64,BBBB" },
+    ]);
+  });
+
+  it("ignores remote URLs and malformed entries", () => {
+    expect(
+      extractGeneratedImages({
+        images: [
+          { image_url: { url: "https://example.com/tracker.png" } },
+          { image_url: {} },
+          "nope",
+          null,
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("returns nothing when there is no image field", () => {
+    expect(extractGeneratedImages({ content: "bonjour" })).toEqual([]);
+    expect(extractGeneratedImages(undefined)).toEqual([]);
   });
 });

@@ -15,6 +15,36 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-08-28",
+    type: "feature",
+    title: {
+      fr: "Fichiers générés par le modèle (PDF, CSV…)",
+      en: "Model-generated files (PDF, CSV…)",
+    },
+    description: {
+      fr: "Demandez un PDF, un CSV ou un JSON dans le chat : le document apparaît comme un téléchargement, mis en page automatiquement.",
+      en: "Ask for a PDF, CSV or JSON in the chat: the document shows up as a download, laid out automatically.",
+    },
+  },
+  {
+    date: "2026-08-28",
+    type: "feature",
+    title: { fr: "Génération d'images dans le chat", en: "Image generation in chat" },
+    description: {
+      fr: "Les modèles capables de produire des images les affichent directement dans la conversation ; les images envoyées restent visibles par le modèle aux tours suivants.",
+      en: "Models that can produce images now show them right in the conversation, and uploaded images stay visible to the model on later turns.",
+    },
+  },
+  {
+    date: "2026-08-28",
+    type: "feature",
+    title: { fr: "Changement de mot de passe", en: "Password change" },
+    description: {
+      fr: "Paramètres → Mot de passe permet de changer son mot de passe sans passer par l'e-mail de réinitialisation ; les autres sessions sont déconnectées.",
+      en: "Settings → Password lets you change your password without the reset email; your other sessions are signed out.",
+    },
+  },
+  {
     date: "2026-07-15",
     type: "feature",
     title: { fr: "Page de tarifs publique", en: "Public pricing page" },
