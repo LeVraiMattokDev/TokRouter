@@ -18,6 +18,12 @@ function alternates(pathname: string) {
 
 const STATIC_PATHS = [
   "",
+  "/pinllm",
+  "/tokrouter",
+  "/pincode",
+  "/developers",
+  "/teams",
+  "/local-ai",
   "/pricing",
   "/models",
   "/docs",
@@ -29,8 +35,6 @@ const STATIC_PATHS = [
   "/legal/terms",
   "/legal/sale",
   "/legal/privacy",
-  "/login",
-  "/register",
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -44,6 +48,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const docs = (await getDocumentationFiles()).filter((page) => page.published);
   const docEntries: MetadataRoute.Sitemap = docs.map((page) => ({
     url: urlFor(`/docs/${page.slug}`, page.locale),
+    alternates: {
+      languages: {
+        [page.locale]: urlFor(`/docs/${page.slug}`, page.locale),
+      },
+    },
     lastModified: undefined,
   }));
 
