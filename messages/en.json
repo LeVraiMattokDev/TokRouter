@@ -354,7 +354,10 @@
     "copyAnswer": "Copy answer",
     "exportAnswer": "Export",
     "exporting": "Exporting",
-    "exportFailed": "Export failed"
+    "exportFailed": "Export failed",
+    "generatedFileReady": "{format} file ready",
+    "generatedFileHelp": "TokRouter creates the file from the answer above.",
+    "downloadGeneratedFile": "Download {format}"
   },
   "settings": {
     "title": "Settings",

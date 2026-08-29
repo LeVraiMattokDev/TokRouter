@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import type { ExportFormat } from "@/lib/file-intent";
 
 const EXTENSIONS: Record<string, string> = {
   html: "html", css: "css", javascript: "js", js: "js", jsx: "jsx", typescript: "ts",
@@ -183,7 +184,15 @@ export function ChatMessageContent({ content }: { content: string }) {
   );
 }
 
-export function MessageActions({ content, title }: { content: string; title: string }) {
+export function MessageActions({
+  content,
+  title,
+  requestedFormat,
+}: {
+  content: string;
+  title: string;
+  requestedFormat?: ExportFormat | null;
+}) {
   const t = useTranslations("chat");
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
@@ -216,19 +225,38 @@ export function MessageActions({ content, title }: { content: string; title: str
   }
 
   return (
-    <div className="message-actions">
-      <button type="button" onClick={copy}>{copied ? t("copied") : t("copyAnswer")}</button>
-      <details>
-        <summary>{exporting ? t("exporting") : t("exportAnswer")}</summary>
-        <div className="message-export-menu">
-          {["pdf", "docx", "md", "txt", "html"].map((format) => (
-            <button key={format} type="button" disabled={Boolean(exporting)} onClick={() => exportMessage(format)}>
-              {format.toUpperCase()}
-            </button>
-          ))}
+    <>
+      {requestedFormat && (
+        <div className="generated-file-card">
+          <span className="generated-file-type">{requestedFormat.toUpperCase()}</span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-sm">{t("generatedFileReady", { format: requestedFormat.toUpperCase() })}</strong>
+            <span className="block text-xs font-medium text-muted">{t("generatedFileHelp")}</span>
+          </span>
+          <button
+            type="button"
+            disabled={Boolean(exporting)}
+            onClick={() => exportMessage(requestedFormat)}
+            className="nb-btn bg-green px-3 py-1.5 text-xs disabled:opacity-50"
+          >
+            {exporting === requestedFormat ? t("exporting") : t("downloadGeneratedFile", { format: requestedFormat.toUpperCase() })}
+          </button>
         </div>
-      </details>
-      {exportError && <span className="font-bold text-red">{t("exportFailed")}</span>}
-    </div>
+      )}
+      <div className="message-actions">
+        <button type="button" onClick={copy}>{copied ? t("copied") : t("copyAnswer")}</button>
+        <details>
+          <summary>{exporting ? t("exporting") : t("exportAnswer")}</summary>
+          <div className="message-export-menu">
+            {["pdf", "docx", "md", "txt", "html"].map((format) => (
+              <button key={format} type="button" disabled={Boolean(exporting)} onClick={() => exportMessage(format)}>
+                {format.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </details>
+        {exportError && <span className="font-bold text-red">{t("exportFailed")}</span>}
+      </div>
+    </>
   );
 }

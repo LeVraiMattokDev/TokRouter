@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ChatMessageContent, MessageActions } from "@/components/chat-message-content";
+import { detectRequestedExportFormat, removeFalseFileLimitation } from "@/lib/file-intent";
 
 export type ChatMessage = { role: string; content: string; model?: string | null; attachments?: string[] };
 export type ModelOption = {
@@ -348,11 +349,16 @@ export function ChatShell({
           </div>
         ) : (
           <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-            {messages.map((m, i) => (
-              <div
-                key={i}
-                className={m.role === "user" ? "flex justify-end" : ""}
-              >
+            {messages.map((m, i) => {
+              const requestedFormat = m.role === "assistant"
+                ? detectRequestedExportFormat(messages[i - 1]?.content ?? "")
+                : null;
+              const renderedContent = requestedFormat ? removeFalseFileLimitation(m.content) : m.content;
+              return (
+                <div
+                  key={i}
+                  className={m.role === "user" ? "flex justify-end" : ""}
+                >
                 {m.role === "user" ? (
                   <div className="max-w-[80%] nb-flat bg-blue/12 px-4 py-2.5 whitespace-pre-wrap font-medium">
                     <p>{m.content}</p>
@@ -371,10 +377,14 @@ export function ChatShell({
                   <div>
                     {m.model && <span className="nb-tag mb-2 bg-blue text-[10px]">{modelName(m.model, models)}</span>}
                     <div className="prose-chat text-[15px]">
-                    {m.content ? (
+                    {renderedContent ? (
                       <>
-                        <ChatMessageContent content={m.content} />
-                        <MessageActions content={m.content} title={title || t("newChat")} />
+                        <ChatMessageContent content={renderedContent} />
+                        <MessageActions
+                          content={renderedContent}
+                          title={title || t("newChat")}
+                          requestedFormat={requestedFormat}
+                        />
                       </>
                     ) : (
                       <span className="thinking-bubble" />
@@ -382,8 +392,9 @@ export function ChatShell({
                     </div>
                   </div>
                 )}
-              </div>
-            ))}
+                </div>
+              );
+            })}
             <div ref={bottomRef} />
           </div>
         )}

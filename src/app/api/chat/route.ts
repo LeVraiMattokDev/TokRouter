@@ -11,6 +11,7 @@ import {
   type ImagePromptPart,
 } from "@/lib/attachments";
 import { getSession } from "@/lib/session";
+import { detectRequestedExportFormat } from "@/lib/file-intent";
 import {
   checkModelAndBalance,
   forwardChatCompletion,
@@ -251,6 +252,14 @@ export async function POST(req: NextRequest) {
     promptMessages.unshift({
       role: "system",
       content: "L'utilisateur a activé le mode de création d'image. Utilise l'outil openrouter:image_generation pour produire une image qui répond précisément à sa demande, puis présente le résultat clairement.",
+    });
+  }
+
+  const requestedExportFormat = detectRequestedExportFormat(content);
+  if (requestedExportFormat) {
+    promptMessages.unshift({
+      role: "system",
+      content: `L'interface TokRouter créera et joindra automatiquement un fichier ${requestedExportFormat.toUpperCase()} à partir de ta réponse. Ne dis pas que tu ne peux pas joindre ou créer ce fichier. Rédige directement son contenu complet et final, sans demander à l'utilisateur de le copier dans un autre logiciel ni de l'exporter lui-même.`,
     });
   }
 

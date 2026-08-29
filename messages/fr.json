@@ -354,7 +354,10 @@
     "copyAnswer": "Copier la réponse",
     "exportAnswer": "Exporter",
     "exporting": "Export en cours",
-    "exportFailed": "Export impossible"
+    "exportFailed": "Export impossible",
+    "generatedFileReady": "Fichier {format} prêt",
+    "generatedFileHelp": "TokRouter crée le fichier à partir de la réponse ci-dessus.",
+    "downloadGeneratedFile": "Télécharger le {format}"
   },
   "settings": {
     "title": "Paramètres",
