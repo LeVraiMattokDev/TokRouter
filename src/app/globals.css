@@ -2191,6 +2191,151 @@ textarea:focus {
   color: #181512;
 }
 
+.app-workspace {
+  background: var(--paper);
+}
+
+.app-sidebar {
+  background: #17191c !important;
+}
+
+.app-sidebar-mobile-nav,
+.app-sidebar-new,
+.app-sidebar-footer,
+.app-chat-header {
+  border-color: var(--line) !important;
+}
+
+.app-sidebar-mobile-nav a,
+.app-conversation-row a {
+  color: var(--muted-ink);
+}
+
+.app-sidebar-mobile-nav a:hover,
+.app-conversation-row a:hover {
+  color: var(--ink);
+}
+
+.app-sidebar-new .nb-btn {
+  justify-content: flex-start;
+  padding-inline: 0.75rem;
+}
+
+.app-conversation-nav {
+  scrollbar-color: #3a3e44 transparent;
+}
+
+.app-conversation-nav > div > p {
+  color: var(--discreet, #71767e);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.app-conversation-row {
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.app-conversation-row:hover,
+.app-conversation-row:focus-within {
+  border-color: var(--line) !important;
+  background: var(--soft-blue) !important;
+}
+
+.app-sidebar-footer .nb-flat {
+  border-color: var(--line);
+  background: var(--soft-blue) !important;
+}
+
+.app-chat-header {
+  min-height: 3.75rem;
+  background: #17191c;
+}
+
+.app-chat-header p {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.app-chat-scroll {
+  background: var(--paper);
+}
+
+.app-chat-empty h2 {
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.app-chat-empty .nb-flat {
+  min-height: 6.4rem;
+  border-color: var(--line);
+  background: #1a1d21 !important;
+}
+
+.app-chat-empty .nb-tag,
+.app-chat-empty button.nb-tag {
+  border-color: var(--line);
+  background: var(--soft-blue) !important;
+  color: var(--muted-ink);
+}
+
+.app-message-list {
+  max-width: 54rem;
+  padding-block: 2rem;
+}
+
+.app-message-user {
+  border-color: var(--line);
+  background: #23262b !important;
+  color: var(--ink);
+}
+
+.app-message-assistant .prose-chat {
+  max-width: 46rem;
+  color: var(--ink);
+}
+
+.app-message-assistant .nb-tag {
+  border-color: var(--line);
+  background: #202329 !important;
+  color: var(--muted-ink);
+}
+
+.app-chat-composer-region {
+  border-top: 1px solid var(--line);
+  background: #17191c;
+}
+
+.app-chat-composer {
+  border-color: #3a3e44;
+  background: #1d2024 !important;
+  box-shadow: none !important;
+}
+
+.app-chat-composer:focus-within {
+  border-color: color-mix(in srgb, var(--yellow) 58%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 11%, transparent) !important;
+}
+
+.app-chat-composer textarea {
+  min-height: 2.75rem;
+  color: var(--ink);
+}
+
+.app-model-select {
+  border-width: 1px !important;
+  border-color: var(--line) !important;
+  background: #23262b !important;
+  color: var(--ink);
+}
+
+.app-chat-tools {
+  border-color: var(--line) !important;
+}
+
 .auth-shell {
   min-height: calc(100dvh - 4rem);
   padding-block: clamp(2rem, 6vw, 5rem);
