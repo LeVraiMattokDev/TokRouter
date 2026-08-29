@@ -1,0 +1,9 @@
+/*
+ * Entrypoint CSS versionné séparément du fichier historique.
+ *
+ * Le déploiement de la refonte a réutilisé un ancien artefact Turbopack pour
+ * globals.css : le HTML était à jour, mais le bundle ne contenait aucune des
+ * règles marketing ajoutées après le chat. Cette nouvelle entrée force Next à
+ * produire un graphe CSS et un hash de chunk neufs au prochain build.
+ */
+@import "./globals.css";
