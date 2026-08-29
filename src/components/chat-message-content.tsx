@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -74,10 +74,18 @@ function CodeArtifact({ source, language }: { source: string; language: string }
   const t = useTranslations("chat");
   const [copied, setCopied] = useState(false);
   const [previewOverride, setPreviewOverride] = useState<boolean | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const previewPanelRef = useRef<HTMLDivElement>(null);
   const normalizedLanguage = detectPreviewLanguage(source, language);
   const canPreview = ["html", "css", "javascript", "js", "svg"].includes(normalizedLanguage);
   const preview = previewOverride ?? normalizedLanguage === "html";
   const filename = filenameForCode(source, normalizedLanguage);
+
+  useEffect(() => {
+    const updateFullscreenState = () => setIsFullscreen(document.fullscreenElement === previewPanelRef.current);
+    document.addEventListener("fullscreenchange", updateFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreenState);
+  }, []);
 
   async function copy() {
     await navigator.clipboard.writeText(source);
@@ -85,8 +93,16 @@ function CodeArtifact({ source, language }: { source: string; language: string }
     window.setTimeout(() => setCopied(false), 1_500);
   }
 
+  async function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    await previewPanelRef.current?.requestFullscreen();
+  }
+
   return (
-    <div className="code-artifact">
+    <div className={`code-artifact ${preview ? "has-preview" : ""}`}>
       <div className="code-artifact-toolbar">
         <div className="min-w-0">
           <span className="font-mono text-xs font-black">{filename}</span>
@@ -104,18 +120,27 @@ function CodeArtifact({ source, language }: { source: string; language: string }
           </button>
         </div>
       </div>
-      <pre><code className={`language-${normalizedLanguage}`}>{source}</code></pre>
-      {preview && (
-        <div className="code-preview-panel">
-          <div className="border-b-2 border-ink bg-yellow px-3 py-2 text-xs font-black">{t("isolatedPreview")}</div>
-          <iframe
-            title={`${t("previewCode")} ${filename}`}
-            sandbox="allow-scripts"
-            srcDoc={previewDocument(source, normalizedLanguage)}
-            className="h-80 w-full bg-white"
-          />
+      <div className="code-artifact-body">
+        <div className="code-source-panel">
+          <pre><code className={`language-${normalizedLanguage}`}>{source}</code></pre>
         </div>
-      )}
+        {preview && (
+          <div ref={previewPanelRef} className="code-preview-panel">
+            <div className="code-preview-toolbar">
+              <span>{t("isolatedPreview")}</span>
+              <button type="button" onClick={toggleFullscreen} className="preview-action">
+                {isFullscreen ? t("exitFullscreen") : t("fullscreenPreview")}
+              </button>
+            </div>
+            <iframe
+              title={`${t("previewCode")} ${filename}`}
+              sandbox="allow-scripts"
+              srcDoc={previewDocument(source, normalizedLanguage)}
+              className="code-preview-frame"
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
