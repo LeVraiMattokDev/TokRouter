@@ -10,6 +10,7 @@ import {
   primaryKey,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 // ---------------------------------------------------------------------------
 // Better Auth
@@ -243,6 +244,10 @@ export const models = pgTable("models", {
   // vérifiée. Pour un modèle de fournisseur personnalisé, réglé à la main
   // par l'admin (aucune donnée de capacité à synchroniser).
   supportsTools: boolean("supports_tools").notNull().default(false),
+  // Les métadonnées de raisonnement sont exposées au client PinLLM quand le
+  // catalogue amont les annonce explicitement. Elles ne sont jamais déduites
+  // du nom marketing du modèle.
+  supportsReasoning: boolean("supports_reasoning").notNull().default(false),
   // Null = routé vers OpenRouter (comportement historique, inchangé).
   // Renseigné = routé vers ce fournisseur personnalisé à la place.
   providerId: uuid("provider_id").references(() => providers.id, { onDelete: "set null" }),
@@ -270,6 +275,58 @@ export const apiKeys = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("api_keys_user_idx").on(t.userId)],
+);
+
+// ---------------------------------------------------------------------------
+// Contrat de droits PinLLM
+// ---------------------------------------------------------------------------
+
+/**
+ * Une règle commerciale explicite, versionnée, pour un plan TokRouter.
+ * Aucun plan de consommation ne devient une licence PinLLM par défaut :
+ * l'absence de règle active retourne un entitlement `inactive`.
+ */
+export const pinllmPlanEntitlements = pgTable(
+  "pinllm_plan_entitlements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => plans.id, { onDelete: "cascade" }),
+    edition: text("edition").notNull(), // free | pro | team
+    featureCodes: text("feature_codes").array().notNull().default([]),
+    version: integer("version").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("pinllm_plan_entitlements_plan_version_idx").on(t.planId, t.version),
+    uniqueIndex("pinllm_plan_entitlements_one_active_idx")
+      .on(t.planId)
+      .where(sql`${t.active} = true`),
+  ],
+);
+
+/** Journal minimal d'émission. Les identifiants sont déjà opaques et signés. */
+export const pinllmEntitlementAuditLogs = pgTable(
+  "pinllm_entitlement_audit_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    subjectId: text("subject_id").notNull(),
+    keyId: text("key_id").notNull(),
+    status: text("status").notNull(),
+    edition: text("edition").notNull(),
+    mappingVersion: integer("mapping_version"),
+    issuedAt: timestamp("issued_at").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("pinllm_entitlement_audit_subject_idx").on(t.subjectId, t.createdAt),
+    index("pinllm_entitlement_audit_key_idx").on(t.keyId, t.createdAt),
+  ],
 );
 
 // ---------------------------------------------------------------------------

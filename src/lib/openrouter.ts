@@ -115,6 +115,13 @@ export function supportsToolCalling(model: Pick<OpenRouterModel, "supported_para
   return model.supported_parameters?.includes("tools") ?? false;
 }
 
+/** Même règle que vision et tools : seule une capacité explicitement annoncée
+ * par le catalogue est exposée. Les variantes d'OpenRouter sont acceptées. */
+export function supportsReasoning(model: Pick<OpenRouterModel, "supported_parameters">): boolean {
+  const parameters = model.supported_parameters ?? [];
+  return parameters.includes("reasoning") || parameters.includes("include_reasoning");
+}
+
 export async function syncModels() {
   const res = await fetch(`${OPENROUTER_URL}/models`);
   if (!res.ok) throw new Error(`OpenRouter /models a répondu ${res.status}`);
@@ -130,6 +137,7 @@ export async function syncModels() {
     category: inferModelCategory(m),
     supportsImages: supportsImageInput(m),
     supportsTools: supportsToolCalling(m),
+    supportsReasoning: supportsReasoning(m),
     updatedAt: new Date(),
   }));
 
@@ -150,6 +158,7 @@ export async function syncModels() {
           category: sql`coalesce(${models.category}, excluded.category)`,
           supportsImages: sql`excluded.supports_images`,
           supportsTools: sql`excluded.supports_tools`,
+          supportsReasoning: sql`excluded.supports_reasoning`,
           updatedAt: new Date(),
         },
       });
@@ -220,6 +229,7 @@ export async function getEnabledModelOptions(isPaying: boolean = true) {
       name: displayNameSql(),
       category: models.category,
       supportsImages: models.supportsImages,
+      supportsReasoning: models.supportsReasoning,
       canGenerateImages: sql<boolean>`${models.providerId} is null`,
     })
     .from(models)

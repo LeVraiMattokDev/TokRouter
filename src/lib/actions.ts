@@ -17,6 +17,7 @@ import {
   usageRecords,
   apiKeys,
   creditClaimCodes,
+  pinllmPlanEntitlements,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import {
@@ -43,9 +44,73 @@ import {
   getDocumentationFile,
   serializeDocumentationFile,
 } from "./documentation";
+import {
+  assertEdition,
+  normalizeFeatureCodes,
+  type PinllmEdition,
+} from "./pinllm-entitlements";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("FORBIDDEN");
+}
+
+// ---------------------------------------------------------------------------
+// Admin : droits PinLLM
+// ---------------------------------------------------------------------------
+
+/**
+ * Crée une nouvelle version de mapping. Les plans TokRouter restent des plans
+ * de consommation tant qu'une version active n'est pas créée explicitement.
+ */
+export async function savePinllmPlanEntitlementAction(input: {
+  planId: string;
+  edition: PinllmEdition;
+  featureCodes: string[];
+  enabled: boolean;
+}) {
+  await requireAdmin();
+  assertEdition(input.edition);
+  const featureCodes = normalizeFeatureCodes(input.featureCodes);
+  const admin = await getSession();
+
+  const [plan] = await db
+    .select({ id: plans.id })
+    .from(plans)
+    .where(eq(plans.id, input.planId))
+    .limit(1);
+  if (!plan) throw new Error("Plan introuvable");
+
+  await db.transaction(async (tx) => {
+    const [latest] = await tx
+      .select({ version: pinllmPlanEntitlements.version })
+      .from(pinllmPlanEntitlements)
+      .where(eq(pinllmPlanEntitlements.planId, input.planId))
+      .orderBy(desc(pinllmPlanEntitlements.version))
+      .limit(1);
+
+    await tx
+      .update(pinllmPlanEntitlements)
+      .set({ active: false, updatedAt: new Date() })
+      .where(
+        and(
+          eq(pinllmPlanEntitlements.planId, input.planId),
+          eq(pinllmPlanEntitlements.active, true),
+        ),
+      );
+
+    await tx.insert(pinllmPlanEntitlements).values({
+      planId: input.planId,
+      edition: input.edition,
+      featureCodes,
+      version: (latest?.version ?? 0) + 1,
+      active: input.enabled,
+      createdBy: admin?.user.id ?? null,
+      updatedAt: new Date(),
+    });
+  });
+
+  revalidatePath("/admin/pinllm-entitlements");
+  revalidatePath("/admin/plans");
 }
 
 // ---------------------------------------------------------------------------

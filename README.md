@@ -111,6 +111,28 @@ export ANTHROPIC_MODEL=anthropic/claude-sonnet-4.5   # n'importe quel modèle ac
 claude
 ```
 
+### Contrat de droits PinLLM
+
+PinLLM peut synchroniser ses fonctionnalités depuis TokRouter avec une clé API
+existante. L'endpoint ne retourne ni PII, ni balance, ni facturation, ni
+contenu de conversation : seulement un document court, signé Ed25519.
+
+```bash
+curl https://votre-domaine/api/v1/pinllm/entitlements \
+  -H "Authorization: Bearer sk-tok-..." \
+  -H "Accept: application/json"
+```
+
+`GET /api/v1/pinllm/keys` expose les clés publiques nécessaires à la
+vérification. PinLLM doit conserver le dernier document signé jusqu'à son
+expiration si TokRouter est momentanément indisponible, et ne doit jamais
+interpréter une indisponibilité réseau comme un retrait de licence.
+
+Un abonnement TokRouter ne devient pas une licence PinLLM automatiquement.
+L'administrateur doit créer un mapping explicite et versionné dans
+**Admin → PinLLM**. Voir `docs/droits-pinllm.md` et
+`docs/openapi/pinllm-entitlements.yaml`.
+
 ## Réinitialisation de mot de passe
 
 Depuis la page de connexion, un utilisateur peut demander un lien de
