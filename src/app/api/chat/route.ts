@@ -6,6 +6,7 @@ import {
   attachmentPromptBlock,
   isImage,
   MAX_ATTACHMENT_FILES,
+  MAX_TOTAL_ATTACHMENT_BYTES,
   prepareAttachment,
   type ImagePromptPart,
 } from "@/lib/attachments";
@@ -24,6 +25,7 @@ type ParsedChatBody = {
   model?: string;
   content: string;
   files: File[];
+  imageGeneration: boolean;
 };
 
 async function parseChatBody(req: NextRequest): Promise<ParsedChatBody> {
@@ -34,6 +36,7 @@ async function parseChatBody(req: NextRequest): Promise<ParsedChatBody> {
       conversationId: String(form.get("conversationId") ?? "") || undefined,
       model: String(form.get("model") ?? "") || undefined,
       content: String(form.get("content") ?? ""),
+      imageGeneration: form.get("imageGeneration") === "true",
       files: form
         .getAll("files")
         .filter((value): value is File => value instanceof File)
@@ -45,12 +48,14 @@ async function parseChatBody(req: NextRequest): Promise<ParsedChatBody> {
     conversationId?: string;
     model?: string;
     content?: string;
+    imageGeneration?: boolean;
   };
   return {
     conversationId: body.conversationId,
     model: body.model,
     content: body.content ?? "",
     files: [],
+    imageGeneration: body.imageGeneration === true,
   };
 }
 
@@ -73,7 +78,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return openAiError(400, "Requête invalide.", "invalid_request");
   }
-  const { conversationId, model, content, files } = body;
+  const { conversationId, model, content, files, imageGeneration } = body;
 
   const { checkFreeTierLimits } = await import("@/lib/limits");
   const limitError = await checkFreeTierLimits(userId, content, "web");
@@ -89,18 +94,33 @@ export async function POST(req: NextRequest) {
   const accessError = await checkModelAndBalance(model, userId);
   if (accessError) return accessError;
 
+  if (files.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_ATTACHMENT_BYTES) {
+    return openAiError(
+      413,
+      "L'ensemble des fichiers dépasse la limite de 40 Mo.",
+      "attachments_too_large",
+    );
+  }
+
+  const [modelRow] = await db
+    .select({ supportsImages: models.supportsImages, providerId: models.providerId })
+    .from(models)
+    .where(eq(models.id, model))
+    .limit(1);
+  const modelSupportsImages = modelRow?.supportsImages ?? false;
+
+  if (imageGeneration && modelRow?.providerId) {
+    return openAiError(
+      400,
+      "La génération d'images intégrée est disponible avec les modèles routés par OpenRouter.",
+      "image_generation_not_supported",
+    );
+  }
+
   // La capacité vision du modèle sert à deux choses : rejeter une image
   // envoyée à un modèle qui ne la supporte pas, et décider si un PDF sans
   // texte extractible (scan) doit être rendu en images plutôt qu'ignoré.
-  let modelSupportsImages = false;
   if (files.length > 0) {
-    const [modelRow] = await db
-      .select({ supportsImages: models.supportsImages })
-      .from(models)
-      .where(eq(models.id, model))
-      .limit(1);
-    modelSupportsImages = modelRow?.supportsImages ?? false;
-
     // Défense en profondeur : les PDF et fichiers texte sont convertis en
     // texte et acceptés par n'importe quel modèle. Seules les images
     // requièrent un modèle vision — déjà filtré côté client (voir
@@ -227,8 +247,22 @@ export async function POST(req: NextRequest) {
     };
   });
 
+  if (imageGeneration) {
+    promptMessages.unshift({
+      role: "system",
+      content: "L'utilisateur a activé le mode de création d'image. Utilise l'outil openrouter:image_generation pour produire une image qui répond précisément à sa demande, puis présente le résultat clairement.",
+    });
+  }
+
   return forwardChatCompletion(
-    { model, messages: promptMessages, stream: true },
+    {
+      model,
+      messages: promptMessages,
+      stream: true,
+      ...(imageGeneration
+        ? { tools: [{ type: "openrouter:image_generation", parameters: { output_format: "png" } }] }
+        : {}),
+    },
     {
       userId,
       source: "web",

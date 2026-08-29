@@ -15,6 +15,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-08-29",
+    type: "feature",
+    title: { fr: "Images, fichiers et preview de code", en: "Images, files, and code previews" },
+    description: {
+      fr: "Le chat accepte les principaux formats bureautiques, les archives, les images et le code. Il peut créer des images, prévisualiser du code et exporter une réponse en PDF, DOCX, Markdown, texte ou HTML.",
+      en: "Chat now accepts common office formats, archives, images, and code. It can create images, preview code, and export an answer as PDF, DOCX, Markdown, text, or HTML.",
+    },
+  },
+  {
     date: "2026-07-15",
     type: "feature",
     title: { fr: "Page de tarifs publique", en: "Public pricing page" },

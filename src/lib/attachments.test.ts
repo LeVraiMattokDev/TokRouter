@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
 import { isImage, prepareAttachment } from "./attachments";
 
 function fakeFile(type: string): File {
@@ -33,7 +34,13 @@ function pdfFile(base64: string, name = "doc.pdf"): File {
   return new File([bytes], name, { type: "application/pdf" });
 }
 
-describe("prepareAttachment — PDF handling", () => {
+function toArrayBuffer(bytes: Uint8Array) {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
+describe("prepareAttachment - PDF handling", () => {
   it("extracts real text and never renders images when text is present", async () => {
     const result = await prepareAttachment(pdfFile(TEXT_PDF_BASE64), {
       modelSupportsImages: true,
@@ -61,5 +68,40 @@ describe("prepareAttachment — PDF handling", () => {
     // real guarantee under test is that no image fallback happens here.
     expect(result.imageParts).toBeUndefined();
     expect(result.extractedText.length).toBeLessThan(50);
+  });
+});
+
+describe("prepareAttachment - broad file support", () => {
+  it("reads source files even when the browser provides no MIME type", async () => {
+    const file = new File(["export const answer = 42;"], "answer.ts", { type: "" });
+    const result = await prepareAttachment(file);
+    expect(result.extractedText).toContain("answer = 42");
+  });
+
+  it("extracts text from DOCX containers", async () => {
+    const zip = new JSZip();
+    zip.file("word/document.xml", "<w:document><w:body><w:p><w:r><w:t>Bonjour depuis Word</w:t></w:r></w:p></w:body></w:document>");
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+    const file = new File([toArrayBuffer(bytes)], "document.docx", {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+    const result = await prepareAttachment(file);
+    expect(result.extractedText).toBe("Bonjour depuis Word");
+  });
+
+  it("lists ZIP entries and includes safe text excerpts", async () => {
+    const zip = new JSZip();
+    zip.file("src/index.js", "console.log('TokRouter');");
+    zip.file("assets/blob.bin", new Uint8Array([0, 1, 2]));
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+    const result = await prepareAttachment(new File([toArrayBuffer(bytes)], "project.zip", { type: "application/zip" }));
+    expect(result.extractedText).toContain("src/index.js");
+    expect(result.extractedText).toContain("console.log");
+  });
+
+  it("explains unsupported binary files instead of pretending to parse them", async () => {
+    const result = await prepareAttachment(new File([new Uint8Array([0, 1, 2])], "sample.bin"));
+    expect(result.extractedText).toContain("Fichier binaire joint");
+    expect(result.extractedText).toContain("n'est pas extractible automatiquement");
   });
 });

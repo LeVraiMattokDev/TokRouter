@@ -13,6 +13,18 @@ complet. Interface FR/EN.
 - **Stripe** (abonnements + webhooks)
 - **next-intl** (FR/EN)
 
+## Chat multimodal et fichiers
+
+L'interface de chat prend en charge les usages suivants :
+
+- envoi d'images aux modèles vision et création d'images via l'outil serveur OpenRouter ;
+- extraction de PDF, DOCX, PPTX, XLSX, ODT, ODS, ODP, ZIP et de nombreux formats de texte ou de code ;
+- rendu Markdown enrichi, téléchargement des blocs de code et preview isolée pour HTML, CSS, JavaScript et SVG ;
+- export des réponses en PDF, DOCX, Markdown, texte et HTML ;
+- dépôt de 8 fichiers maximum, 20 Mo par fichier et 40 Mo au total.
+
+Les formats binaires anciens ou propriétaires non extractibles sont acceptés sans provoquer d'erreur, mais leur contenu n'est pas inventé. Le modèle reçoit leur nom, leur type et leur taille ainsi qu'un avertissement explicite.
+
 ## Démarrage
 
 ```bash

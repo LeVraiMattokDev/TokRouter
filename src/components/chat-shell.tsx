@@ -2,9 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Link, useRouter } from "@/i18n/navigation";
+import { ChatMessageContent, MessageActions } from "@/components/chat-message-content";
 
 export type ChatMessage = { role: string; content: string; model?: string | null; attachments?: string[] };
 export type ModelOption = {
@@ -14,6 +13,7 @@ export type ModelOption = {
   name: string;
   category: string | null;
   supportsImages: boolean;
+  canGenerateImages: boolean;
 };
 
 /** N'importe quel format d'image (PNG, JPEG, WEBP, GIF…) : le tri se fait
@@ -25,8 +25,8 @@ function isImageFile(file: File) {
 // Types non-image toujours acceptés (convertis en texte, aucun modèle
 // vision requis) : sert uniquement à guider le sélecteur de fichiers natif,
 // la validation réelle se fait dans handleFiles.
-const NON_IMAGE_ACCEPT =
-  ".pdf,.txt,.md,.markdown,.csv,.json,.xml,.yaml,.yml,.log,.ts,.tsx,.js,.jsx,.py,.html,.css";
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 40 * 1024 * 1024;
 
 export function ChatShell({
   conversationId,
@@ -62,6 +62,8 @@ export function ChatShell({
   const [model, setModel] = useState(resolvedModel);
   const [input, setInput] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [imageGeneration, setImageGeneration] = useState(false);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -79,6 +81,7 @@ export function ChatShell({
   }, {});
 
   const modelSupportsImages = models.find((m) => m.id === model)?.supportsImages ?? false;
+  const canGenerateImages = models.find((m) => m.id === model)?.canGenerateImages ?? false;
 
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
@@ -90,16 +93,40 @@ export function ChatShell({
     if (!models.find((m) => m.id === next)?.supportsImages) {
       setFiles((current) => current.filter((f) => !isImageFile(f)));
     }
+    if (!models.find((m) => m.id === next)?.canGenerateImages) setImageGeneration(false);
   }
 
   // Ajoute des fichiers sélectionnés, en retirant les images si le modèle
   // actuel ne les supporte pas (PDF/texte restent toujours acceptés).
   function handleFiles(selected: File[]) {
     if (selected.length === 0) return;
-    const accepted = modelSupportsImages ? selected : selected.filter((f) => !isImageFile(f));
-    const rejectedCount = selected.length - accepted.length;
+    const sizeAccepted = selected.filter((file) => file.size <= MAX_FILE_BYTES);
+    const accepted = modelSupportsImages ? sizeAccepted : sizeAccepted.filter((f) => !isImageFile(f));
+    const rejectedCount = sizeAccepted.length - accepted.length;
+    if (sizeAccepted.length !== selected.length) {
+      setError(t("fileTooLarge"));
+      setErrorCode("invalid_file");
+    }
     if (accepted.length > 0) {
-      setFiles((current) => [...current, ...accepted].slice(0, 8));
+      const merged = [...files];
+      for (const file of accepted) {
+        if (!merged.some((item) => item.name === file.name && item.size === file.size)) merged.push(file);
+      }
+      if (merged.length > 8) {
+        setError(t("tooManyFiles"));
+        setErrorCode("too_many_files");
+      }
+      const limited = merged.slice(0, 8);
+      let total = 0;
+      const withinTotalLimit = limited.filter((file) => {
+        total += file.size;
+        return total <= MAX_TOTAL_BYTES;
+      });
+      if (withinTotalLimit.length !== limited.length) {
+        setError(t("filesTotalTooLarge"));
+        setErrorCode("attachments_too_large");
+      }
+      setFiles(withinTotalLimit);
     }
     if (rejectedCount > 0) {
       setError(t("imagesNotSupported", { model: modelName(model, models) }));
@@ -152,6 +179,7 @@ export function ChatShell({
       if (convIdRef.current) formData.set("conversationId", convIdRef.current);
       formData.set("model", model);
       formData.set("content", content);
+      formData.set("imageGeneration", String(imageGeneration));
       for (const file of filesToSend) formData.append("files", file);
 
       const res = await fetch("/api/chat", {
@@ -292,6 +320,14 @@ export function ChatShell({
             <div className="w-full max-w-xl">
               <h2 className="text-3xl font-black">{t("emptyTitle")}</h2>
               <p className="mx-auto mt-3 max-w-md font-medium text-muted">{t("emptySubtitle")}</p>
+              <div className="mt-6 grid gap-2 text-left sm:grid-cols-3">
+                {(["startStepAsk", "startStepAttach", "startStepUse"] as const).map((key, index) => (
+                  <div key={key} className="nb-flat bg-card p-3 text-sm">
+                    <span className="nb-tag mb-2 bg-yellow text-[10px]">{index + 1}</span>
+                    <p className="font-bold">{t(key)}</p>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="mt-7 flex max-w-xl flex-wrap justify-center gap-2">
               {(t.raw("suggestions") as unknown as string[]).map((s: string) => (
@@ -336,9 +372,10 @@ export function ChatShell({
                     {m.model && <span className="nb-tag mb-2 bg-blue text-[10px]">{modelName(m.model, models)}</span>}
                     <div className="prose-chat text-[15px]">
                     {m.content ? (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {m.content}
-                      </ReactMarkdown>
+                      <>
+                        <ChatMessageContent content={m.content} />
+                        <MessageActions content={m.content} title={title || t("newChat")} />
+                      </>
                     ) : (
                       <span className="thinking-bubble" />
                     )}
@@ -373,23 +410,28 @@ export function ChatShell({
           }}
           className="mx-auto max-w-3xl"
         >
-          <div className="nb-card bg-card p-2 sm:p-2.5 space-y-2 transition-shadow focus-within:[box-shadow:5px_5px_0_var(--blue)]">
+          <div
+            className={`nb-card bg-card p-2 sm:p-2.5 space-y-2 transition-shadow focus-within:[box-shadow:5px_5px_0_var(--blue)] ${draggingFiles ? "ring-4 ring-blue" : ""}`}
+            onDragEnter={(event) => { event.preventDefault(); setDraggingFiles(true); }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node)) setDraggingFiles(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDraggingFiles(false);
+              handleFiles(Array.from(event.dataTransfer.files));
+            }}
+          >
             {files.length > 0 && (
               <div className="flex flex-wrap gap-2 px-1 pt-1">
                 {files.map((file) => (
-                  <button
+                  <SelectedFileChip
                     key={`${file.name}-${file.size}`}
-                    type="button"
-                    onClick={() =>
-                      setFiles((current) =>
-                        current.filter((item) => item !== file),
-                      )
-                    }
-                    className="nb-tag bg-pink text-xs"
-                    title={t("removeFile")}
-                  >
-                    Fichier · {file.name} ×
-                  </button>
+                    file={file}
+                    onClick={() => setFiles((current) => current.filter((item) => item !== file))}
+                    removeLabel={t("removeFile")}
+                  />
                 ))}
               </div>
             )}
@@ -398,7 +440,6 @@ export function ChatShell({
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept={modelSupportsImages ? undefined : NON_IMAGE_ACCEPT}
                 className="hidden"
                 onChange={(e) => {
                   handleFiles(Array.from(e.target.files ?? []));
@@ -486,6 +527,19 @@ export function ChatShell({
                 </span>
               )}
             </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-ink/20 px-1 pt-2">
+              <span className="text-[11px] font-bold text-muted">{t("toolsLabel")}</span>
+              <button
+                type="button"
+                disabled={!canGenerateImages || streaming}
+                onClick={() => setImageGeneration((value) => !value)}
+                className={`nb-tag text-xs disabled:cursor-not-allowed disabled:opacity-40 ${imageGeneration ? "bg-pink" : "bg-paper"}`}
+                title={canGenerateImages ? t("imageModeHelp") : t("imageModeUnavailable")}
+              >
+                {imageGeneration ? t("imageModeOn") : t("imageMode")}
+              </button>
+              <span className="text-[11px] text-muted">{t("dropFilesHint")}</span>
+            </div>
           </div>
         </form>
       </footer>
@@ -495,4 +549,40 @@ export function ChatShell({
 
 function modelName(id: string, models: ModelOption[]) {
   return models.find((model) => model.id === id)?.name ?? id;
+}
+
+function SelectedFileChip({
+  file,
+  onClick,
+  removeLabel,
+}: {
+  file: File;
+  onClick: () => void;
+  removeLabel: string;
+}) {
+  const [preview] = useState<string | null>(() => isImageFile(file) ? URL.createObjectURL(file) : null);
+  useEffect(() => {
+    return () => { if (preview) URL.revokeObjectURL(preview); };
+  }, [preview]);
+
+  const extension = file.name.includes(".") ? file.name.split(".").pop()?.toUpperCase() : "FILE";
+  const size = file.size >= 1024 * 1024
+    ? `${(file.size / (1024 * 1024)).toFixed(1)} Mo`
+    : `${Math.max(1, Math.round(file.size / 1024))} Ko`;
+
+  return (
+    <button type="button" onClick={onClick} className="selected-file" title={removeLabel}>
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt="" />
+      ) : (
+        <span className="selected-file-kind">{extension}</span>
+      )}
+      <span className="min-w-0 text-left">
+        <span className="block max-w-44 truncate font-bold">{file.name}</span>
+        <span className="block text-[10px] opacity-65">{size}</span>
+      </span>
+      <span aria-hidden="true" className="font-black">×</span>
+    </button>
+  );
 }

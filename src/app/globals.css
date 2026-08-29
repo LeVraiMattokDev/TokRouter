@@ -253,6 +253,133 @@ a:focus-visible {
   background: var(--yellow);
 }
 
+.code-artifact {
+  margin: 1rem 0;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.code-artifact-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--ink);
+  color: white;
+}
+.code-action {
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 4px;
+  padding: 0.2rem 0.45rem;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.code-action:hover { background: rgb(255 255 255 / 0.16); }
+.code-artifact pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-height: 32rem;
+}
+.code-preview-panel { border-top: 2px solid var(--ink); }
+.generated-image-card {
+  margin: 1rem 0;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.generated-image-card img {
+  display: block;
+  width: 100%;
+  max-height: 38rem;
+  object-fit: contain;
+  background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 50% / 18px 18px;
+}
+.generated-image-card figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 2px solid var(--ink);
+  padding: 0.55rem 0.7rem;
+}
+.message-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  color: var(--muted-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.message-actions > button,
+.message-actions summary {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0.2rem 0.4rem;
+  list-style: none;
+}
+.message-actions > button:hover,
+.message-actions summary:hover { background: var(--yellow); color: var(--ink); }
+.message-actions details { position: relative; }
+.message-export-menu {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 0.35rem);
+  left: 0;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.message-export-menu button {
+  border-radius: 3px;
+  padding: 0.25rem 0.4rem;
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+.message-export-menu button:hover { background: var(--yellow); }
+.selected-file {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 17rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 0.25rem 0.45rem 0.25rem 0.25rem;
+  background: color-mix(in srgb, var(--pink) 45%, var(--card));
+  font-size: 0.72rem;
+}
+.selected-file:hover { background: var(--pink); }
+.selected-file img,
+.selected-file-kind {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--paper);
+}
+.selected-file-kind {
+  display: grid;
+  place-items: center;
+  padding: 0.1rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.55rem;
+  font-weight: 900;
+}
+
 /* --- Animation de chargement "bulle de réflexion" ------------------------- */
 @keyframes thinking-spin {
   0%   { transform: rotate(0deg); }
