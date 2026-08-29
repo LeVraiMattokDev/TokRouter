@@ -30,6 +30,35 @@ function filenameForCode(source: string, language: string) {
   return `fichier.${EXTENSIONS[language] ?? "txt"}`;
 }
 
+export function detectPreviewLanguage(source: string, language: string) {
+  const normalized = language.toLowerCase().trim();
+  const aliases: Record<string, string> = {
+    htm: "html",
+    markup: "html",
+    xhtml: "html",
+    node: "javascript",
+  };
+  const declared = aliases[normalized] ?? normalized;
+  if (["html", "css", "javascript", "js", "svg"].includes(declared)) return declared;
+
+  const trimmed = source.trim();
+  if (/^<svg\b[\s\S]*<\/svg>$/i.test(trimmed)) return "svg";
+  if (
+    /<!doctype\s+html/i.test(trimmed) ||
+    /<html\b[\s\S]*<\/html>/i.test(trimmed) ||
+    /<(?:head|body|main|section|article|div|form|nav)\b[^>]*>[\s\S]*<\/(?:head|body|main|section|article|div|form|nav)>/i.test(trimmed)
+  ) return "html";
+  return declared;
+}
+
+export function normalizeHtmlArtifacts(markdown: string) {
+  const documentMatch = markdown.match(/(?:<!doctype\s+html[^>]*>\s*)?<html\b[\s\S]*<\/html>/i);
+  if (!documentMatch) return markdown;
+  const fencesBeforeDocument = markdown.slice(0, documentMatch.index).match(/```/g)?.length ?? 0;
+  if (fencesBeforeDocument % 2 === 1) return markdown;
+  return markdown.replace(documentMatch[0], `\n\n\`\`\`html\n${documentMatch[0]}\n\`\`\`\n\n`);
+}
+
 function previewDocument(source: string, language: string) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; font-src data:">`;
   if (language === "html") {
@@ -44,9 +73,10 @@ function previewDocument(source: string, language: string) {
 function CodeArtifact({ source, language }: { source: string; language: string }) {
   const t = useTranslations("chat");
   const [copied, setCopied] = useState(false);
-  const [preview, setPreview] = useState(false);
-  const normalizedLanguage = language.toLowerCase();
+  const [previewOverride, setPreviewOverride] = useState<boolean | null>(null);
+  const normalizedLanguage = detectPreviewLanguage(source, language);
   const canPreview = ["html", "css", "javascript", "js", "svg"].includes(normalizedLanguage);
+  const preview = previewOverride ?? normalizedLanguage === "html";
   const filename = filenameForCode(source, normalizedLanguage);
 
   async function copy() {
@@ -64,7 +94,7 @@ function CodeArtifact({ source, language }: { source: string; language: string }
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5">
           {canPreview && (
-            <button type="button" onClick={() => setPreview((value) => !value)} className="code-action">
+            <button type="button" onClick={() => setPreviewOverride(!preview)} className="code-action">
               {preview ? t("closePreview") : t("previewCode")}
             </button>
           )}
@@ -108,6 +138,7 @@ function GeneratedImage({ src, alt }: { src?: string; alt?: string }) {
 }
 
 export function ChatMessageContent({ content }: { content: string }) {
+  const normalizedContent = normalizeHtmlArtifacts(content);
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
@@ -122,7 +153,7 @@ export function ChatMessageContent({ content }: { content: string }) {
         img: ({ src, alt }) => <GeneratedImage src={typeof src === "string" ? src : undefined} alt={alt} />,
       }}
     >
-      {content}
+      {normalizedContent}
     </ReactMarkdown>
   );
 }
