@@ -69,26 +69,6 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('tokrouter-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})();`,
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "PinStudio",
-              url: SITE_URL,
-              brand: ["TokRouter", "PinLLM"],
-              sameAs: ["https://github.com/LeVraiMattokDev/TokRouter"],
-            }),
-          }}
-        />
-      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

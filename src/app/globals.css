@@ -1471,6 +1471,289 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   .docs-current > nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* --- Raffinement marketing : densité, lisibilité, rythme ---------------- */
+
+.marketing-page {
+  background: var(--paper);
+}
+
+.ecosystem-nav-shell {
+  min-height: 4.25rem;
+}
+
+.ecosystem-brand {
+  gap: 0.65rem;
+  font-size: 1.28rem;
+}
+
+.brand-mark {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 8px;
+}
+
+.desktop-product-nav {
+  gap: 0.35rem;
+}
+
+.nav-direct-link,
+.nav-popover > summary {
+  padding: 0.5rem 0.62rem;
+  font-size: 0.76rem;
+}
+
+.primary-nav-cta {
+  min-height: 2.25rem;
+  padding-inline: 1.05rem;
+}
+
+.marketing-hero {
+  width: min(100% - 2rem, 82rem);
+  padding-block: clamp(3.5rem, 6vw, 5.75rem) clamp(3rem, 5vw, 4.75rem);
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.marketing-hero h1 {
+  max-width: 9.5ch;
+  margin-top: 1rem;
+  font-size: clamp(3.3rem, 5vw, 5.25rem);
+  letter-spacing: -0.07em;
+  line-height: 0.94;
+}
+
+.hero-lead {
+  max-width: 37rem;
+  margin-top: 1.45rem;
+  font-size: clamp(1rem, 1.45vw, 1.18rem);
+  line-height: 1.58;
+}
+
+.hero-support {
+  max-width: 34rem;
+  font-size: 0.92rem;
+}
+
+.hero-actions {
+  margin-top: 1.55rem;
+}
+
+.hero-metrics {
+  max-width: 42rem;
+  margin-top: 1.4rem;
+}
+
+.routing-visual,
+.product-mockup,
+.auto-demo {
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.routing-visual {
+  transform: rotate(0.35deg);
+}
+
+.intro-strip {
+  max-width: 82rem;
+  padding-block: 1rem;
+  font-size: clamp(0.9rem, 1.7vw, 1.15rem);
+}
+
+.product-section {
+  gap: clamp(2rem, 5vw, 4.25rem);
+  padding-block: clamp(3.5rem, 6.5vw, 5.5rem);
+}
+
+.section-copy h2,
+.centered-section-copy h2,
+.pricing-teaser h2,
+.final-ecosystem-cta h2 {
+  max-width: 15ch;
+  font-size: clamp(2.05rem, 3.6vw, 3.7rem);
+  line-height: 1.02;
+}
+
+.section-description {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.64;
+}
+
+.feature-list {
+  gap: 0.42rem 0.85rem;
+  font-size: 0.77rem;
+}
+
+.quote-line {
+  font-size: clamp(0.98rem, 1.5vw, 1.16rem);
+}
+
+.product-page-hero {
+  width: min(100% - 2rem, 82rem);
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+  padding-block: clamp(3.5rem, 6vw, 5.75rem);
+}
+
+.product-page-copy h1 {
+  max-width: 13ch;
+  font-size: clamp(2.9rem, 4.3vw, 4.45rem);
+  line-height: 0.95;
+}
+
+.product-page-copy > p {
+  margin-top: 1.15rem;
+  font-size: clamp(0.98rem, 1.4vw, 1.12rem);
+  line-height: 1.58;
+}
+
+.status-intro,
+.capability-section,
+.developer-section,
+.endpoint-section,
+.developer-grid-section,
+.docs-current {
+  padding-block: clamp(3.5rem, 6.5vw, 5.5rem);
+}
+
+.capability-grid {
+  gap: 0.6rem;
+  margin-top: 2rem;
+}
+
+.capability-grid article {
+  padding: 0.95rem;
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.capability-grid article > p {
+  margin-top: 0.55rem;
+  font-size: 0.68rem;
+  line-height: 1.52;
+}
+
+.pricing-hero {
+  padding-block: clamp(3.5rem, 6vw, 5.5rem) 2rem;
+}
+
+.pricing-hero h1 {
+  max-width: 15ch;
+  font-size: clamp(2.8rem, 4.35vw, 4.5rem);
+}
+
+.pinllm-plans {
+  gap: 0.85rem;
+  padding-block: 1.5rem clamp(3.5rem, 6vw, 5.5rem);
+}
+
+.pricing-card {
+  padding: 1.15rem;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.pricing-card > p {
+  min-height: 3.8rem;
+  margin-top: 0.85rem;
+}
+
+.plan-features {
+  gap: 0.38rem;
+  margin-block: 0.9rem 1.15rem;
+}
+
+.docs-hero {
+  padding-block: clamp(3.5rem, 6vw, 5.5rem);
+}
+
+.docs-hero h1 {
+  max-width: 16ch;
+  font-size: clamp(2.8rem, 4.1vw, 4.2rem);
+  line-height: 0.98;
+}
+
+.plan-features .status-pill {
+  display: grid;
+  width: 0.72rem;
+  min-width: 0.72rem;
+  height: 0.72rem;
+  flex: 0 0 0.72rem;
+  place-items: center;
+  gap: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 0;
+}
+
+.plan-features .status-pill .status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.plan-features .status-pill::after {
+  content: "";
+}
+
+.plan-features li {
+  grid-template-columns: auto 1fr auto;
+}
+
+.docs-hero,
+.docs-map {
+  padding-block: clamp(3rem, 5vw, 4.5rem);
+}
+
+.docs-map > nav > a {
+  min-height: 9rem;
+  padding: 0.9rem;
+}
+
+.docs-current > nav > a {
+  padding: 1rem;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+@media (min-width: 1024px) {
+  .marketing-hero {
+    grid-template-columns: minmax(0, 0.9fr) minmax(31rem, 1.1fr);
+  }
+
+  .product-page-hero {
+    grid-template-columns: minmax(0, 0.88fr) minmax(31rem, 1.12fr);
+  }
+
+  .capability-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .marketing-hero,
+  .product-page-hero {
+    width: min(100% - 1.25rem, 82rem);
+    padding-block: 3rem;
+  }
+
+  .marketing-hero h1,
+  .product-page-copy h1 {
+    max-width: 10ch;
+    font-size: clamp(2.9rem, 14vw, 4rem);
+  }
+
+  .section-copy h2,
+  .centered-section-copy h2,
+  .pricing-teaser h2,
+  .final-ecosystem-cta h2 {
+    font-size: clamp(2rem, 10vw, 3rem);
+  }
+
+  .product-section {
+    padding-block: 3.25rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .docs-map > nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
