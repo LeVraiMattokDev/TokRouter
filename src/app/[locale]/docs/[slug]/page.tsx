@@ -1,11 +1,26 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Link } from "@/i18n/navigation";
 import { getDocumentationFile } from "@/lib/documentation";
 
-export default async function DocumentationPage({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; locale: string }> }): Promise<Metadata> {
+  const { slug, locale } = await params;
+  const page = await getDocumentationFile(slug);
+  if (!page || !page.published) return {};
+  const pathname = `/docs/${page.slug}`;
+  return {
+    title: page.title,
+    description: page.summary,
+    alternates: { canonical: locale === "fr" ? pathname : `/${locale}${pathname}` },
+    openGraph: { title: page.title, description: page.summary, type: "article", images: [] },
+    twitter: { card: "summary", title: page.title, description: page.summary, images: [] },
+  };
+}
+
+export default async function DocumentationPage({ params }: { params: Promise<{ slug: string; locale: string }> }) {
   const [{ slug }, locale] = await Promise.all([params, getLocale()]);
   setRequestLocale(locale);
   const t = await getTranslations("docs");

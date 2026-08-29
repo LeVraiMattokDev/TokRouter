@@ -1,349 +1,259 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CodeSnippet } from "@/components/code-snippet";
+import { setRequestLocale } from "next-intl/server";
+import { AutoModelDemo } from "@/components/marketing/auto-model-demo";
+import { ComparisonTable } from "@/components/marketing/comparison-table";
+import {
+  ArchitectureVisual,
+  ContextVisual,
+  CostVisual,
+  CouncilVisual,
+  LocalVisual,
+  McpVisual,
+  PinCodeVisual,
+  PrivacyFlowVisual,
+  QualityVisual,
+  SkillVisual,
+  TeamVisual,
+  WorkspaceVisual,
+} from "@/components/marketing/product-visuals";
+import { RoutingVisual } from "@/components/marketing/routing-visual";
+import { FeatureList, MarketingSection, QuoteLine } from "@/components/marketing/section";
+import { StatusPill } from "@/components/marketing/status-pill";
 import { Link } from "@/i18n/navigation";
-import { API_BASE_URL } from "@/lib/site";
-import { getPricingConfig, getActivePlans } from "@/lib/pricing";
-import { getSession } from "@/lib/session";
+import { PRODUCT_STATUS } from "@/lib/product-marketing";
+import { getActivePlans } from "@/lib/pricing";
 
-const featureColors = ["bg-blue", "bg-pink", "bg-yellow", "bg-green"] as const;
-const demoColors = ["bg-blue", "bg-yellow", "bg-pink", "bg-green"] as const;
-
-const CODE_EXAMPLE = `import OpenAI from "openai";
-
-const client = new OpenAI({
-  apiKey: process.env.TOKROUTER_API_KEY,
-  baseURL: "${API_BASE_URL}",
-});
-
-const response = await client.chat.completions.create({
-  model: "openai/gpt-4o-mini",
-  messages: [
-    { role: "user", content: "Bonjour" },
-  ],
-});
-
-console.log(response.choices[0].message.content);`;
-
-type ComparisonCell = "yes" | "varies" | "no";
-
-const COMPARISON_ROWS: {
-  labelKey: string;
-  tokrouter: ComparisonCell;
-  router: ComparisonCell;
-  direct: ComparisonCell;
-}[] = [
-  { labelKey: "comparisonRowApi", tokrouter: "yes", router: "yes", direct: "no" },
-  { labelKey: "comparisonRowChat", tokrouter: "yes", router: "varies", direct: "no" },
-  { labelKey: "comparisonRowBilling", tokrouter: "yes", router: "yes", direct: "no" },
-  { labelKey: "comparisonRowFrench", tokrouter: "yes", router: "varies", direct: "varies" },
-  { labelKey: "comparisonRowSupport", tokrouter: "yes", router: "varies", direct: "varies" },
-  { labelKey: "comparisonRowTracking", tokrouter: "yes", router: "varies", direct: "varies" },
-  { labelKey: "comparisonRowSdk", tokrouter: "yes", router: "varies", direct: "no" },
-  { labelKey: "comparisonRowCredits", tokrouter: "yes", router: "varies", direct: "no" },
-];
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "landing" });
+  const french = locale === "fr";
   return {
-    title: `TokRouter — ${t("heroBadge")}`,
-    description: t("heroSubtitle"),
+    title: "TokRouter + PinLLM | Stop choosing AI models",
+    description: french
+      ? "TokRouter choisit le bon modèle selon la qualité, le coût, la vitesse et les capacités. PinLLM réunit tous vos modèles dans un seul espace de travail."
+      : "TokRouter selects the right model based on quality, cost, speed, and capabilities. PinLLM gives you one workspace for every model.",
+    alternates: { canonical: locale === "fr" ? "/" : `/${locale}` },
+    openGraph: {
+      title: "Stop choosing AI models.",
+      description: "One AI workspace. Every model. Automatically optimized.",
+      type: "website",
+      images: [{ url: "/og.png", width: 1672, height: 941, alt: "Stop choosing AI models. TokRouter + PinLLM." }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Stop choosing AI models.",
+      description: "One AI workspace. Every model. Automatically optimized.",
+      images: ["/og.png"],
+    },
   };
 }
 
-export default async function LandingPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  // Les identifiants de route (fr/en) ne sont pas des locales ICU complètes
-  // sur tous les serveurs Node. Utiliser des locales BCP-47 explicites évite
-  // que le rendu de la page d'accueil tombe en erreur.
-  const numberLocale = locale === "en" ? "en-US" : "fr-CH";
-  const t = await getTranslations("landing");
-  const tCommon = await getTranslations("common");
-  const session = await getSession();
-
-  const [activePlans, pricingConfig] = await Promise.all([
-    getActivePlans(),
-    getPricingConfig(),
-  ]);
-
-  const cheapestPlan = activePlans[0] ?? null;
-  const faqItems = t.raw("faqItems") as { q: string; a: string }[];
-
-  const comparisonCellLabel = (cell: ComparisonCell) =>
-    cell === "yes" ? t("comparisonYes") : cell === "varies" ? t("comparisonVaries") : t("comparisonNo");
-  const comparisonCellClass = (cell: ComparisonCell) =>
-    cell === "yes" ? "font-bold" : "text-muted";
-
-  const demoItems = [
-    ["demoChatTitle", "demoChatDesc"],
-    ["demoCatalogTitle", "demoCatalogDesc"],
-    ["demoKeysTitle", "demoKeysDesc"],
-    ["demoUsageTitle", "demoUsageDesc"],
-  ] as const;
-
-  const steps = [
-    ["step1Title", "step1Desc"],
-    ["step2Title", "step2Desc"],
-    ["step3Title", "step3Desc"],
-  ] as const;
+  const fr = locale === "fr";
+  const activePlans = await getActivePlans().catch(() => []);
 
   return (
-    <main className="flex-1">
-      {/* ---------- Hero ---------- */}
-      <section className="max-w-5xl mx-auto px-4 pt-14 pb-8 sm:px-6 sm:pt-20 sm:pb-12">
-        <div className="text-center max-w-3xl mx-auto">
-          <span className="nb-tag bg-yellow mb-6 inline-block">{t("heroBadge")}</span>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] mt-4">
-            {t("heroTitle")}
-          </h1>
-          <p className="mt-6 text-lg text-muted font-medium leading-relaxed">
-            {t("heroSubtitle")}
+    <main className="marketing-page">
+      <section className="marketing-hero">
+        <div className="hero-copy">
+          <div className="hero-kicker-row">
+            <span className="eyebrow">TokRouter + PinLLM</span>
+            <StatusPill status={PRODUCT_STATUS.pinllm} locale={locale} />
+          </div>
+          <h1>Stop choosing AI models.</h1>
+          <p className="hero-lead">
+            {fr
+              ? "TokRouter route chaque requête vers le bon modèle selon la qualité, le coût, la vitesse et les capacités. Le routage automatique est la prochaine étape de cette couche d’intelligence."
+              : "TokRouter routes every request to the right model based on quality, cost, speed and capabilities. Automatic routing is the next step for this intelligence layer."}
           </p>
-          <p className="mt-3 text-sm font-bold">{t("heroCompat")}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href={session ? "/chat" : "/register"}
-              className="nb-btn nb-btn-lg bg-yellow text-base"
-            >
-              {t("cta")} →
+          <p className="hero-support">
+            {fr ? "PinLLM réunit tous vos modèles dans un seul espace de travail." : "PinLLM gives you one workspace to use them all."}
+          </p>
+          <div className="hero-actions">
+            <Link href="/pinllm" className="nb-btn nb-btn-lg bg-yellow" data-event="View PinLLM">
+              {fr ? "Découvrir PinLLM" : "Discover PinLLM"}<span aria-hidden="true">↗</span>
             </Link>
-            <Link href="/docs" className="nb-btn nb-btn-lg bg-card text-base">
-              {t("viewDocs")}
+            <Link href="/tokrouter" className="nb-btn nb-btn-lg bg-card" data-event="View TokRouter">
+              {fr ? "Explorer TokRouter" : "Explore TokRouter"}<span aria-hidden="true">→</span>
             </Link>
           </div>
-        </div>
-
-        <div className="mt-12 max-w-2xl mx-auto">
-          <CodeSnippet code={CODE_EXAMPLE} copyLabel={tCommon("copy")} copiedLabel={tCommon("copied")} />
-        </div>
-      </section>
-
-      {/* ---------- Démonstration produit ---------- */}
-      <section className="max-w-6xl mx-auto px-4 pb-16 sm:px-6 sm:pb-20">
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="text-3xl font-black">
-            <span className="bg-pink px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-              {t("demoTitle")}
-            </span>
-          </h2>
-          <p className="mt-4 text-muted font-medium">{t("demoSubtitle")}</p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-6">
-          {demoItems.map(([title, desc], i) => (
-            <div key={title} className="nb-card p-6">
-              <span className={`nb-tag ${demoColors[i]} mb-3 inline-block`}>0{i + 1}</span>
-              <h3 className="font-black text-lg">{t(title)}</h3>
-              <p className="mt-2 text-sm font-medium text-muted">{t(desc)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- Features ---------- */}
-      <section id="features" className="max-w-6xl mx-auto px-4 pb-16 sm:px-6 sm:pb-20">
-        <h2 className="text-3xl font-black text-center mb-10">
-          <span className="bg-blue px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-            {t("featuresTitle")}
-          </span>
-        </h2>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-6">
-          {(
-            [
-              ["featureChatTitle", "featureChatDesc"],
-              ["featureApiTitle", "featureApiDesc"],
-              ["featurePrivacyTitle", "featurePrivacyDesc"],
-              ["featureBillingTitle", "featureBillingDesc"],
-            ] as const
-          ).map(([title, desc], i) => (
-            <div key={title} className={`nb-card p-6 ${featureColors[i]}`}>
-              <h3 className="font-black text-lg">{t(title)}</h3>
-              <p className="mt-2 text-sm font-medium">{t(desc)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- Fonctionnement ---------- */}
-      <section className="max-w-5xl mx-auto px-4 pb-16 sm:px-6 sm:pb-20">
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="text-3xl font-black">
-            <span className="bg-yellow px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-              {t("howItWorksTitle")}
-            </span>
-          </h2>
-          <p className="mt-4 text-muted font-medium">{t("howItWorksSubtitle")}</p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-3 sm:gap-6">
-          {steps.map(([title, desc], i) => (
-            <div key={title} className="nb-card p-6">
-              <span className="font-mono text-3xl font-black text-muted">0{i + 1}</span>
-              <h3 className="mt-2 font-black text-lg">{t(title)}</h3>
-              <p className="mt-2 text-sm font-medium text-muted leading-relaxed">{t(desc)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- Pricing teaser ---------- */}
-      <section id="pricing" className="max-w-5xl mx-auto px-4 pb-16 sm:px-6 sm:pb-20">
-        <h2 className="text-3xl font-black text-center mb-10">
-          <span className="bg-green px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-            {t("pricingTeaserTitle")}
-          </span>
-        </h2>
-
-        {cheapestPlan ? (
-          <div className="flex flex-col items-center">
-            <div className="nb-card p-8 max-w-sm w-full text-center bg-yellow">
-              <h3 className="font-black text-xl">{cheapestPlan.name}</h3>
-              {cheapestPlan.description && (
-                <p className="mt-2 text-sm text-muted font-medium">{cheapestPlan.description}</p>
-              )}
-              <p className="mt-5 text-5xl font-black">
-                {(cheapestPlan.priceCents / 100).toLocaleString(numberLocale, {
-                  style: "currency",
-                  currency: cheapestPlan.currency.toUpperCase(),
-                })}
-                <span className="text-base font-bold text-muted">{t("perMonth")}</span>
-              </p>
-              <p className="mt-4">
-                <span className="nb-tag bg-card">
-                  {t("creditsIncluded", {
-                    credits: Number(cheapestPlan.creditsPerMonth).toLocaleString(numberLocale),
-                  })}
-                </span>
-              </p>
-              <p className="mt-5 text-sm font-medium text-muted">{t("pricingTeaserDesc")}</p>
-              <Link href="/pricing" className="nb-btn nb-btn-lg bg-blue mt-6 inline-flex">
-                {t("pricingTeaserCta")} →
-              </Link>
-            </div>
+          <div className="hero-metrics" aria-label={fr ? "Capacités clés" : "Core capabilities"}>
+            {["Transparent API costs", "Multi-provider", "API keys", "OpenAI + Anthropic compatible", "Manual model control"].map((item) => (
+              <span key={item}><i aria-hidden="true" />{item}</span>
+            ))}
           </div>
-        ) : (
-          <p className="text-center text-muted font-medium">{t("noPlans")}</p>
-        )}
-      </section>
-
-      {/* ---------- Comparaison ---------- */}
-      <section className="max-w-5xl mx-auto px-4 pb-16 sm:px-6 sm:pb-20">
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="text-3xl font-black">
-            <span className="bg-pink px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-              {t("comparisonTitle")}
-            </span>
-          </h2>
-          <p className="mt-4 text-muted font-medium">{t("comparisonSubtitle")}</p>
         </div>
-        <div className="nb-card overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left border-b-2 border-ink bg-card">
-                <th className="py-3 px-4 font-black">{t("comparisonColFeature")}</th>
-                <th className="py-3 px-4 font-black">{t("comparisonColTokRouter")}</th>
-                <th className="py-3 px-4 font-black">{t("comparisonColRouter")}</th>
-                <th className="py-3 px-4 font-black">{t("comparisonColDirect")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARISON_ROWS.map((row) => (
-                <tr key={row.labelKey} className="border-b border-ink/20">
-                  <td className="py-3 px-4 font-bold">{t(row.labelKey)}</td>
-                  <td className={`py-3 px-4 ${comparisonCellClass(row.tokrouter)}`}>
-                    {comparisonCellLabel(row.tokrouter)}
-                  </td>
-                  <td className={`py-3 px-4 ${comparisonCellClass(row.router)}`}>
-                    {comparisonCellLabel(row.router)}
-                  </td>
-                  <td className={`py-3 px-4 ${comparisonCellClass(row.direct)}`}>
-                    {comparisonCellLabel(row.direct)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs text-muted font-medium">{t("comparisonNote")}</p>
-      </section>
-
-      {/* ---------- Confidentialité ---------- */}
-      <section className="max-w-5xl mx-auto px-4 pb-16 sm:px-6 sm:pb-20">
-        <div className="text-center max-w-2xl mx-auto mb-10">
-          <h2 className="text-3xl font-black">
-            <span className="bg-blue px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-              {t("privacyTitle")}
-            </span>
-          </h2>
-          <p className="mt-4 text-muted font-medium">{t("privacySubtitle")}</p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          {(
-            [
-              ["privacyReceiveTitle", "privacyReceiveBody"],
-              ["privacyProvidersTitle", "privacyProvidersBody"],
-              ["privacyRetentionTitle", "privacyRetentionBody"],
-              ["privacyControlTitle", "privacyControlBody"],
-            ] as const
-          ).map(([title, desc]) => (
-            <div key={title} className="nb-card p-5">
-              <h3 className="font-black mb-2">{t(title)}</h3>
-              <p className="text-sm font-medium text-muted leading-relaxed">{t(desc)}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-6 text-center">
-          <Link href="/legal/privacy" className="font-bold underline decoration-2">
-            {t("privacyCta")} →
-          </Link>
-        </p>
-      </section>
-
-      {/* ---------- FAQ ---------- */}
-      <section className="max-w-3xl mx-auto px-4 pb-20 sm:px-6">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl font-black">
-            <span className="bg-yellow px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-              {t("faqTitle")}
-            </span>
-          </h2>
-          <p className="mt-4 text-muted font-medium">{t("faqSubtitle")}</p>
-        </div>
-        <div className="space-y-3">
-          {faqItems.map((item, i) => (
-            <details key={i} className="nb-flat group overflow-hidden">
-              <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow/15 transition-colors list-none flex items-center justify-between gap-3">
-                {item.q}
-                <span className="text-lg shrink-0 group-open:rotate-45 transition-transform duration-200">+</span>
-              </summary>
-              <div className="px-5 pb-4 text-sm font-medium text-muted leading-relaxed">
-                {item.a.replace("{margin}", String(pricingConfig.marginPercent))}
-              </div>
-            </details>
-          ))}
+        <div className="hero-product-visual">
+          <RoutingVisual />
+          <p className="visual-disclaimer">
+            {fr ? "Interface conceptuelle. Le routage automatique est en développement." : "Concept interface. Automatic routing is in development."}
+          </p>
         </div>
       </section>
 
-      {/* ---------- Final CTA ---------- */}
-      <section className="max-w-4xl mx-auto text-center px-4 pb-20 sm:px-6 sm:pb-28">
-        <div className="nb-card p-8 sm:p-12 bg-pink">
-          <h2 className="text-3xl sm:text-4xl font-black">{t("finalCtaTitle")}</h2>
-          <p className="mt-4 text-lg font-medium max-w-xl mx-auto">{t("finalCtaSubtitle")}</p>
-          <Link
-            href={session ? "/chat" : "/register"}
-            className="nb-btn nb-btn-lg bg-yellow mt-8 inline-flex text-base"
-          >
-            {t("finalCtaButton")} →
-          </Link>
-        </div>
+      <section className="marketing-section intro-strip" aria-label="Product positioning">
+        <p>One AI workspace. Every model. Automatically optimized.</p>
+      </section>
+
+      <MarketingSection
+        id="pinllm"
+        kicker="Meet PinLLM"
+        title={fr ? "Un espace universel pour travailler avec l’IA." : "The universal AI workspace powered by TokRouter."}
+        description={<><p>{fr ? "Utilisez OpenAI, Anthropic, Google et d’autres modèles depuis la même interface. Aujourd’hui, vous choisissez le modèle. Demain, TokRouter choisira automatiquement le meilleur pour chaque tâche." : "Use OpenAI, Anthropic, Google and more from the same interface. Today, you choose the model. Next, TokRouter will automatically decide which model is best for each task."}</p><FeatureList items={["Universal Chat", "Auto Model", "PinCode", "Council", "Context Vault", "MCP", "Skills", "Usage & Budgets"]} /><Link href="/pinllm" className="text-link" data-event="View PinLLM">{fr ? "Découvrir PinLLM" : "Discover PinLLM"} →</Link></>}
+        status={PRODUCT_STATUS.pinllm}
+        locale={locale}
+      >
+        <WorkspaceVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="auto-model"
+        kicker="Auto Model"
+        title={fr ? "Un prompt. Le bon modèle." : "One prompt. The right model."}
+        description={<><p>{fr ? "Définissez votre objectif et un profil. TokRouter évaluera les capacités, le coût et la latence pour sélectionner un candidat approprié." : "Set the goal and a profile. TokRouter will evaluate capabilities, cost, and latency to select an appropriate candidate."}</p><QuoteLine>{fr ? "Vous choisissez l’objectif. TokRouter choisit le modèle." : "You choose the goal. TokRouter chooses the model."}</QuoteLine></>}
+        status={PRODUCT_STATUS.autoModel}
+        locale={locale}
+        reverse
+      >
+        <AutoModelDemo locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="costs"
+        kicker={fr ? "Optimisation des coûts" : "Cost optimization"}
+        title={fr ? "Dépensez pour l’intelligence, pas pour des choix premium par défaut." : "Spend on intelligence, not expensive defaults."}
+        description={<><p>{fr ? "Beaucoup d’applications envoient chaque requête au même modèle premium. Le routage intelligent pourra utiliser un modèle moins cher lorsqu’il est suffisant et réserver les modèles premium aux tâches difficiles." : "Many applications send every request to the same premium model. Intelligent routing can use a less expensive model when it is sufficient and reserve premium models for difficult tasks."}</p><h3>{fr ? "Définissez votre budget mensuel." : "Set your monthly budget."}</h3><p>{fr ? "Les budgets utilisateur et leur prise en compte dans le routage sont à venir." : "User budgets and budget-aware routing are coming soon."}</p></>}
+        status={PRODUCT_STATUS.automaticCostOptimization}
+        locale={locale}
+      >
+        <CostVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="quality-target"
+        kicker="Quality Target"
+        title={fr ? "Définissez la qualité. Laissez TokRouter optimiser le reste." : "Define quality. Let TokRouter optimize the rest."}
+        description={<p>{fr ? "Le Quality Target pourra sélectionner le modèle le moins cher qui satisfait le niveau demandé. Les scores dépendront toujours des benchmarks et évaluations configurés." : "Quality Target can select the least expensive model that meets the requested level. Scores will always depend on configured benchmarks and evaluations."}</p>}
+        status={PRODUCT_STATUS.qualityTarget}
+        locale={locale}
+        reverse
+      >
+        <QualityVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="pincode"
+        kicker="Meet PinCode"
+        title="Codex-style development. Any model."
+        description={<><p>{fr ? "Un agent de développement indépendant des fournisseurs, conçu pour comprendre le dépôt, modifier les fichiers, exécuter des commandes et tests, corriger les échecs et revoir les diffs." : "A provider-agnostic development agent designed to understand your repository, edit files, run commands and tests, fix failures, and review diffs."}</p><FeatureList items={["Understands your repository", "Edits files", "Runs commands and tests", "Fixes failures", "Reviews diffs", "Multiple AI providers"]} /><QuoteLine>{fr ? "Une tâche. Plusieurs modèles. Orchestrés automatiquement." : "One task. Multiple models. Automatically orchestrated."}</QuoteLine><Link href="/pincode" className="text-link" data-event="View PinCode">{fr ? "Explorer PinCode" : "Explore PinCode"} →</Link></>}
+        status={PRODUCT_STATUS.pinCode}
+        locale={locale}
+      >
+        <PinCodeVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="council"
+        kicker="Council Mode"
+        title={fr ? "Ne faites pas confiance à un seul modèle. Demandez au conseil." : "Don't trust one model. Ask the council."}
+        description={<p>{fr ? "Council interrogera plusieurs modèles indépendants, fera ressortir les accords, désaccords et risques, puis synthétisera une recommandation finale." : "Council will ask several independent models, surface agreement, disagreements, and risks, then synthesize a final recommendation."}</p>}
+        status={PRODUCT_STATUS.council}
+        locale={locale}
+        reverse
+      >
+        <CouncilVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="context-vault"
+        kicker="Context Vault"
+        title={fr ? "Votre contexte ne devrait pas appartenir à un seul fournisseur." : "Your context should not belong to one AI provider."}
+        description={<><p>{fr ? "Vos projets, instructions, documents et mémoires pourront rester dans PinLLM et vous suivre d’un modèle à l’autre." : "Your projects, instructions, documents, and memories can stay inside PinLLM and follow you across models."}</p><QuoteLine>{fr ? "Changez de modèle. Gardez votre contexte." : "Change model. Keep your context."}</QuoteLine></>}
+        status={PRODUCT_STATUS.contextVault}
+        locale={locale}
+      >
+        <ContextVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="privacy"
+        kicker={fr ? "Confidentialité" : "Privacy"}
+        title={fr ? "Vos fournisseurs. Votre choix. Une circulation des données expliquée." : "Your providers. Your choice. A data flow you can understand."}
+        description={<><p>{fr ? "L’implémentation actuelle relaie les requêtes via l’infrastructure TokRouter vers OpenRouter ou un fournisseur compatible OpenAI configuré par l’administrateur. Le contenu envoyé au modèle transite donc par TokRouter et le fournisseur choisi." : "The current implementation relays requests through TokRouter infrastructure to OpenRouter or an administrator-configured OpenAI-compatible provider. Content sent to the model therefore passes through TokRouter and the selected provider."}</p><p>{fr ? "Le BYOK utilisateur, ainsi que des modes Cloud, Private et Local distincts, sont à venir. Nous ne prétendons pas que PinStudio ne voit aucune donnée." : "User BYOK and distinct Cloud, Private, and Local modes are coming soon. We do not claim that PinStudio cannot see any data."}</p><Link href="/legal/privacy" className="text-link">{fr ? "Lire la politique de confidentialité" : "Read the privacy policy"} →</Link></>}
+        status={PRODUCT_STATUS.userByok}
+        locale={locale}
+        reverse
+      >
+        <PrivacyFlowVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="local-models"
+        kicker="Local AI"
+        title={fr ? "Le cloud quand nécessaire. Le local quand possible." : "Cloud when needed. Local when possible."}
+        description={<p>{fr ? "TokRouter pourra router des tâches simples vers Ollama, LM Studio, llama.cpp ou vLLM, et réserver les API premium aux tâches complexes. Cette fonction n’est pas encore implémentée." : "TokRouter will be able to route simple tasks to Ollama, LM Studio, llama.cpp, or vLLM and reserve premium APIs for complex tasks. This capability is not implemented yet."}</p>}
+        status={PRODUCT_STATUS.localRouting}
+        locale={locale}
+      >
+        <LocalVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="mcp"
+        kicker="MCP"
+        title={fr ? "Connectez votre IA à vos outils." : "Connect your AI to your tools."}
+        description={<><p>{fr ? "Le CLI PinCode bêta peut déjà charger des serveurs MCP définis par configuration. Les intégrations en un clic, les contrôles de permission dans PinLLM et l’accès limité au workspace sont à venir." : "The beta PinCode CLI can already load MCP servers defined by configuration. One-click integrations, PinLLM permission controls, and workspace-scoped access are coming soon."}</p></>}
+        status={PRODUCT_STATUS.mcp}
+        locale={locale}
+        reverse
+      >
+        <McpVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="skills"
+        kicker="Skills"
+        title={fr ? "Construisez une fois. Utilisez avec chaque modèle." : "Build once. Use with every model."}
+        description={<p>{fr ? "Les Skills regroupent instructions, outils, MCP, contexte et préférences de modèle. Leur chargeur existe dans le CLI bêta. Le PinStore viendra plus tard et n’est pas annoncé comme disponible." : "Skills bundle instructions, tools, MCP, context, and model preferences. A Skills loader exists in the beta CLI. PinStore is coming later and is not presented as available."}</p>}
+        status={PRODUCT_STATUS.skills}
+        locale={locale}
+      >
+        <SkillVisual locale={locale} />
+      </MarketingSection>
+
+      <MarketingSection
+        id="teams"
+        kicker="Teams"
+        title={fr ? "Pensé aussi pour les équipes." : "Built for teams too."}
+        description={<><p>{fr ? "Workspaces partagés, rôles, budgets centralisés, permissions de modèles, MCP et Skills partagés, analytics et journaux d’audit font partie de la vision équipe." : "Shared workspaces, roles, centralized budgets, model permissions, shared MCP and Skills, analytics, and audit logs are part of the team vision."}</p><FeatureList items={["Shared workspaces", "Centralized API budgets", "Model permissions", "Shared Skills & MCP", "Team analytics", "Audit logs", "Roles"]} /><Link href="/teams" className="text-link">{fr ? "Voir la vision équipe" : "Explore the team vision"} →</Link></>}
+        status={PRODUCT_STATUS.teams}
+        locale={locale}
+        reverse
+      >
+        <TeamVisual locale={locale} />
+      </MarketingSection>
+
+      <section id="architecture" className="marketing-section architecture-section">
+        <div className="centered-section-copy"><span className="eyebrow">How it works</span><h2>{fr ? "Un écosystème, des responsabilités claires." : "One ecosystem. Clear responsibilities."}</h2><p>{fr ? "PinLLM est l’interface. TokRouter est la couche d’intelligence. Les fournisseurs apportent les modèles. MCP apporte les outils." : "PinLLM is the workspace. TokRouter is the intelligence layer. Providers bring the models. MCP brings the tools."}</p></div>
+        <ArchitectureVisual locale={locale} />
+      </section>
+
+      <section className="marketing-section comparison-section">
+        <div className="centered-section-copy"><span className="eyebrow">Comparison</span><h2>{fr ? "La différence, en un coup d’œil." : "The difference, at a glance."}</h2><p>{fr ? "Une lecture par catégorie, sans comparaison agressive avec des concurrents spécifiques." : "A category-level view without aggressive claims about specific competitors."}</p></div>
+        <ComparisonTable locale={locale} />
+      </section>
+
+      <section className="marketing-section pricing-teaser">
+        <div><span className="eyebrow">Pricing</span><h2>{fr ? "Commencez par le chat actuel. Passez à PinLLM quand il sera prêt." : "Start with today's chat. Move to PinLLM when it is ready."}</h2><p>{fr ? "PinLLM Free est en bêta sous la forme du chat TokRouter actuel. Pro et Team restent à venir. Aucun faux checkout n’a été ajouté." : "PinLLM Free is represented by the current TokRouter chat beta. Pro and Team remain coming soon. No fake checkout has been added."}</p></div>
+        <div className="pricing-teaser-actions"><Link href="/pricing" className="nb-btn nb-btn-lg bg-yellow" data-event="View Pricing">{fr ? "Voir les tarifs et statuts" : "View pricing & status"} →</Link>{activePlans.length > 0 && <span className="status-pill status-available"><span className="status-dot" />{activePlans.length} {fr ? "offre TokRouter active" : "active TokRouter plan"}{activePlans.length > 1 ? "s" : ""}</span>}</div>
+      </section>
+
+      <section className="marketing-section final-ecosystem-cta">
+        <span className="eyebrow">TokRouter + PinLLM</span>
+        <h2>Stop choosing AI models.</h2>
+        <p>{fr ? "Essayez le chat multi-modèle déjà disponible ou explorez la vision complète de PinLLM." : "Try the multi-model chat available today or explore the complete PinLLM vision."}</p>
+        <div><Link href="/chat" className="nb-btn nb-btn-lg bg-blue">{fr ? "Ouvrir le chat" : "Open the chat"} →</Link><Link href="/pinllm" className="nb-btn nb-btn-lg bg-card">{fr ? "Découvrir PinLLM" : "Discover PinLLM"} ↗</Link></div>
       </section>
     </main>
   );

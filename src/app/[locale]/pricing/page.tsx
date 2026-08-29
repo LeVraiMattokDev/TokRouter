@@ -1,357 +1,90 @@
 import type { Metadata } from "next";
-import { and, asc, eq, isNotNull } from "drizzle-orm";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { db } from "@/db";
-import { models } from "@/db/schema";
+import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getPublicPricingData } from "@/lib/pricing";
-import { estimateDisplayRates } from "@/lib/openrouter";
 import { getSession, getUserSubscription } from "@/lib/session";
+import { PINLLM_PRICING } from "@/lib/product-marketing";
+import { StatusPill } from "@/components/marketing/status-pill";
 import { SubscribeButton } from "@/components/subscribe-button";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "pricing" });
+  const fr = locale === "fr";
   return {
-    title: `${t("title")} — TokRouter`,
-    description: t("subtitle"),
-    alternates: {
-      canonical: locale === "fr" ? "/pricing" : `/${locale}/pricing`,
-    },
+    title: "Pricing | PinLLM and TokRouter",
+    description: fr ? "Tarifs et disponibilité de PinLLM Free, Pro, Team et des offres TokRouter API actuellement configurées." : "Pricing and availability for PinLLM Free, Pro, Team, and currently configured TokRouter API plans.",
+    alternates: { canonical: locale === "fr" ? "/pricing" : `/${locale}/pricing` },
+    openGraph: { title: "PinLLM pricing", description: "Clear pricing, clear product status, no fake checkout.", images: [{ url: "/og.png", width: 1672, height: 941, alt: "Stop choosing AI models. TokRouter + PinLLM." }] },
+    twitter: { card: "summary_large_image", title: "PinLLM pricing", description: "Clear pricing, clear product status, no fake checkout.", images: ["/og.png"] },
   };
 }
 
-function FaqItem({ question, answer }: { question: string; answer: string }) {
-  return (
-    <details className="nb-flat group overflow-hidden">
-      <summary className="px-5 py-4 font-bold cursor-pointer select-none hover:bg-yellow/15 transition-colors list-none flex items-center justify-between gap-3">
-        {question}
-        <span className="text-lg shrink-0 group-open:rotate-45 transition-transform duration-200">
-          +
-        </span>
-      </summary>
-      <div className="px-5 pb-4 text-sm font-medium text-muted leading-relaxed">
-        {answer}
-      </div>
-    </details>
-  );
+type Feature = { label: string; status?: "available" | "beta" | "coming-soon" };
+
+function PlanFeatures({ features, locale }: { features: Feature[]; locale: string }) {
+  return <ul className="plan-features">{features.map((feature) => <li key={feature.label}><span aria-hidden="true">✓</span><span>{feature.label}</span>{feature.status && <StatusPill status={feature.status} locale={locale} />}</li>)}</ul>;
 }
 
-export default async function PricingPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const numberLocale = locale === "en" ? "en-US" : "fr-CH";
-  const t = await getTranslations("pricing");
-  const tLanding = await getTranslations("landing");
-  // Réutilise les libellés d'abonnement/upgrade déjà traduits (namespace
-  // "subscribe") plutôt que de les dupliquer dans "pricing".
-  const tSub = await getTranslations("subscribe");
+  const fr = locale === "fr";
+  const numberLocale = fr ? "fr-CH" : "en-CH";
+  const [session, pricingData] = await Promise.all([getSession(), getPublicPricingData()]);
+  const subscription = session ? await getUserSubscription(session.user.id) : null;
+  const { plans: activePlans, config } = pricingData;
 
-  const [session, { plans: activePlans, config }] = await Promise.all([
-    getSession(),
-    getPublicPricingData(),
-  ]);
-  const sub = session ? await getUserSubscription(session.user.id) : null;
-  // Un plan attribué par l'administration reste bien visible pour l'utilisateur.
-  // Sa montée vers une autre offre est néanmoins envoyée vers Stripe par
-  // /api/stripe/change-plan, car cette attribution n'a pas été réglée.
-  const currentPlanId = sub?.planId ?? null;
-  const mostPopularIdx = activePlans.length >= 3 ? Math.floor(activePlans.length / 2) : -1;
-
-  // Modèle représentatif (le moins cher parmi ceux avec un prix connu) pour
-  // un exemple de calcul chiffré fondé sur de vraies données, pas inventées.
-  const [exampleModel] = await db
-    .select()
-    .from(models)
-    .where(and(eq(models.enabled, true), isNotNull(models.promptPrice)))
-    .orderBy(asc(models.promptPrice))
-    .limit(1);
-
-  const exampleInputTokens = 10_000;
-  const exampleOutputTokens = 2_000;
-  let example: {
-    name: string;
-    promptRate: number;
-    completionRate: number;
-    baseCredits: number;
-    inputCost: number;
-    outputCost: number;
-    total: number;
-  } | null = null;
-
-  if (exampleModel) {
-    const { promptRate, completionRate } = estimateDisplayRates(
-      exampleModel,
-      config.marginPercent,
-    );
-    if (promptRate !== null && completionRate !== null) {
-      const baseCredits =
-        exampleModel.chatBaseCredits !== null
-          ? Number(exampleModel.chatBaseCredits)
-          : config.chatBaseCredits;
-      const inputCost = (exampleInputTokens / 1_000_000) * promptRate;
-      const outputCost = (exampleOutputTokens / 1_000_000) * completionRate;
-      example = {
-        name: exampleModel.displayName ?? exampleModel.name,
-        promptRate,
-        completionRate,
-        baseCredits,
-        inputCost,
-        outputCost,
-        total: baseCredits + inputCost + outputCost,
-      };
-    }
-  }
-
-  const fmt = (n: number, digits = 2) =>
-    n.toLocaleString(numberLocale, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: 4,
-    });
+  const freeFeatures: Feature[] = [
+    { label: "Multi-provider chat", status: "available" },
+    { label: fr ? "Sélection manuelle du modèle" : "Manual model selection", status: "available" },
+    { label: fr ? "Fichiers" : "Files", status: "available" },
+    { label: fr ? "Historique synchronisé côté serveur" : "Server-synced history", status: "available" },
+    { label: fr ? "Analytics d’usage de base" : "Basic usage analytics", status: "available" },
+    { label: "BYOK", status: "coming-soon" },
+  ];
+  const proFeatures: Feature[] = ["TokRouter Auto", "PinCode", "Council Mode", "Advanced Context Vault", "Smart Context Compression", "Context Debugger", "Compare & Merge", "MCP", "Skills", "Advanced analytics", "Local model routing"].map((label) => ({ label, status: label === "PinCode" || label === "MCP" || label === "Skills" ? "beta" : "coming-soon" }));
+  const teamFeatures: Feature[] = ["Shared workspaces", "Roles", "Centralized budgets", "Model permissions", "Shared MCP", "Shared Skills", "Team analytics", "Audit logs"].map((label) => ({ label, status: "coming-soon" }));
 
   return (
-    <div className="min-h-screen">
-      <section className="max-w-4xl mx-auto text-center px-4 pt-14 pb-8 sm:px-6 sm:pt-20 sm:pb-10">
-        <span className="nb-tag bg-yellow mb-4 inline-block">{t("badge")}</span>
-        <h1 className="text-4xl sm:text-5xl font-black tracking-tight">
-          {sub ? tSub("yourPlan") : t("title")}
-        </h1>
-        <p className="mt-4 text-lg text-muted font-medium max-w-2xl mx-auto leading-relaxed">
-          {sub ? tSub("changePlan") : t("subtitle")}
-        </p>
+    <main className="marketing-page pricing-page-new">
+      <section className="pricing-hero marketing-section">
+        <span className="eyebrow">Pricing + availability</span>
+        <h1>{fr ? "Payez quand le produit est prêt." : "Pay when the product is ready."}</h1>
+        <p>{fr ? "Le chat multi-modèle actuel est disponible. PinLLM Pro et Team restent des offres prévues, sans faux checkout ni promesse de disponibilité immédiate." : "The current multi-model chat is available. PinLLM Pro and Team remain planned offers with no fake checkout or implied immediate availability."}</p>
       </section>
 
-      {/* ---------- Plans ---------- */}
-      <section className="max-w-5xl mx-auto px-4 pb-16 sm:px-6">
-        {activePlans.length === 0 ? (
-          <div className="nb-card p-10 text-center">
-            <p className="text-lg font-bold text-muted">{t("noPlans")}</p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap justify-center gap-6 lg:gap-8">
-            {activePlans.map((plan, idx) => {
-              const isCurrent = plan.id === currentPlanId;
-              const isMostPopular = idx === mostPopularIdx;
-              const currentCredits = currentPlanId
-                ? Number(
-                    activePlans.find((p) => p.id === currentPlanId)?.creditsPerMonth ?? 0,
-                  )
-                : 0;
-              const thisCredits = Number(plan.creditsPerMonth);
-              const isUpgrade = currentPlanId !== null && !isCurrent && thisCredits > currentCredits;
+      <section className="marketing-section pinllm-plans" aria-label="PinLLM plans">
+        <article className="pricing-card">
+          <header><div><span className="eyebrow">PINLLM FREE</span><h2>0 CHF</h2></div><StatusPill status={PINLLM_PRICING.free.status} locale={locale} /></header>
+          <p>{fr ? "La base disponible aujourd’hui, sous la forme du chat TokRouter actuel." : "The foundation available today through the current TokRouter chat."}</p>
+          <PlanFeatures features={freeFeatures} locale={locale} />
+          <Link href="/chat" className="nb-btn bg-blue">{fr ? "Ouvrir le chat" : "Open the chat"} →</Link>
+        </article>
 
-              return (
-                <div
-                  key={plan.id}
-                  className={`nb-card p-6 flex flex-col relative w-full sm:w-80 ${
-                    isCurrent ? "ring-2 ring-green" : isMostPopular ? "ring-2 ring-yellow" : ""
-                  }`}
-                >
-                  {isMostPopular && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 nb-tag bg-yellow text-xs px-3 whitespace-nowrap">
-                      {tSub("mostPopular")}
-                    </span>
-                  )}
+        <article className="pricing-card pricing-card-featured">
+          <header><div><span className="eyebrow">PINLLM PRO</span><h2>{PINLLM_PRICING.pro.monthlyPriceChf.toLocaleString(numberLocale, { minimumFractionDigits: 2 })} CHF<small>/month</small></h2></div><StatusPill status={PINLLM_PRICING.pro.status} locale={locale} /></header>
+          <p>{fr ? `Prix cible modifiable. L’option lifetime à ${PINLLM_PRICING.pro.lifetimePriceChf} CHF reste envisagée, mais n’est pas activée.` : `Editable target price. The ${PINLLM_PRICING.pro.lifetimePriceChf} CHF lifetime option remains under consideration and is not active.`}</p>
+          <PlanFeatures features={proFeatures} locale={locale} />
+          <a href="mailto:contact@mattok.ch?subject=PinLLM%20Pro%20waitlist" className="nb-btn bg-yellow" data-event="Join Waitlist">{fr ? "Rejoindre la liste d’attente" : "Join waitlist"} →</a>
+        </article>
 
-                  <h3 className="font-black text-xl">{plan.name}</h3>
-                  {plan.description && (
-                    <p className="mt-2 text-sm text-muted font-medium leading-relaxed">
-                      {plan.description}
-                    </p>
-                  )}
-                  <p className="mt-5 text-4xl font-black tracking-tight">
-                    {(plan.priceCents / 100).toLocaleString(numberLocale, {
-                      style: "currency",
-                      currency: plan.currency.toUpperCase(),
-                    })}
-                    <span className="text-sm font-bold text-muted">{tLanding("perMonth")}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-muted font-medium">{t("vatIncluded")}</p>
-                  <p className="mt-3">
-                    <span className="nb-tag bg-yellow">
-                      {tLanding("creditsIncluded", {
-                        credits: thisCredits.toLocaleString(numberLocale),
-                      })}
-                    </span>
-                  </p>
-                  <div className="flex-1" />
-
-                  {!session ? (
-                    <Link href="/register" className="nb-btn bg-blue mt-6 text-center">
-                      {t("ctaSubscribe")}
-                    </Link>
-                  ) : isCurrent ? (
-                    <div className="mt-6">
-                      <span className="nb-tag bg-green block text-center text-sm py-1">
-                        ✓ {tSub("currentPlan")}
-                      </span>
-                      {sub?.currentPeriodEnd && (
-                        <p className="text-xs text-muted text-center mt-2 font-medium">
-                          {tSub("renewsOn", {
-                            date: new Date(sub.currentPeriodEnd).toLocaleDateString(locale),
-                          })}
-                        </p>
-                      )}
-                    </div>
-                  ) : currentPlanId ? (
-                    <div className="mt-6 space-y-2">
-                      <SubscribeButton
-                        planId={plan.id}
-                        label={isUpgrade ? tSub("upgrade") : tSub("downgrade")}
-                        variant={isUpgrade ? "upgrade" : "downgrade"}
-                      />
-                      <p className="text-xs text-muted text-center font-medium">
-                        {isUpgrade ? tSub("upgradeExplainer") : tSub("downgradeExplainer")}
-                      </p>
-                    </div>
-                  ) : (
-                    <SubscribeButton planId={plan.id} label={t("ctaGoToSubscribe")} variant="subscribe" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {!session && (
-          <p className="mt-6 text-center text-sm text-muted font-medium">
-            {t("alreadyHaveAccount")}{" "}
-            <Link href="/login" className="font-bold underline decoration-2">
-              {t("logIn")}
-            </Link>
-          </p>
-        )}
+        <article className="pricing-card">
+          <header><div><span className="eyebrow">PINLLM TEAM</span><h2>{PINLLM_PRICING.team.targetMonthlyRangeChf[0]}–{PINLLM_PRICING.team.targetMonthlyRangeChf[1]} CHF<small>/user/month</small></h2></div><StatusPill status={PINLLM_PRICING.team.status} locale={locale} /></header>
+          <p>{fr ? "Fourchette cible, pas un tarif contractuel. Aucun système de licence équipe n’est encore actif." : "Target range, not a contractual price. No team licensing system is active yet."}</p>
+          <PlanFeatures features={teamFeatures} locale={locale} />
+          <a href="mailto:contact@mattok.ch?subject=PinLLM%20Team" className="nb-btn bg-card">{fr ? "Nous contacter" : "Contact us"} →</a>
+        </article>
       </section>
 
-      {/* ---------- Comment sont calculés les coûts ---------- */}
-      <section className="max-w-3xl mx-auto px-4 pb-16 sm:px-6">
-        <h2 className="text-2xl font-black mb-4 text-center">
-          <span className="bg-blue px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-            {t("howCostsTitle")}
-          </span>
-        </h2>
-        <div className="nb-card p-6 space-y-3 text-sm font-medium leading-relaxed">
-          <p>{t("howCostsIntro", { margin: config.marginPercent })}</p>
-          <ul className="list-disc pl-5 space-y-1">
-            <li>{t("howCostsCreditValue")}</li>
-            <li>{t("howCostsExactUsage")}</li>
-            {config.chatBaseCredits > 0 && (
-              <li>{t("howCostsBaseFee", { base: config.chatBaseCredits })}</li>
-            )}
-          </ul>
-        </div>
-
-        {example && (
-          <div className="nb-card mt-4 p-6 bg-yellow">
-            <p className="text-xs font-black uppercase mb-3">
-              {t("exampleTitle", { model: example.name })}
-            </p>
-            <div className="font-mono text-sm space-y-1">
-              <p>
-                {t("exampleInputLine", {
-                  tokens: exampleInputTokens.toLocaleString(numberLocale),
-                  rate: fmt(example.promptRate),
-                })}{" "}
-                = {fmt(example.inputCost, 4)} {t("credits")}
-              </p>
-              <p>
-                {t("exampleOutputLine", {
-                  tokens: exampleOutputTokens.toLocaleString(numberLocale),
-                  rate: fmt(example.completionRate),
-                })}{" "}
-                = {fmt(example.outputCost, 4)} {t("credits")}
-              </p>
-              {example.baseCredits > 0 && (
-                <p>
-                  {t("exampleBaseLine")} = {fmt(example.baseCredits, 4)} {t("credits")}
-                </p>
-              )}
-              <p className="pt-2 border-t-2 border-ink font-bold">
-                {t("exampleTotalLine")} = {fmt(example.total, 4)} {t("credits")}
-              </p>
-            </div>
-            <p className="mt-3 text-xs font-medium">{t("exampleNote")}</p>
-          </div>
-        )}
+      <section className="marketing-section current-service-pricing">
+        <div className="centered-section-copy"><span className="eyebrow">TokRouter today</span><h2>{fr ? "Offres API réellement configurées." : "Currently configured API plans."}</h2><p>{fr ? `Ces offres proviennent de la configuration commerciale réelle et utilisent le checkout Stripe existant. La marge courante affichée par le produit est de ${config.marginPercent} % sur le coût fournisseur exact.` : `These offers come from the real commercial configuration and use the existing Stripe checkout. The product currently displays a ${config.marginPercent}% margin on exact provider cost.`}</p></div>
+        {activePlans.length === 0 ? <div className="empty-commercial-state"><StatusPill status="coming-soon" locale={locale} /><p>{fr ? "Aucune offre TokRouter active n’est configurée. Aucun checkout n’est affiché." : "No active TokRouter plan is configured. No checkout is displayed."}</p></div> : <div className="current-plan-grid">{activePlans.map((plan) => {
+          const isCurrent = subscription?.planId === plan.id;
+          return <article key={plan.id} className="current-plan-card"><header><h3>{plan.name}</h3>{isCurrent && <StatusPill status="available" locale={locale} />}</header>{plan.description && <p>{plan.description}</p>}<strong>{(plan.priceCents / 100).toLocaleString(numberLocale, { style: "currency", currency: plan.currency.toUpperCase() })}<small>/month</small></strong><span>{Number(plan.creditsPerMonth).toLocaleString(numberLocale)} {fr ? "crédits inclus" : "credits included"}</span>{!session ? <Link href="/register" className="nb-btn bg-blue">{fr ? "Créer un compte" : "Create account"}</Link> : isCurrent ? <span className="current-plan-label">{fr ? "Offre actuelle" : "Current plan"}</span> : <SubscribeButton planId={plan.id} label={fr ? "Choisir cette offre" : "Choose this plan"} variant="subscribe" />}</article>;
+        })}</div>}
       </section>
 
-      {/* ---------- Recharges, gratuit, limites, résiliation ---------- */}
-      <section className="max-w-3xl mx-auto px-4 pb-16 sm:px-6 grid gap-4 sm:grid-cols-2">
-        <div className="nb-card p-5">
-          <h3 className="font-black mb-2">{t("topupTitle")}</h3>
-          <p className="text-sm font-medium leading-relaxed">
-            {t("topupBody", {
-              min: config.topupMinEuros,
-              max: config.topupMaxEuros,
-              rate: (config.topupCentsPerCredit / 100).toFixed(2),
-            })}
-          </p>
-        </div>
-        <div className="nb-card p-5">
-          <h3 className="font-black mb-2">{t("freeTierTitle")}</h3>
-          <p className="text-sm font-medium leading-relaxed">
-            {t("freeTierBody", {
-              chars: config.freeTierCharLimit,
-              msgs: config.freeTierMsgLimit,
-            })}
-          </p>
-        </div>
-        <div className="nb-card p-5">
-          <h3 className="font-black mb-2">{t("rateLimitTitle")}</h3>
-          <p className="text-sm font-medium leading-relaxed">
-            {t("rateLimitBody", { limit: config.apiRateLimitPerMinute })}
-          </p>
-        </div>
-        <div className="nb-card p-5">
-          <h3 className="font-black mb-2">{t("cancelTitle")}</h3>
-          <p className="text-sm font-medium leading-relaxed">
-            {t("cancelBody")}{" "}
-            <Link href="/legal/sale" className="font-bold underline decoration-2">
-              {t("readSaleTerms")}
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      {/* ---------- FAQ abonnement ---------- */}
-      <section className="max-w-2xl mx-auto px-4 pb-16 sm:px-6">
-        <h2 className="text-2xl font-black mb-6 text-center">
-          <span className="bg-pink px-2 border-2 border-ink rounded-md inline-block -rotate-1">
-            {tSub("faqTitle")}
-          </span>
-        </h2>
-        <div className="space-y-3">
-          {(
-            [
-              ["faqCreditsQ", "faqCreditsA"],
-              ["faqCancelQ", "faqCancelA"],
-              ["faqUpgradeQ", "faqUpgradeA"],
-              ["faqInvoiceQ", "faqInvoiceA"],
-            ] as const
-          ).map(([qKey, aKey]) => (
-            <FaqItem key={qKey} question={tSub(qKey)} answer={tSub(aKey)} />
-          ))}
-        </div>
-      </section>
-
-      <section className="max-w-3xl mx-auto px-4 pb-20 sm:px-6 text-center text-sm font-medium text-muted">
-        {t("moreInfo")}{" "}
-        <Link href="/models" className="font-bold underline decoration-2 text-ink">
-          {t("viewModels")}
-        </Link>{" "}
-        {t("or")}{" "}
-        <Link href="/docs" className="font-bold underline decoration-2 text-ink">
-          {t("viewDocs")}
-        </Link>
-        .
-      </section>
-    </div>
+      <section className="marketing-section pricing-disclosure"><h2>{fr ? "Ce qui n’est pas inclus dans le checkout actuel." : "What the current checkout does not include."}</h2><div><p><strong>PinLLM Pro / Team</strong><span>{fr ? "Non disponibles à l’achat." : "Not available for purchase."}</span></p><p><strong>BYOK / Local routing</strong><span>{fr ? "Non implémentés." : "Not implemented."}</span></p><p><strong>Budget controls</strong><span>{fr ? "Non implémentés." : "Not implemented."}</span></p><p><strong>Automatic fallback</strong><span>{fr ? "Non implémenté." : "Not implemented."}</span></p></div></section>
+    </main>
   );
 }
