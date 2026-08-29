@@ -60,11 +60,13 @@ export function normalizeHtmlArtifacts(markdown: string) {
   return markdown.replace(documentMatch[0], `\n\n\`\`\`html\n${documentMatch[0]}\n\`\`\`\n\n`);
 }
 
-function previewDocument(source: string, language: string) {
+const previewRuntime = `<script>(()=>{const memoryStorage=()=>{const values=new Map();return{get length(){return values.size},key:index=>Array.from(values.keys())[index]??null,getItem:key=>values.has(String(key))?values.get(String(key)):null,setItem:(key,value)=>values.set(String(key),String(value)),removeItem:key=>values.delete(String(key)),clear:()=>values.clear()}};for(const name of ["localStorage","sessionStorage"]){try{void window[name].length}catch{Object.defineProperty(window,name,{value:memoryStorage(),configurable:true})}}})();</script>`;
+
+export function previewDocument(source: string, language: string) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; font-src data:">`;
   if (language === "html") {
-    if (/<head[\s>]/i.test(source)) return source.replace(/<head([^>]*)>/i, `<head$1>${csp}`);
-    return `<!doctype html><html><head>${csp}</head><body>${source}</body></html>`;
+    if (/<head[\s>]/i.test(source)) return source.replace(/<head([^>]*)>/i, `<head$1>${csp}${previewRuntime}`);
+    return `<!doctype html><html><head>${csp}${previewRuntime}</head><body>${source}</body></html>`;
   }
   if (language === "svg") return `<!doctype html><html><head>${csp}<style>body{margin:0;display:grid;place-items:center;min-height:100vh}svg{max-width:100%;height:auto}</style></head><body>${source}</body></html>`;
   if (language === "css") return `<!doctype html><html><head>${csp}<style>${source}</style></head><body><main><h1>Aperçu CSS</h1><p>Un paragraphe de démonstration avec <a href="#">un lien</a>.</p><button>Bouton</button><div class="card">Élément .card</div></main></body></html>`;

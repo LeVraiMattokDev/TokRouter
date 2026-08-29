@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectPreviewLanguage, normalizeHtmlArtifacts } from "./chat-message-content";
+import { detectPreviewLanguage, normalizeHtmlArtifacts, previewDocument } from "./chat-message-content";
 
 describe("HTML preview detection", () => {
   it("recognizes declared HTML aliases", () => {
@@ -22,5 +22,14 @@ describe("HTML preview detection", () => {
   it("does not wrap an HTML document that is already fenced", () => {
     const response = "```html\n<html><body>Bonjour</body></html>\n```";
     expect(normalizeHtmlArtifacts(response)).toBe(response);
+  });
+});
+
+describe("isolated HTML runtime", () => {
+  it("provides temporary storage before the generated site's scripts run", () => {
+    const source = "<html><head><script>localStorage.setItem('theme','dark')</script></head><body>Site</body></html>";
+    const preview = previewDocument(source, "html");
+    expect(preview).toContain('for(const name of ["localStorage","sessionStorage"])');
+    expect(preview.indexOf("memoryStorage")).toBeLessThan(preview.indexOf("localStorage.setItem"));
   });
 });
