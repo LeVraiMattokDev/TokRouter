@@ -344,6 +344,8 @@
     "previewCode": "Aperçu",
     "closePreview": "Fermer l'aperçu",
     "isolatedPreview": "Aperçu isolé et sans accès réseau",
+    "fullscreenPreview": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
     "copyCode": "Copier",
     "downloadCode": "Télécharger",
     "copied": "Copié",
