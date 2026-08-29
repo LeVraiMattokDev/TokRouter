@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/lib/session";
 import { AccountDropdown } from "@/components/account-dropdown";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { GITHUB_URL } from "@/lib/product-marketing";
 
 export async function Header({ locale }: { locale: string }) {
@@ -64,7 +63,6 @@ export async function Header({ locale }: { locale: string }) {
 
         <div className="nav-actions">
           <Link href="/" locale={locale === "fr" ? "en" : "fr"} className="locale-switch" aria-label={fr ? "Switch to English" : "Passer en français"}>{fr ? "EN" : "FR"}</Link>
-          <ThemeToggle label={fr ? "Changer de thème" : "Toggle theme"} />
           <Link href="/chat" className="nb-btn bg-blue primary-nav-cta">{fr ? "Essayer le chat" : "Try the chat"}</Link>
           {session ? (
             <AccountDropdown isAdmin={session.user.role === "admin"} translations={{ account: tNav("account"), settings: tNav("settings"), admin: tNav("admin"), logout: tNav("logout") }} />

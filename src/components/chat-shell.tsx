@@ -464,7 +464,7 @@ export function ChatShell({
                 title={modelSupportsImages ? t("attachFile") : t("attachFileNoImages")}
                 className="nb-btn shrink-0 bg-yellow px-3 text-base"
               >
-                📎
+                +
               </button>
               <label htmlFor={inputId} className="sr-only">
                 {t("placeholder")}

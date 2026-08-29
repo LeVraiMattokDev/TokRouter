@@ -25,8 +25,8 @@ export default async function AdminSettingsPage() {
     <div className="space-y-8 max-w-2xl">
       <section>
         <h2 className="font-black text-lg mb-4">
-          <span className="bg-yellow px-2 border-2 border-ink rounded-md inline-block">
-            ⚙️ Configuration générale & Tarifs
+          <span className="nb-tag bg-yellow px-2 inline-block">
+            Configuration générale & Tarifs
           </span>
         </h2>
         <div className="nb-card p-6">
@@ -59,8 +59,8 @@ export default async function AdminSettingsPage() {
 
       <section>
         <h2 className="font-black text-lg mb-4">
-          <span className="bg-pink px-2 border-2 border-ink rounded-md inline-block">
-            🚦 Statut public (/status)
+          <span className="nb-tag bg-pink px-2 inline-block">
+            Statut public (/status)
           </span>
         </h2>
         <div className="nb-card p-6">

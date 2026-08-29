@@ -131,31 +131,31 @@ export default async function AdminDashboardPage() {
       label: t("totalUsers"),
       value: String(userCount.n),
       color: "bg-blue",
-      icon: "👥",
+      icon: "US",
     },
     {
       label: t("activeSubscriptions"),
       value: String(subCount.n),
       color: "bg-green",
-      icon: "📋",
+      icon: "SUB",
     },
     {
       label: t("creditsConsumed30d"),
       value: Number(totals.credits).toFixed(2),
       color: "bg-yellow",
-      icon: "⚡",
+      icon: "CR",
     },
     {
       label: t("providerCost30d"),
       value: `$${Number(totals.costUsd).toFixed(2)}`,
       color: "bg-pink",
-      icon: "💸",
+      icon: "COST",
     },
     {
       label: t("revenueEstimate"),
       value: `€${Number(revenue.revenue).toFixed(2)}`,
       color: "bg-green",
-      icon: "💰",
+      icon: "REV",
     },
   ];
 
@@ -166,7 +166,7 @@ export default async function AdminDashboardPage() {
         {stats.map((s) => (
           <div key={s.label} className={`nb-card p-4 ${s.color}`}>
             <div className="flex items-center gap-2">
-              <span className="text-lg leading-none" aria-hidden>
+              <span className="font-mono text-[10px] font-black tracking-wide text-muted" aria-hidden>
                 {s.icon}
               </span>
               <p className="text-xs font-bold uppercase leading-tight">

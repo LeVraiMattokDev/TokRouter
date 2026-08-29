@@ -137,7 +137,7 @@ export default async function SettingsPage({
           />
         ) : (
           <div className="p-4 bg-white/80 border-2 border-ink rounded font-bold text-sm text-center">
-            ⚠️ {t("buyCreditsRequireSub")}
+            {t("buyCreditsRequireSub")}
           </div>
         )}
       </section>
@@ -239,7 +239,7 @@ claude`}
           </>
         ) : (
           <div className="p-4 bg-white/85 border-2 border-ink rounded font-bold text-sm text-center">
-            ⚠️ {t("apiKeysRequireSub")}
+            {t("apiKeysRequireSub")}
           </div>
         )}
       </section>
