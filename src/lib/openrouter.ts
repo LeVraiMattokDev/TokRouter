@@ -220,6 +220,7 @@ export async function getEnabledModelOptions(isPaying: boolean = true) {
       name: displayNameSql(),
       category: models.category,
       supportsImages: models.supportsImages,
+      canGenerateImages: sql<boolean>`${models.providerId} is null`,
     })
     .from(models)
     .where(and(...conditions))
@@ -401,6 +402,60 @@ export type CompletionContext = {
   extraHeaders?: Record<string, string>;
 };
 
+type ContentPart = {
+  type?: string;
+  text?: string;
+  image_url?: { url?: string };
+  imageUrl?: string;
+  url?: string;
+};
+
+function collectImageUrls(value: unknown, urls = new Set<string>()): Set<string> {
+  if (!value || typeof value !== "object") return urls;
+  if (Array.isArray(value)) {
+    for (const item of value) collectImageUrls(item, urls);
+    return urls;
+  }
+  const record = value as Record<string, unknown>;
+  const direct = [
+    typeof record.imageUrl === "string" ? record.imageUrl : null,
+    typeof (record.image_url as { url?: unknown } | undefined)?.url === "string"
+      ? (record.image_url as { url: string }).url
+      : null,
+  ];
+  for (const url of direct) {
+    if (url && (/^https?:\/\//i.test(url) || /^data:image\//i.test(url))) urls.add(url);
+  }
+  for (const nested of Object.values(record)) collectImageUrls(nested, urls);
+  return urls;
+}
+
+function contentToMarkdown(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((part: ContentPart) => {
+    if (typeof part === "string") return part;
+    if (part?.type === "text" && typeof part.text === "string") return part.text;
+    const url = part?.image_url?.url ?? part?.imageUrl ??
+      (part?.type?.includes("image") ? part.url : undefined);
+    return typeof url === "string" ? `\n\n![Image générée](${url})\n\n` : "";
+  }).join("");
+}
+
+function appendNewImages(markdown: string, value: unknown, seen: Set<string>) {
+  let result = markdown;
+  for (const url of collectImageUrls(value)) {
+    if (seen.has(url)) continue;
+    if (markdown.includes(url)) {
+      seen.add(url);
+      continue;
+    }
+    seen.add(url);
+    result += `\n\n![Image générée](${url})\n\n`;
+  }
+  return result;
+}
+
 /**
  * Transfère une requête chat/completions au fournisseur du modèle (OpenRouter
  * par défaut, ou un fournisseur personnalisé — voir `resolveModelUpstream`),
@@ -468,7 +523,13 @@ export async function forwardChatCompletion(
     const json = await upstream.json();
     const usage: Usage | undefined = json.usage;
     if (usage) await record(usage);
-    const text: string = json.choices?.[0]?.message?.content ?? "";
+    const message = json.choices?.[0]?.message;
+    const text = appendNewImages(
+      contentToMarkdown(message?.content),
+      message?.images ?? message,
+      new Set<string>(),
+    );
+    if (message) message.content = text;
     if (ctx.onFinish) await ctx.onFinish(text);
     // Toujours requestedModelId (ce que l'appelant a demandé, alias inclus),
     // jamais json.model (l'id réel renvoyé par l'upstream) — sinon un alias
@@ -485,6 +546,7 @@ export async function forwardChatCompletion(
   let sseBuffer = "";
   let usage: Usage | null = null;
   let fullText = "";
+  const seenImageUrls = new Set<string>();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
 
@@ -496,8 +558,18 @@ export async function forwardChatCompletion(
     try {
       const parsed = JSON.parse(data);
       if (parsed.usage) usage = parsed.usage;
-      const delta = parsed.choices?.[0]?.delta?.content;
-      if (typeof delta === "string") fullText += delta;
+      const deltaObject = parsed.choices?.[0]?.delta;
+      if (deltaObject) {
+        const delta = appendNewImages(
+          contentToMarkdown(deltaObject.content),
+          deltaObject.images ?? deltaObject,
+          seenImageUrls,
+        );
+        if (delta) {
+          deltaObject.content = delta;
+          fullText += delta;
+        }
+      }
       if (typeof parsed.model === "string") parsed.model = requestedModelId;
       return `data: ${JSON.stringify(parsed)}`;
     } catch {
