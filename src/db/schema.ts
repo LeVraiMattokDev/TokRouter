@@ -63,10 +63,16 @@ export const account = pgTable(
   providerId: text("provider_id").notNull(),
   // Better Auth 1.7 rattache l'identité d'un compte à son émetteur : le même
   // `accountId` peut exister chez deux fournisseurs différents sans collision.
-  // Pour l'authentification par mot de passe, la valeur est `local:credential`.
-  // Voir `migrations/20260830_better_auth_issuer.sql` pour le remplissage des
-  // lignes créées avant cette version.
-  issuer: text("issuer").notNull(),
+  //
+  // Colonne GÉNÉRÉE, et c'est essentiel : Better Auth ne renseigne pas ce
+  // champ à l'insertion, il laisse la base fournir la valeur. Déclarée
+  // simplement `NOT NULL`, elle recevait donc NULL et **toute inscription
+  // échouait en 500** — voir migrations/20260831_account_issuer_generated.sql.
+  // La dériver de `provider_id` reprend exactement la règle du remplissage
+  // initial et la rend impossible à oublier ou à faire diverger.
+  issuer: text("issuer")
+    .notNull()
+    .generatedAlwaysAs(sql`'local:' || "provider_id"`),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
