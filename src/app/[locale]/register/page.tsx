@@ -82,15 +82,16 @@ export default function RegisterPage() {
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">{t("registerTitle")}</h1>
         {serverError && (
-          <p className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
+          <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
             {serverError}
           </p>
         )}
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-name" className="block text-xs font-bold uppercase mb-1">
             {t("name")}
           </label>
           <input
+            id="register-name"
             name="name"
             type="text"
             required
@@ -98,17 +99,20 @@ export default function RegisterPage() {
             value={name}
             onChange={(e) => handleChange("name", e.target.value)}
             onBlur={handleBlur}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? "register-name-error" : undefined}
             className={`nb-input w-full ${errors.name ? "border-red bg-pink/20" : ""}`}
           />
           {errors.name && (
-            <p className="text-xs font-bold text-red mt-1">{errors.name}</p>
+            <p id="register-name-error" className="text-xs font-bold text-red mt-1">{errors.name}</p>
           )}
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-email" className="block text-xs font-bold uppercase mb-1">
             {t("email")}
           </label>
           <input
+            id="register-email"
             name="email"
             type="email"
             required
@@ -116,17 +120,20 @@ export default function RegisterPage() {
             value={email}
             onChange={(e) => handleChange("email", e.target.value)}
             onBlur={handleBlur}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "register-email-error" : undefined}
             className={`nb-input w-full ${errors.email ? "border-red bg-pink/20" : ""}`}
           />
           {errors.email && (
-            <p className="text-xs font-bold text-red mt-1">{errors.email}</p>
+            <p id="register-email-error" className="text-xs font-bold text-red mt-1">{errors.email}</p>
           )}
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-password" className="block text-xs font-bold uppercase mb-1">
             {t("password")}
           </label>
           <input
+            id="register-password"
             name="password"
             type="password"
             required
@@ -135,10 +142,12 @@ export default function RegisterPage() {
             value={password}
             onChange={(e) => handleChange("password", e.target.value)}
             onBlur={handleBlur}
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "register-password-error" : undefined}
             className={`nb-input w-full ${errors.password ? "border-red bg-pink/20" : ""}`}
           />
           {errors.password && (
-            <p className="text-xs font-bold text-red mt-1">{errors.password}</p>
+            <p id="register-password-error" className="text-xs font-bold text-red mt-1">{errors.password}</p>
           )}
         </div>
         <button

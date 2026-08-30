@@ -300,6 +300,7 @@
     "placeholder": "Envoyer un message…",
     "send": "Envoyer",
     "stop": "Arrêter",
+    "thinking": "Réflexion en cours…",
     "model": "Modèle",
     "otherModels": "Autres modèles",
     "emptyTitle": "Comment puis-je vous aider ?",

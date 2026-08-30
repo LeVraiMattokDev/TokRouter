@@ -69,15 +69,16 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">{t("loginTitle")}</h1>
         {serverError && (
-          <p className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
+          <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
             {serverError}
           </p>
         )}
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="login-email" className="block text-xs font-bold uppercase mb-1">
             {t("email")}
           </label>
           <input
+            id="login-email"
             name="email"
             type="email"
             required
@@ -85,17 +86,20 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => handleChange("email", e.target.value)}
             onBlur={handleBlur}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
             className={`nb-input w-full ${errors.email ? "border-red bg-pink/20" : ""}`}
           />
           {errors.email && (
-            <p className="text-xs font-bold text-red mt-1">{errors.email}</p>
+            <p id="login-email-error" className="text-xs font-bold text-red mt-1">{errors.email}</p>
           )}
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="login-password" className="block text-xs font-bold uppercase mb-1">
             {t("password")}
           </label>
           <input
+            id="login-password"
             name="password"
             type="password"
             required
@@ -103,10 +107,12 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => handleChange("password", e.target.value)}
             onBlur={handleBlur}
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "login-password-error" : undefined}
             className={`nb-input w-full ${errors.password ? "border-red bg-pink/20" : ""}`}
           />
           {errors.password && (
-            <p className="text-xs font-bold text-red mt-1">{errors.password}</p>
+            <p id="login-password-error" className="text-xs font-bold text-red mt-1">{errors.password}</p>
           )}
           <Link
             href="/forgot-password"

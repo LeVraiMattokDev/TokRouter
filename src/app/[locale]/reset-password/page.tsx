@@ -44,7 +44,7 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <p className="nb-flat bg-pink text-sm font-bold text-center px-3 py-3">
+        <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-3">
         {t("resetPasswordInvalidToken")}
       </p>
     );
@@ -52,7 +52,7 @@ function ResetPasswordForm() {
 
   if (done) {
     return (
-      <p className="nb-flat bg-green text-sm font-bold text-center px-3 py-3">
+      <p role="status" aria-live="polite" className="nb-flat bg-green text-sm font-bold text-center px-3 py-3">
         {t("resetPasswordSuccess")}
       </p>
     );
@@ -61,15 +61,16 @@ function ResetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {error && (
-        <p className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
+        <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
           {error}
         </p>
       )}
       <div>
-        <label className="block text-xs font-bold uppercase mb-1">
+        <label htmlFor="reset-password" className="block text-xs font-bold uppercase mb-1">
           {t("newPassword")}
         </label>
         <input
+          id="reset-password"
           type="password"
           required
           minLength={8}
@@ -80,10 +81,11 @@ function ResetPasswordForm() {
         />
       </div>
       <div>
-        <label className="block text-xs font-bold uppercase mb-1">
+        <label htmlFor="reset-password-confirmation" className="block text-xs font-bold uppercase mb-1">
           {t("confirmPassword")}
         </label>
         <input
+          id="reset-password-confirmation"
           type="password"
           required
           minLength={8}

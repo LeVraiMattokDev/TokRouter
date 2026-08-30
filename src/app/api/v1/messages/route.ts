@@ -9,6 +9,7 @@ import {
 } from "@/lib/anthropic-compat";
 import {
   checkModelAndBalance,
+  getBillingConfigurationError,
   recordUsageAndDebit,
   resolveModelAlias,
   resolveModelUpstream,
@@ -108,16 +109,41 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { baseUrl, headers, providerName } = await resolveModelUpstream(modelId);
+  const billingError = await getBillingConfigurationError(modelId);
+  if (billingError) {
+    return anthropicError(503, "api_error", billingError);
+  }
+
+  let upstreamConfig: Awaited<ReturnType<typeof resolveModelUpstream>>;
+  try {
+    upstreamConfig = await resolveModelUpstream(modelId);
+  } catch {
+    return anthropicError(
+      503,
+      "api_error",
+      "The provider configured for this model is unavailable.",
+    );
+  }
+  const { baseUrl, headers, providerName } = upstreamConfig;
   const openaiBody: Record<string, unknown> = { ...anthropicToOpenAI(body), model: modelId, usage: { include: true } };
   if (body.stream === true) {
     openaiBody.stream_options = { include_usage: true };
   }
-  const upstream = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(openaiBody),
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(openaiBody),
+      signal: AbortSignal.timeout(290_000),
+    });
+  } catch {
+    return anthropicError(
+      502,
+      "api_error",
+      `The model provider "${providerName}" is temporarily unreachable.`,
+    );
+  }
 
   if (!upstream.ok) {
     if (upstream.status === 401 || upstream.status === 403) {

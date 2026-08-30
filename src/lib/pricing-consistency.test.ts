@@ -5,7 +5,7 @@ import { TOPUP_MAX_EUROS, TOPUP_MIN_EUROS } from "./pricing";
 
 /**
  * These are source-level checks, not runtime ones: they make sure the
- * landing page and /pricing (which also handles the authenticated
+ * /pricing (which also handles the authenticated
  * subscribe/upgrade flow — /subscribe is just a redirect to it) read plans
  * through the same `@/lib/pricing` accessor instead of each running their
  * own drizzle query, which is how these pages silently drifted apart before
@@ -19,10 +19,10 @@ function readSource(relativePath: string): string {
 }
 
 describe("pricing source consistency", () => {
-  it("landing page sources plans from the shared pricing module", () => {
+  it("landing page does not reintroduce a second plans query", () => {
     const source = readSource("src/app/[locale]/page.tsx");
-    expect(source).toMatch(/getActivePlans/);
-    expect(source).toMatch(/from ["']@\/lib\/pricing["']/);
+    expect(source).not.toMatch(/getActivePlans|getPublicPricingData/);
+    expect(source).not.toMatch(/from ["']@\/lib\/pricing["']/);
   });
 
   it("/pricing sources plans from the shared pricing module", () => {

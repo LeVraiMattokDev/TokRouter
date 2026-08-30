@@ -47,6 +47,11 @@ export async function resolveModelUpstream(
         providerName: provider.name,
       };
     }
+    // Un modèle explicitement rattaché à un fournisseur ne doit jamais être
+    // envoyé à OpenRouter si ce fournisseur a été désactivé ou supprimé.
+    // Cette bascule silencieuse enverrait potentiellement le prompt au
+    // mauvais tiers et masquerait l'erreur de configuration.
+    throw new Error("Le fournisseur configuré pour ce modèle est indisponible.");
   }
 
   return { baseUrl: OPENROUTER_URL, headers: openRouterHeaders(), providerName: "OpenRouter" };
@@ -302,6 +307,35 @@ function pricedTokens(tokens: number, creditsPerMillion: number) {
   return (tokens / 1_000_000) * creditsPerMillion;
 }
 
+export function customModelNeedsExplicitPricing(model: {
+  providerId: string | null;
+  promptCreditPrice: string | null;
+  completionCreditPrice: string | null;
+}) {
+  return Boolean(
+    model.providerId &&
+    (nullableNumber(model.promptCreditPrice) === null ||
+      nullableNumber(model.completionCreditPrice) === null),
+  );
+}
+
+export async function getBillingConfigurationError(modelId: string): Promise<string | null> {
+  const [model] = await db
+    .select({
+      providerId: models.providerId,
+      promptCreditPrice: models.promptCreditPrice,
+      completionCreditPrice: models.completionCreditPrice,
+    })
+    .from(models)
+    .where(eq(models.id, modelId))
+    .limit(1);
+
+  if (model && customModelNeedsExplicitPricing(model)) {
+    return "Ce modèle personnalisé n'a pas encore de tarif configuré. Contactez l'administrateur.";
+  }
+  return null;
+}
+
 async function calculateCredits(modelId: string, usage: Usage) {
   const margin = await getMarginPercent();
   const globalBaseCredits = await getChatBaseCredits();
@@ -328,7 +362,14 @@ async function calculateCredits(modelId: string, usage: Usage) {
   // crédits explicite, on facturerait 0 par erreur plutôt que de débiter le
   // bon montant. On refuse d'exécuter la requête plutôt que sous-facturer en
   // silence — voir la contrainte "aucun débit silencieusement erroné".
-  if (model?.providerId && promptCustom === null && completionCustom === null) {
+  if (
+    model &&
+    customModelNeedsExplicitPricing({
+      providerId: model.providerId,
+      promptCreditPrice: model.promptCreditPrice,
+      completionCreditPrice: model.completionCreditPrice,
+    })
+  ) {
     throw new Error(
       `Modèle "${modelId}" rattaché à un fournisseur personnalisé sans tarif crédits configuré (Admin → Modèles).`,
     );
@@ -481,7 +522,22 @@ export async function forwardChatCompletion(
   const accessError = await checkModelAndBalance(modelId, ctx.userId);
   if (accessError) return accessError;
 
-  const { baseUrl, headers, providerName } = await resolveModelUpstream(modelId);
+  // Effectué avant tout appel fournisseur : un modèle impossible à facturer
+  // ne doit ni consommer l'API amont, ni livrer une réponse gratuite.
+  const billingError = await getBillingConfigurationError(modelId);
+  if (billingError) return openAiError(503, billingError, "model_pricing_unavailable");
+
+  let upstreamConfig: Awaited<ReturnType<typeof resolveModelUpstream>>;
+  try {
+    upstreamConfig = await resolveModelUpstream(modelId);
+  } catch {
+    return openAiError(
+      503,
+      "Le fournisseur configuré pour ce modèle est indisponible.",
+      "model_provider_unavailable",
+    );
+  }
+  const { baseUrl, headers, providerName } = upstreamConfig;
   // `model` est réécrit avec l'id réel : si l'appelant a utilisé un alias
   // public, le fournisseur upstream (OpenRouter ou personnalisé) doit
   // recevoir le véritable identifiant, jamais l'alias.
@@ -493,11 +549,21 @@ export async function forwardChatCompletion(
     requestBody.stream_options = { include_usage: true };
   }
 
-  const upstream = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(requestBody),
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(290_000),
+    });
+  } catch {
+    return openAiError(
+      502,
+      `The model provider "${providerName}" is temporarily unreachable.`,
+      "upstream_unavailable",
+    );
+  }
 
   if (!upstream.ok) {
     // 401/403 = notre clé serveur pour ce fournisseur est invalide, pas celle du client

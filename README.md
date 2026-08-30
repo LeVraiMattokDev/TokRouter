@@ -31,12 +31,12 @@ Les formats binaires anciens ou propriétaires non extractibles sont acceptés s
 # 1. Base de données
 docker compose up -d
 
-# 2. Variables d'environnement (déjà créé — compléter les clés)
+# 2. Variables d'environnement
 #    OPENROUTER_API_KEY  -> https://openrouter.ai/settings/keys
 #    STRIPE_SECRET_KEY   -> https://dashboard.stripe.com/test/apikeys
 #    STRIPE_WEBHOOK_SECRET (voir section Webhooks)
 #    ADMIN_EMAIL         -> l'inscription avec cet email donne le rôle admin
-cp .env.example .env   # si .env n'existe pas
+cp .env.example .env   # puis remplacer les valeurs d'exemple nécessaires
 
 # 3. Schéma de base
 npm run db:push

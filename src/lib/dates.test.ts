@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupConversationsByDate } from "./dates";
 
 const labels = { today: "Today", yesterday: "Yesterday", last7Days: "Last 7 days", older: "Older" };
@@ -8,6 +8,14 @@ function hoursAgo(h: number): Date {
 }
 
 describe("groupConversationsByDate", () => {
+  beforeEach(() => {
+    // Midi évite que `hoursAgo(1)` traverse minuit selon l'heure d'exécution
+    // du test. Le comportement testé reste le découpage calendaire local.
+    vi.setSystemTime(new Date(2026, 7, 30, 12, 0, 0));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
   it("buckets items into today/yesterday/last7Days/older", () => {
     const items = [
       { id: "a", updatedAt: hoursAgo(1) }, // today

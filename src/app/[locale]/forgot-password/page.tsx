@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
           {t("forgotPasswordTitle")}
         </h1>
         {sent ? (
-          <p className="nb-flat bg-green text-sm font-bold text-center px-3 py-3">
+          <p role="status" aria-live="polite" className="nb-flat bg-green text-sm font-bold text-center px-3 py-3">
             {t("forgotPasswordSuccess")}
           </p>
         ) : (
@@ -38,10 +38,11 @@ export default function ForgotPasswordPage() {
               {t("forgotPasswordDesc")}
             </p>
             <div>
-              <label className="block text-xs font-bold uppercase mb-1">
+              <label htmlFor="forgot-email" className="block text-xs font-bold uppercase mb-1">
                 {t("email")}
               </label>
               <input
+                id="forgot-email"
                 name="email"
                 type="email"
                 required
