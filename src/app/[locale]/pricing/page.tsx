@@ -21,6 +21,20 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 type Feature = { label: string; status?: "available" | "beta" | "coming-soon" };
 
+const FALLBACK_PRICING_DATA: Awaited<ReturnType<typeof getPublicPricingData>> = {
+  plans: [],
+  config: {
+    marginPercent: 30,
+    topupCentsPerCredit: 100,
+    topupMinEuros: 10,
+    topupMaxEuros: 500,
+    chatBaseCredits: 0,
+    freeTierCharLimit: 100,
+    freeTierMsgLimit: 5,
+    apiRateLimitPerMinute: 60,
+  },
+};
+
 function PlanFeatures({ features, locale }: { features: Feature[]; locale: string }) {
   return <ul className="plan-features">{features.map((feature) => <li key={feature.label}><span aria-hidden="true">✓</span><span>{feature.label}</span>{feature.status && <StatusPill status={feature.status} locale={locale} />}</li>)}</ul>;
 }
@@ -30,7 +44,10 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   setRequestLocale(locale);
   const fr = locale === "fr";
   const numberLocale = fr ? "fr-CH" : "en-CH";
-  const [session, pricingData] = await Promise.all([getSession(), getPublicPricingData()]);
+  const [session, pricingData] = await Promise.all([
+    getSession().catch(() => null),
+    getPublicPricingData().catch(() => FALLBACK_PRICING_DATA),
+  ]);
   const subscription = session ? await getUserSubscription(session.user.id) : null;
   const { plans: activePlans, config } = pricingData;
 

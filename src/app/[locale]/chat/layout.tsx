@@ -75,7 +75,7 @@ export default async function ChatLayout({
   });
 
   return (
-    <div className="h-full flex chat-layout-root">
+    <div className="h-full flex chat-layout-root app-workspace">
       {/* Mobile overlay */}
       <input type="checkbox" id="sidebar-toggle" className="peer hidden" />
       <label
@@ -83,13 +83,13 @@ export default async function ChatLayout({
         className="fixed inset-0 bg-ink/30 z-30 hidden peer-checked:block lg:hidden"
       />
 
-      <aside className="fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 border-r-2 border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
+      <aside className="app-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 border-r-2 border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
         {/* Le header du site est masqué sur mobile pendant le chat (voir
             globals.css) : on replie sa navigation ici, uniquement visible
             sous le point de rupture lg où ce header disparaît. */}
         <nav
           aria-label={tNav("home")}
-          className="lg:hidden flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-ink p-3 text-xs font-bold"
+          className="app-sidebar-mobile-nav lg:hidden flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-ink p-3 text-xs font-bold"
         >
           <Link href="/" className="hover:bg-yellow px-1">
             {tNav("home")}
@@ -116,12 +116,12 @@ export default async function ChatLayout({
           )}
           <LogoutButton label={tNav("logout")} />
         </nav>
-        <div className="p-3 border-b-2 border-ink">
+        <div className="app-sidebar-new p-3 border-b-2 border-ink">
           <Link href="/chat" className="nb-btn bg-blue w-full">
             + {t("newChat")}
           </Link>
         </div>
-        <nav aria-label={t("conversations")} className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
+        <nav aria-label={t("conversations")} className="app-conversation-nav flex-1 overflow-y-auto px-2 py-3 space-y-4">
           {convs.length === 0 && (
             <p className="text-xs text-muted text-center py-4 font-medium">
               {t("emptyTitle")}
@@ -136,7 +136,7 @@ export default async function ChatLayout({
                 {group.items.map((c) => (
                   <div
                     key={c.id}
-                    className="group flex items-center rounded-md border-2 border-transparent hover:border-ink hover:bg-paper focus-within:border-ink focus-within:bg-paper"
+                    className="app-conversation-row group flex items-center rounded-md border-2 border-transparent hover:border-ink hover:bg-paper focus-within:border-ink focus-within:bg-paper"
                   >
                     <Link
                       href={`/chat/${c.id}`}
@@ -151,7 +151,7 @@ export default async function ChatLayout({
             </div>
           ))}
         </nav>
-        <div className="border-t-2 border-ink p-3 text-sm">
+        <div className="app-sidebar-footer border-t-2 border-ink p-3 text-sm">
           {!isPaying ? (
             <Link
               href="/pricing"

@@ -301,8 +301,8 @@ export function ChatShell({
   }
 
   return (
-    <div className="h-full flex flex-col">
-      <header className="flex items-center gap-3 border-b-2 border-ink bg-card px-3 py-2.5 sm:px-4 sm:py-3">
+    <div className="app-chat-shell h-full flex flex-col">
+      <header className="app-chat-header flex items-center gap-3 border-b-2 border-ink bg-card px-3 py-2.5 sm:px-4 sm:py-3">
         <label
           htmlFor="sidebar-toggle"
           aria-label={t("openMenu")}
@@ -315,9 +315,9 @@ export function ChatShell({
         </p>
       </header>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="app-chat-scroll flex-1 overflow-y-auto">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center px-4 py-8 text-center">
+          <div className="app-chat-empty h-full flex flex-col items-center justify-center px-4 py-8 text-center">
             <div className="w-full max-w-xl">
               <h2 className="text-3xl font-black">{t("emptyTitle")}</h2>
               <p className="mx-auto mt-3 max-w-md font-medium text-muted">{t("emptySubtitle")}</p>
@@ -348,7 +348,7 @@ export function ChatShell({
             </div>
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+          <div className="app-message-list mx-auto max-w-3xl space-y-6 px-4 py-6">
             {messages.map((m, i) => {
               const requestedFormat = m.role === "assistant"
                 ? detectRequestedExportFormat(messages[i - 1]?.content ?? "")
@@ -360,7 +360,7 @@ export function ChatShell({
                   className={m.role === "user" ? "flex justify-end" : ""}
                 >
                 {m.role === "user" ? (
-                  <div className="max-w-[80%] nb-flat bg-blue/12 px-4 py-2.5 whitespace-pre-wrap font-medium">
+                  <div className="app-message-user max-w-[80%] nb-flat bg-blue/12 px-4 py-2.5 whitespace-pre-wrap font-medium">
                     <p>{m.content}</p>
                     {m.model && <span className="nb-tag mt-2 bg-card text-[10px]">{modelName(m.model, models)}</span>}
                     {m.attachments && m.attachments.length > 0 && (
@@ -374,7 +374,7 @@ export function ChatShell({
                     )}
                   </div>
                 ) : (
-                  <div>
+                  <div className="app-message-assistant">
                     {m.model && <span className="nb-tag mb-2 bg-blue text-[10px]">{modelName(m.model, models)}</span>}
                     <div className="prose-chat text-[15px]">
                     {renderedContent ? (
@@ -400,7 +400,7 @@ export function ChatShell({
         )}
       </div>
 
-      <footer className="bg-paper px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
+      <footer className="app-chat-composer-region bg-paper px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
         {error && (
           <div className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-bold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span>{error}</span>
@@ -422,7 +422,7 @@ export function ChatShell({
           className="mx-auto max-w-3xl"
         >
           <div
-            className={`nb-card bg-card p-2 sm:p-2.5 space-y-2 transition-shadow focus-within:[box-shadow:5px_5px_0_var(--blue)] ${draggingFiles ? "ring-4 ring-blue" : ""}`}
+            className={`app-chat-composer nb-card bg-card p-2 sm:p-2.5 space-y-2 transition-shadow ${draggingFiles ? "ring-2 ring-blue" : ""}`}
             onDragEnter={(event) => { event.preventDefault(); setDraggingFiles(true); }}
             onDragOver={(event) => event.preventDefault()}
             onDragLeave={(event) => {
@@ -464,7 +464,7 @@ export function ChatShell({
                 title={modelSupportsImages ? t("attachFile") : t("attachFileNoImages")}
                 className="nb-btn shrink-0 bg-yellow px-3 text-base"
               >
-                📎
+                +
               </button>
               <label htmlFor={inputId} className="sr-only">
                 {t("placeholder")}
@@ -513,7 +513,7 @@ export function ChatShell({
                   value={model}
                   onChange={(e) => handleModelChange(e.target.value)}
                   disabled={streaming || models.length === 0}
-                  className="min-w-0 max-w-[60vw] rounded-md border-2 border-ink bg-paper px-2 py-1 text-xs font-bold sm:max-w-xs"
+                  className="app-model-select min-w-0 max-w-[60vw] rounded-md border-2 border-ink bg-paper px-2 py-1 text-xs font-bold sm:max-w-xs"
                 >
                   {Object.entries(modelGroups).map(([category, options]) => (
                     <optgroup key={category} label={category}>
@@ -538,7 +538,7 @@ export function ChatShell({
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-ink/20 px-1 pt-2">
+            <div className="app-chat-tools flex flex-wrap items-center gap-2 border-t border-ink/20 px-1 pt-2">
               <span className="text-[11px] font-bold text-muted">{t("toolsLabel")}</span>
               <button
                 type="button"

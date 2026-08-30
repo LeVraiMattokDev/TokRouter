@@ -40,7 +40,7 @@ export default async function AdminLayout({
     <div className="min-h-screen max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-black sm:text-3xl">
-          <span className="bg-green px-2 border-2 border-ink rounded-md inline-block">
+          <span className="nb-tag bg-green px-2 inline-block">
             {t("title")}
           </span>
         </h1>
