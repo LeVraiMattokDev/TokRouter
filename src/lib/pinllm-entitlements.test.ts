@@ -65,6 +65,39 @@ describe("PinLLM entitlement contract", () => {
     ).toBe(false);
   });
 
+  it("keeps falsy optional fields in the signed payload, as PinLLM reconstructs them", () => {
+    // PinLLM (src-tauri/src/tokrouter.rs) inclut `effectiveAt`/`reason` dès
+    // qu'ils sont présents dans la réponse, sans regarder leur valeur. Les
+    // omettre ici sur un simple test de véracité produirait un payload signé
+    // différent de celui que le client reconstruit : signature invalide, et
+    // client basculé en `unavailable` — le tout sur une valeur légale.
+    const payload: PinllmUnsignedEntitlement = {
+      contractVersion: PINLLM_CONTRACT_VERSION,
+      status: "inactive",
+      edition: "free",
+      featureCodes: ["manualModels"],
+      issuedAt: 1_760_000_000_000,
+      expiresAt: 1_760_000_900_000,
+      subjectId: "subject",
+      keyId: "key",
+      signingKeyId: "2026-01",
+      reason: "subscription_ended",
+      effectiveAt: 0,
+    };
+    const canonical = JSON.parse(canonicalizeEntitlement(payload));
+    expect(canonical.effectiveAt).toBe(0);
+    expect(canonical.reason).toBe("subscription_ended");
+
+    // Un champ réellement absent doit rester absent : PinLLM ne l'ajoutera pas.
+    const withoutOptionals = canonicalizeEntitlement({
+      ...payload,
+      reason: undefined,
+      effectiveAt: undefined,
+    });
+    expect(Object.keys(JSON.parse(withoutOptionals))).not.toContain("effectiveAt");
+    expect(Object.keys(JSON.parse(withoutOptionals))).not.toContain("reason");
+  });
+
   it("derives stable opaque subject and key identifiers without exposing database ids", () => {
     const one = stableOpaqueIdentifierForTests("subject", "user-id", "test-secret");
     expect(one).toBe(stableOpaqueIdentifierForTests("subject", "user-id", "test-secret"));

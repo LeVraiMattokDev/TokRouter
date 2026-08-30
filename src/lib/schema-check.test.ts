@@ -14,10 +14,11 @@ function upToDate(): ColumnRow[] {
       rows.push({ table_name: name, column_name: column.name });
     }
   }
-  // Les deux tables de contenu ne sont contrôlées que par leur existence ;
-  // une colonne quelconque suffit à les faire apparaître dans le résultat.
+  // Ces tables ne sont contrôlées que par leur existence ; une colonne
+  // quelconque suffit à les faire apparaître dans le résultat.
   rows.push({ table_name: "changelog_entries", column_name: "id" });
   rows.push({ table_name: "subprocessors", column_name: "id" });
+  rows.push({ table_name: "pinllm_releases", column_name: "id" });
   return rows;
 }
 
@@ -55,6 +56,16 @@ describe("détection d'un schéma en retard", () => {
     expect(findGapsIn(rows).map((g) => g.object)).toEqual(["changelog_entries"]);
   });
 
+  // Sans ce contrôle, oublier la migration ne casse rien de visible pour un
+  // humain : c'est le parc PinLLM installé qui cesse silencieusement de
+  // recevoir ses mises à jour, pendant que /api/health répond `ok`.
+  it("signale la table des versions PinLLM absente, et sa migration dédiée", () => {
+    const rows = upToDate().filter((r) => r.table_name !== "pinllm_releases");
+    const gaps = findGapsIn(rows);
+    expect(gaps.map((g) => g.object)).toEqual(["pinllm_releases"]);
+    expect(gaps[0].migration).toBe("migrations/20260830_pinllm_releases.sql");
+  });
+
   // Le contrôle doit rester exact sans maintenance : les colonnes attendues
   // sont dérivées du schéma Drizzle, pas recopiées. Une liste tenue à la main
   // aurait cessé d'être à jour au premier champ ajouté — c'est-à-dire
@@ -79,6 +90,7 @@ describe("détection d'un schéma en retard", () => {
     expect(checkedTableNames().sort()).toEqual([
       "account",
       "changelog_entries",
+      "pinllm_releases",
       "subprocessors",
       "user",
     ]);

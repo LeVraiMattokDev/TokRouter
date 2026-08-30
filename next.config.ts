@@ -112,6 +112,20 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex" },
         ],
       },
+      {
+        // Seule exception au `no-store` ci-dessus : le binaire d'installation
+        // PinLLM. Il ne dépend d'aucune clé API (route publique), il est
+        // immuable — une version publiée est identifiée par un id qui ne
+        // désigne jamais un autre fichier — et il pèse plusieurs centaines de
+        // Mo : le laisser en `no-store` ferait retélécharger l'installeur
+        // entier à chaque reprise et interdirait tout cache CDN.
+        // Doit rester APRÈS `/api/:path*` : à clé d'en-tête égale, c'est la
+        // dernière règle qui correspond qui gagne.
+        source: "/api/v1/pinllm/updates/download/:id",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
 };

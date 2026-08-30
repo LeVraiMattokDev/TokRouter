@@ -27,14 +27,34 @@ export function isValidReleaseVersion(version: string): boolean {
   return VERSION_PATTERN.test(version);
 }
 
-/** Comparaison simple major.minor.patch — suffisant pour nos numéros de version internes. */
+/**
+ * Comparaison major.minor.patch, puis pré-version.
+ *
+ * `VERSION_PATTERN` accepte un suffixe (`0.2.0-beta.1`) : en ne comparant que
+ * les trois nombres, `0.2.0` et `0.2.0-beta.1` sortaient égaux, donc la version
+ * stable n'était jamais proposée à qui tournait déjà sur la bêta — un testeur
+ * restait bloqué sur sa pré-version indéfiniment. Règle semver : à nombres
+ * égaux, l'absence de suffixe l'emporte. Deux pré-versions différentes sont
+ * départagées par ordre alphabétique, ce qui suffit à nos suffixes.
+ */
 export function compareReleaseVersions(a: string, b: string): number {
-  const parse = (v: string) => v.split("-")[0].split(".").map((n) => Number(n));
-  const [aMajor, aMinor, aPatch] = parse(a);
-  const [bMajor, bMinor, bPatch] = parse(b);
-  if (aMajor !== bMajor) return aMajor - bMajor;
-  if (aMinor !== bMinor) return aMinor - bMinor;
-  return aPatch - bPatch;
+  const parse = (v: string) => {
+    const separator = v.indexOf("-");
+    const core = separator === -1 ? v : v.slice(0, separator);
+    const prerelease = separator === -1 ? "" : v.slice(separator + 1);
+    const [major, minor, patch] = core.split(".").map((n) => Number(n));
+    return { major, minor, patch, prerelease };
+  };
+  const left = parse(a);
+  const right = parse(b);
+  if (left.major !== right.major) return left.major - right.major;
+  if (left.minor !== right.minor) return left.minor - right.minor;
+  if (left.patch !== right.patch) return left.patch - right.patch;
+  if (left.prerelease === right.prerelease) return 0;
+  // Une version finale (sans suffixe) est postérieure à toutes ses pré-versions.
+  if (!left.prerelease) return 1;
+  if (!right.prerelease) return -1;
+  return left.prerelease < right.prerelease ? -1 : 1;
 }
 
 export const MAX_RELEASE_FILE_BYTES = 300 * 1024 * 1024;
