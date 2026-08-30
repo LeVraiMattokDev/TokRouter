@@ -3,10 +3,23 @@
  *
  * Sans ce contrôle, une variable manquante en production ne se manifeste qu'à
  * la première requête qui en dépend — un webhook Stripe rejeté, une session
- * qui ne se crée pas, un déchiffrement de clé fournisseur qui échoue — donc
- * après le passage en production, sur un cas particulier, avec un message
- * illisible. `assertProductionEnv` échoue au lancement du processus, avec la
- * liste complète de ce qui manque.
+ * qui ne se crée pas — donc après le passage en production, sur un cas
+ * particulier, avec un message illisible.
+ *
+ * Deux niveaux, et la frontière compte :
+ *
+ * - **Bloquant** : uniquement ce sans quoi aucune page ne peut être servie
+ *   (base de données, origine des sessions, secret de session). Le processus
+ *   s'arrête, parce qu'il ne pourrait de toute façon rien servir.
+ * - **Avertissement** : tout ce qui dégrade une fonctionnalité sans empêcher
+ *   le site de fonctionner (Stripe, SMTP, PinLLM, planificateur). Journalisé,
+ *   jamais bloquant.
+ *
+ * Cette frontière n'est pas théorique : une première version rangeait le
+ * secret PinLLM — une intégration entièrement optionnelle — parmi les
+ * variables obligatoires. Le processus s'est arrêté en boucle sous PM2 et le
+ * site entier est tombé, alors que seule `/api/v1/pinllm/*` était concernée.
+ * Une fonctionnalité manquante ne doit jamais devenir une panne totale.
  *
  * Appelé par `src/instrumentation.ts`, avant que le serveur n'accepte du
  * trafic.
@@ -32,71 +45,41 @@ export function collectProductionEnvProblems(
 ): EnvProblem[] {
   const problems: EnvProblem[] = [];
 
+  // Ne bloquent le démarrage que les variables sans lesquelles AUCUNE page ne
+  // peut être servie. Tout le reste dégrade une fonctionnalité et part en
+  // avertissement : arrêter un site qui fonctionne parce qu'une intégration
+  // optionnelle n'est pas configurée transforme une fonction manquante en
+  // panne totale, ce qui est strictement pire que le problème d'origine.
   const required: { name: string; reason: string }[] = [
-    { name: "DATABASE_URL", reason: "connexion PostgreSQL" },
-    { name: "NEXT_PUBLIC_APP_URL", reason: "URL publique utilisée dans les liens sortants" },
-    { name: "BETTER_AUTH_URL", reason: "origine de confiance pour les sessions" },
-    { name: "ADMIN_EMAIL", reason: "attribution du rôle administrateur à l'inscription" },
-    { name: "OPENROUTER_API_KEY", reason: "appel aux modèles" },
+    { name: "DATABASE_URL", reason: "connexion PostgreSQL — aucune page ne peut être rendue sans elle" },
+    { name: "NEXT_PUBLIC_APP_URL", reason: "URL publique utilisée dans les liens et les redirections" },
+    { name: "BETTER_AUTH_URL", reason: "origine de confiance : sans elle aucune session ne peut être créée" },
   ];
   for (const { name, reason } of required) {
     if (isBlank(env[name])) problems.push({ variable: name, reason: `manquante — ${reason}` });
   }
 
-  const secrets: { name: string; reason: string }[] = [
-    { name: "BETTER_AUTH_SECRET", reason: "signature des sessions" },
-    { name: "PINLLM_ENTITLEMENT_SUBJECT_SECRET", reason: "dérivation des identifiants PinLLM opaques" },
-  ];
-  for (const { name, reason } of secrets) {
-    const value = env[name];
-    if (isBlank(value)) {
-      problems.push({ variable: name, reason: `manquante — ${reason}` });
-    } else if (value!.trim().length < MIN_SECRET_LENGTH) {
-      problems.push({
-        variable: name,
-        reason: `trop courte (${value!.trim().length} caractères, ${MIN_SECRET_LENGTH} minimum) — ${reason}`,
-      });
-    } else if (/^replace-with/i.test(value!.trim())) {
-      problems.push({ variable: name, reason: `valeur d'exemple laissée en place — ${reason}` });
-    }
-  }
-
-  // Stripe : `isDevMode()` ne peut pas s'activer en production, donc une
-  // production sans clé Stripe renvoie une erreur à chaque tentative de
-  // paiement. Autant le dire au démarrage.
-  if (isBlank(env.STRIPE_SECRET_KEY)) {
+  // Un secret de session faible ou laissé à sa valeur d'exemple est une faille
+  // ouverte, pas une fonctionnalité manquante : il bloque.
+  const value = env.BETTER_AUTH_SECRET;
+  const reason = "signature des sessions";
+  if (isBlank(value)) {
+    problems.push({ variable: "BETTER_AUTH_SECRET", reason: `manquante — ${reason}` });
+  } else if (value!.trim().length < MIN_SECRET_LENGTH) {
     problems.push({
-      variable: "STRIPE_SECRET_KEY",
-      reason: "manquante — aucun paiement ni abonnement possible en production",
+      variable: "BETTER_AUTH_SECRET",
+      reason: `trop courte (${value!.trim().length} caractères, ${MIN_SECRET_LENGTH} minimum) — ${reason}`,
     });
-  } else if (env.STRIPE_SECRET_KEY!.startsWith("sk_test_")) {
-    problems.push({
-      variable: "STRIPE_SECRET_KEY",
-      reason: "clé de test (sk_test_…) utilisée en production",
-    });
-  }
-  if (isBlank(env.STRIPE_WEBHOOK_SECRET)) {
-    problems.push({
-      variable: "STRIPE_WEBHOOK_SECRET",
-      reason: "manquante — les webhooks Stripe seront tous rejetés, donc aucun crédit accordé après paiement",
-    });
-  }
-
-  // `DEV_MODE` est déjà neutralisé par `isDevMode()` en production, mais le
-  // laisser à true dans un .env de production signale une configuration
-  // copiée depuis le développement : les autres valeurs sont suspectes aussi.
-  if (env.DEV_MODE === "true") {
-    problems.push({
-      variable: "DEV_MODE",
-      reason: "à true en production — sans effet, mais signale un .env de développement recopié",
-    });
+  } else if (/^replace-with/i.test(value!.trim())) {
+    problems.push({ variable: "BETTER_AUTH_SECRET", reason: `valeur d'exemple laissée en place — ${reason}` });
   }
 
   // Les URL publiques doivent être en HTTPS : un cookie de session marqué
-  // `Secure` n'est pas renvoyé sur une origine http://.
+  // `Secure` n'est pas renvoyé sur une origine http://, donc personne ne peut
+  // rester connecté.
   for (const name of ["NEXT_PUBLIC_APP_URL", "BETTER_AUTH_URL"]) {
-    const value = env[name];
-    if (!isBlank(value) && !value!.startsWith("https://")) {
+    const url = env[name];
+    if (!isBlank(url) && !url!.startsWith("https://")) {
       problems.push({ variable: name, reason: "doit utiliser https:// en production" });
     }
   }
@@ -114,6 +97,41 @@ export function collectProductionEnvWarnings(
 ): EnvProblem[] {
   const warnings: EnvProblem[] = [];
 
+  if (isBlank(env.ADMIN_EMAIL)) {
+    warnings.push({
+      variable: "ADMIN_EMAIL",
+      reason: "absente — aucun compte ne recevra le rôle administrateur à l'inscription",
+    });
+  }
+  if (isBlank(env.OPENROUTER_API_KEY)) {
+    warnings.push({
+      variable: "OPENROUTER_API_KEY",
+      reason: "absente — le chat et l'API répondront en erreur, le reste du site fonctionne",
+    });
+  }
+  if (isBlank(env.STRIPE_SECRET_KEY)) {
+    warnings.push({
+      variable: "STRIPE_SECRET_KEY",
+      reason: "absente — aucun paiement ni abonnement possible",
+    });
+  } else if (env.STRIPE_SECRET_KEY!.startsWith("sk_test_")) {
+    warnings.push({
+      variable: "STRIPE_SECRET_KEY",
+      reason: "clé de test (sk_test_…) utilisée en production",
+    });
+  }
+  if (isBlank(env.STRIPE_WEBHOOK_SECRET)) {
+    warnings.push({
+      variable: "STRIPE_WEBHOOK_SECRET",
+      reason: "absente — les webhooks Stripe seront rejetés, donc aucun crédit accordé après paiement",
+    });
+  }
+  if (env.DEV_MODE === "true") {
+    warnings.push({
+      variable: "DEV_MODE",
+      reason: "à true en production — sans effet (`isDevMode()` le neutralise), mais signale un .env de développement recopié",
+    });
+  }
   if (isBlank(env.SMTP_HOST)) {
     warnings.push({
       variable: "SMTP_HOST",
@@ -125,6 +143,15 @@ export function collectProductionEnvWarnings(
     warnings.push({
       variable: "PROVIDER_KEY_ENCRYPTION_SECRET",
       reason: "absente — impossible d'ajouter un fournisseur personnalisé depuis l'administration",
+    });
+  }
+  // Intégration PinLLM : entièrement optionnelle. Ces secrets ne servent qu'aux
+  // routes /api/v1/pinllm/*, qui répondent 503 sans eux. Le reste du site n'en
+  // dépend pas — les exiger au démarrage a coûté une panne totale en production.
+  if (isBlank(env.PINLLM_ENTITLEMENT_SUBJECT_SECRET)) {
+    warnings.push({
+      variable: "PINLLM_ENTITLEMENT_SUBJECT_SECRET",
+      reason: "absente — /api/v1/pinllm/* répondra 503, le reste du site fonctionne",
     });
   }
   if (

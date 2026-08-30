@@ -110,12 +110,24 @@ reconstruire les piles d'appel.
 
 ## Validation de la configuration au démarrage
 
-`src/instrumentation.ts` refuse de démarrer une instance de production dont la
-configuration est incomplète (`src/lib/env.ts`) : secret manquant, trop court
-ou resté à sa valeur d'exemple, clé Stripe `sk_test_`, URL publique en
-`http://`. Sans ce contrôle, une variable oubliée ne se manifestait qu'à la
-première requête qui en dépend — un webhook rejeté, une session non créée —
-donc après la mise en production, sur un cas particulier.
+`src/instrumentation.ts` contrôle la configuration de production
+(`src/lib/env.ts`) avant le premier traitement de requête, sur deux niveaux.
+
+**Bloquant** : uniquement ce sans quoi aucune page ne peut être servie —
+`DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`, un
+`BETTER_AUTH_SECRET` réellement fort (32 caractères minimum, pas la valeur
+d'exemple), et des URL publiques en `https://` (un cookie `Secure` n'est pas
+renvoyé sur `http://`).
+
+**Avertissement** : Stripe, OpenRouter, SMTP, PinLLM, `CRON_SECRET`,
+`DEV_MODE` resté à `true`. Journalisés, jamais bloquants.
+
+La frontière entre les deux est une décision de sécurité, pas de confort : une
+première version rangeait le secret PinLLM parmi les variables obligatoires,
+et le site entier est tombé en production alors que seules trois routes en
+dépendaient. Refuser de servir est justifié quand l'instance ne peut de toute
+façon rien servir de correct ; au-delà, la disponibilité l'emporte. N'ajoutez
+une variable à la liste bloquante qu'à cette condition.
 
 ## Conservation et effacement des données
 

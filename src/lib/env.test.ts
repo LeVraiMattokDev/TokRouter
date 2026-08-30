@@ -29,10 +29,41 @@ describe("validation de la configuration de production", () => {
   it("signale chaque variable obligatoire manquante", () => {
     const env = validEnv();
     delete env.DATABASE_URL;
-    delete env.OPENROUTER_API_KEY;
+    delete env.BETTER_AUTH_URL;
     const variables = collectProductionEnvProblems(env).map((p) => p.variable);
     expect(variables).toContain("DATABASE_URL");
-    expect(variables).toContain("OPENROUTER_API_KEY");
+    expect(variables).toContain("BETTER_AUTH_URL");
+  });
+
+  // Régression : une première version rangeait le secret PinLLM parmi les
+  // variables obligatoires. Le processus s'arrêtait en boucle sous PM2 et le
+  // site entier tombait, alors que seule /api/v1/pinllm/* en dépend.
+  it("ne bloque pas le démarrage sur une intégration optionnelle non configurée", () => {
+    const env = validEnv();
+    delete env.PINLLM_ENTITLEMENT_SUBJECT_SECRET;
+    delete env.STRIPE_SECRET_KEY;
+    delete env.STRIPE_WEBHOOK_SECRET;
+    delete env.OPENROUTER_API_KEY;
+    delete env.ADMIN_EMAIL;
+
+    expect(collectProductionEnvProblems(env)).toEqual([]);
+
+    const warned = collectProductionEnvWarnings(env).map((w) => w.variable);
+    expect(warned).toContain("PINLLM_ENTITLEMENT_SUBJECT_SECRET");
+    expect(warned).toContain("STRIPE_SECRET_KEY");
+    expect(warned).toContain("OPENROUTER_API_KEY");
+    expect(warned).toContain("ADMIN_EMAIL");
+  });
+
+  it("ne bloque que sur ce qui empêche de servir la moindre page", () => {
+    // La liste bloquante doit rester courte et justifiable : tout ajout ici
+    // transforme une configuration incomplète en site hors ligne.
+    const blocking = ["DATABASE_URL", "NEXT_PUBLIC_APP_URL", "BETTER_AUTH_URL", "BETTER_AUTH_SECRET"];
+    for (const variable of blocking) {
+      const env = validEnv();
+      delete env[variable];
+      expect(collectProductionEnvProblems(env).map((p) => p.variable)).toContain(variable);
+    }
   });
 
   it("refuse un secret trop court", () => {
@@ -53,13 +84,14 @@ describe("validation de la configuration de production", () => {
     expect(problem?.reason).toContain("valeur d'exemple");
   });
 
-  it("refuse une clé Stripe de test en production", () => {
+  it("avertit d'une clé Stripe de test sans arrêter le site", () => {
     const env = validEnv();
     env.STRIPE_SECRET_KEY = "sk_test_abcdef";
-    const problem = collectProductionEnvProblems(env).find(
-      (p) => p.variable === "STRIPE_SECRET_KEY",
+    expect(collectProductionEnvProblems(env)).toEqual([]);
+    const warning = collectProductionEnvWarnings(env).find(
+      (w) => w.variable === "STRIPE_SECRET_KEY",
     );
-    expect(problem?.reason).toContain("clé de test");
+    expect(warning?.reason).toContain("clé de test");
   });
 
   it("refuse une URL publique en http", () => {
@@ -72,10 +104,11 @@ describe("validation de la configuration de production", () => {
     expect(problem?.reason).toContain("https://");
   });
 
-  it("signale DEV_MODE laissé actif", () => {
+  it("signale DEV_MODE laissé actif, en avertissement", () => {
     const env = validEnv();
     env.DEV_MODE = "true";
-    expect(collectProductionEnvProblems(env).map((p) => p.variable)).toContain("DEV_MODE");
+    expect(collectProductionEnvProblems(env)).toEqual([]);
+    expect(collectProductionEnvWarnings(env).map((w) => w.variable)).toContain("DEV_MODE");
   });
 
   it("classe l'absence de planificateur en avertissement, pas en blocage", () => {
