@@ -85,7 +85,7 @@ export function ModelsManager({ models, providers, labels }: { models: ModelRow[
   }, [models, query, onlyEnabled]);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un modèle…" className="nb-input min-w-0 flex-1" />
         <label className="flex items-center gap-2 text-sm font-bold whitespace-nowrap"><input type="checkbox" checked={onlyEnabled} onChange={(event) => setOnlyEnabled(event.target.checked)} className="nb-check" /> {labels.enabled}</label>
@@ -108,7 +108,7 @@ export function ModelsManager({ models, providers, labels }: { models: ModelRow[
         </table>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:hidden">{filtered.map((model) => <ModelCard key={model.id} model={model} labels={labels} />)}</div>
+      <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:hidden">{filtered.map((model) => <ModelCard key={model.id} model={model} labels={labels} />)}</div>
       {filtered.length === 0 && <div className="nb-card p-8 text-center font-medium text-muted">Aucun modèle trouvé.</div>}
       <p className="text-xs font-medium text-muted">{labels.modelPricingHelp}</p>
     </div>
@@ -192,8 +192,8 @@ function ModelCard({ model, labels }: { model: ModelRow; labels: Labels }) {
     setDeleting(true);
     try { await deleteCustomModelAction(model.id); router.refresh(); } finally { setDeleting(false); }
   }
-  return <article className="nb-card p-4">
-    <div className="flex gap-3"><div className="flex shrink-0 flex-col gap-2 border-r-2 border-ink pr-3"><label className="text-center text-[10px] font-black"><input type="checkbox" defaultChecked={model.enabled} className="nb-check mx-auto mb-1 block" onChange={async (event) => { await setModelEnabledAction(model.id, event.target.checked); router.refresh(); }} />{labels.enabled}</label><label className="text-center text-[10px] font-black"><input type="checkbox" defaultChecked={model.freeTierAccess} className="nb-check mx-auto mb-1 block" onChange={async (event) => { await setModelFreeTierAccessAction(model.id, event.target.checked); router.refresh(); }} />{labels.freeTierAccess}</label></div><div className="min-w-0 flex-1"><p className="font-bold">{model.displayName || model.name}</p><p className="mt-0.5 truncate font-mono text-xs text-muted">{model.id}</p>{model.apiAlias && <p className="mt-0.5 truncate font-mono text-xs text-ink">↳ {model.apiAlias}</p>}<div className="mt-2 flex flex-wrap gap-1"><span className="nb-tag text-xs">{model.category ?? "Non classé"}</span><ProviderBadge providerName={model.providerName} />{model.contextLength && <span className="nb-tag bg-paper text-xs">{formatNumber(model.contextLength)} ctx</span>}</div></div></div>
+  return <article className="nb-card w-full min-w-0 p-4">
+    <div className="flex min-w-0 gap-3"><div className="flex shrink-0 flex-col gap-2 border-r-2 border-ink pr-3"><label className="text-center text-xs font-black"><input type="checkbox" defaultChecked={model.enabled} className="nb-check mx-auto mb-1 block" onChange={async (event) => { await setModelEnabledAction(model.id, event.target.checked); router.refresh(); }} />{labels.enabled}</label><label className="text-center text-xs font-black"><input type="checkbox" defaultChecked={model.freeTierAccess} className="nb-check mx-auto mb-1 block" onChange={async (event) => { await setModelFreeTierAccessAction(model.id, event.target.checked); router.refresh(); }} />{labels.freeTierAccess}</label></div><div className="min-w-0 flex-1"><p className="font-bold">{model.displayName || model.name}</p><p className="mt-0.5 truncate font-mono text-xs text-muted">{model.id}</p>{model.apiAlias && <p className="mt-0.5 truncate font-mono text-xs text-ink">↳ {model.apiAlias}</p>}<div className="mt-2 flex flex-wrap gap-1"><span className="nb-tag text-xs">{model.category ?? "Non classé"}</span><ProviderBadge providerName={model.providerName} />{model.contextLength && <span className="nb-tag bg-paper text-xs">{formatNumber(model.contextLength)} ctx</span>}</div></div></div>
     <div className="mt-4 grid grid-cols-2 gap-3 border-y border-ink/20 py-3 text-xs"><div><span className="text-muted">Usage 30j</span><p className="font-bold">{formatNumber(model.requests)} req.</p><p className="text-muted">{formatNumber(model.promptTokens + model.completionTokens)} tokens</p></div><div><span className="text-muted">Prix fournisseur</span><p className="font-bold">{perMillion(model.promptPrice)} in</p><p>{perMillion(model.completionPrice)} out</p></div></div>
     <div className="mt-4 flex gap-2"><button type="button" onClick={() => setEditing((open) => !open)} className="nb-btn bg-blue flex-1 text-sm">{editing ? "Fermer l’édition" : "Modifier ce modèle"}</button>{model.providerId && <button disabled={deleting} type="button" onClick={remove} className="nb-btn bg-red text-sm disabled:opacity-50">{deleting ? "…" : labels.delete}</button>}</div>
     {editing && <div className="mt-4 border-t-2 border-ink pt-4"><ModelEditor values={values} setValues={setValues} labels={labels} saving={saving} error={error} onSave={save} onCancel={() => setEditing(false)} showCapabilityToggles={Boolean(model.providerId)} /></div>}
