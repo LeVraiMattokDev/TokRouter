@@ -8,6 +8,8 @@ type Labels = {
   codePlaceholder: string;
   claim: string;
   success: string;
+  /** Repli quand l'action ne renvoie pas de message : était « Erreur » en dur. */
+  genericError: string;
 };
 
 export function ClaimCodeForm({ labels }: { labels: Labels }) {
@@ -29,7 +31,7 @@ export function ClaimCodeForm({ labels }: { labels: Labels }) {
       setCode("");
       router.refresh();
     } catch (err) {
-      setError((err as Error).message || "Erreur");
+      setError((err as Error).message || labels.genericError);
     } finally {
       setBusy(false);
     }

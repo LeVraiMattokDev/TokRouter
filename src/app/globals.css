@@ -1216,6 +1216,12 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .architecture-section,
 .comparison-section { padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
 .centered-section-copy { max-width: 49rem; margin-inline: auto; text-align: center; }
+/* `text-align` ne centre que le texte, pas la boîte qui le contient. Les
+ * titres reçoivent plus bas un `max-width` en `ch` : sans marge automatique,
+ * leur boîte reste collée à gauche et seules les lignes paraissent centrées,
+ * ce qui donne un bloc visiblement bancal. Centrer les enfants ici évite
+ * d'avoir à y penser à chaque nouvelle contrainte de largeur. */
+.centered-section-copy > * { margin-inline: auto; }
 .centered-section-copy > p { max-width: 42rem; margin: 1.2rem auto 0; color: var(--muted-ink); font-weight: 500; line-height: 1.7; }
 .architecture-visual { display: grid; gap: 2rem; max-width: 58rem; margin: 3rem auto 0; padding: clamp(1rem, 4vw, 2rem); }
 .architecture-flow { display: grid; justify-items: center; }
@@ -1252,7 +1258,9 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .pricing-teaser-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 
 .final-ecosystem-cta { margin-bottom: clamp(5rem, 10vw, 9rem); text-align: center; }
-.final-ecosystem-cta h2 { font-size: clamp(3rem, 8vw, 7rem); }
+/* Même piège que `.centered-section-copy` : le titre est contraint en `ch`
+ * plus bas, il lui faut une marge automatique pour que sa boîte se centre. */
+.final-ecosystem-cta h2 { margin-inline: auto; font-size: clamp(3rem, 8vw, 7rem); }
 .final-ecosystem-cta > p { max-width: 40rem; margin: 1.2rem auto 0; color: var(--muted-ink); font-size: 1.1rem; font-weight: 500; }
 .final-ecosystem-cta > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 2rem; }
 
@@ -1369,7 +1377,9 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   .primary-nav-cta,
   .login-link { display: inline-flex; }
   .footer-shell { grid-template-columns: 0.8fr 1.2fr; }
-  .footer-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Trois groupes, trois colonnes : la quatrième déclarée laissait un vide
+   * en bout de rangée. */
+  .footer-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1100px) {
@@ -1426,7 +1436,15 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .developer-section { display: grid; gap: 2rem; align-items: start; padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
 .developer-section-copy h2 { max-width: 14ch; margin-top: 0.8rem; font-size: clamp(2.2rem, 5vw, 4.5rem); font-weight: 600; letter-spacing: -0.055em; line-height: 1; }
 .developer-section-copy p { max-width: 38rem; margin-top: 1rem; color: var(--muted-ink); font-weight: 500; line-height: 1.65; }
-.api-example { min-width: 0; }
+/* Le `pre` générique a une marge verticale mais aucune marge latérale : posé
+ * dans une carte, il touchait les bords gauche et droite tout en laissant un
+ * blanc en haut et en bas — c'est ce décalage qui donnait l'impression d'un
+ * bloc qui déborde. Ici le code occupe pleinement le haut de la carte, et la
+ * légende est rattachée par un filet, comme dans les autres maquettes
+ * produit (voir `.auto-demo > .demo-note`). */
+.api-example { display: flex; min-width: 0; flex-direction: column; overflow: hidden; }
+.api-example pre { margin: 0; border: 0; border-radius: 0; padding: 1.25rem 1.4rem; }
+.api-example > .demo-note { border-top: 1px solid var(--line); padding: 0.8rem 1.4rem; }
 .endpoint-section { padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
 .endpoint-table-wrap { overflow-x: auto; margin-top: 3rem; padding-bottom: 0.5rem; }
 .endpoint-table { width: 100%; min-width: 45rem; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden; }
@@ -2902,9 +2920,25 @@ body.mobile-menu-open { overflow: hidden; }
   .legal-document table { display: block; overflow-x: auto; table-layout: auto; }
   .footer-shell { gap: 1.75rem; padding-block: 2rem 1.5rem; }
   .footer-brand-block > p { margin-top: 0.65rem; }
-  .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
-  .footer-nav > div:first-child { display: none; }
+  /* La colonne Produits était masquée ici pour gagner de la place. Depuis
+   * que le header n'expose plus qu'un menu, c'était le dernier chemin vers
+   * PinLLM, TokRouter et PinCode sur mobile : on la garde et on laisse la
+   * grille se réorganiser. */
+  .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1.25rem; }
   .footer-legal-row { display: grid; justify-content: start; padding-block: 1rem; }
+
+  /* Cibles tactiles. `--control-lg` (32 px) est dimensionné pour un pointeur
+   * précis ; au doigt il faut 44 px (WCAG 2.5.5). On ne touche qu'aux
+   * contrôles réellement tapés, pas aux étiquettes ni aux pastilles d'état. */
+  .nb-btn,
+  .nb-input,
+  .mobile-menu-trigger,
+  .login-link,
+  .nav-direct-link,
+  .locale-switch,
+  .nav-popover > button { min-height: 2.75rem; }
+  .locale-switch { min-width: 2.75rem; height: 2.75rem; }
+  .nb-btn { padding-inline: 1rem; }
 }
 
 @media (max-width: 420px) {

@@ -221,6 +221,10 @@ export function ArchitectureVisual({ locale }: { locale: string }) {
         <div><dt>Providers</dt><dd>{fr ? "Les modèles." : "The models."}</dd></div>
         <div><dt>MCP</dt><dd>{fr ? "Les outils." : "The tools."}</dd></div>
       </dl>
+      {/* Le schéma dessinait « Context Engine » comme un composant existant
+          alors que le Context Vault et la compression sont à venir. Les autres
+          visuels portent tous une note de ce type. */}
+      <p className="demo-note">{fr ? "Schéma d’ensemble. La passerelle, le catalogue et les API sont en service ; le Context Engine et la sélection automatique sont à venir." : "Overview diagram. The gateway, catalog, and APIs are live; the Context Engine and automatic selection are coming soon."}</p>
     </div>
   );
 }

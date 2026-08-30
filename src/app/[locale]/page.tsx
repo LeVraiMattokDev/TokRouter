@@ -35,6 +35,9 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           <div className="hero-actions">
             <Link href={session ? "/settings" : "/register"} className="nb-btn nb-btn-lg bg-yellow">{session ? (fr ? "Créer ou gérer une clé" : "Create or manage a key") : (fr ? "Créer un compte pour gérer une clé" : "Create an account to manage a key")}</Link>
             <Link href="/pinllm" className="nb-btn nb-btn-lg bg-card">{fr ? "Voir PinLLM" : "View PinLLM"}</Link>
+            {/* L'accueil ne menait nulle part vers l'abonnement : un visiteur
+                décidé à payer devait deviner l'entrée « Tarifs » du menu. */}
+            <Link href="/pricing" className="text-link">{fr ? "Voir les tarifs" : "View pricing"}</Link>
           </div>
           <div className="hero-metrics" aria-label={fr ? "Éléments disponibles" : "Available parts"}>
             {[

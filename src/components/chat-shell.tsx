@@ -197,7 +197,7 @@ export function ChatShell({
         const message =
           res.status === 402 && code === "subscription_required"
             ? t("subscriptionRequired")
-            : (data?.error?.message ?? (res.status === 402 ? t("noCredits") : "Erreur"));
+            : (data?.error?.message ?? (res.status === 402 ? t("noCredits") : t("genericError")));
         setError(message);
         setErrorCode(code ?? null);
         setMessages((m) => m.slice(0, -1));
@@ -259,7 +259,7 @@ export function ChatShell({
           return m;
         });
       } else {
-        setError("Erreur de connexion");
+        setError(t("connectionError"));
         setErrorCode("connection_error");
         setMessages((m) => {
           const last = m[m.length - 1];

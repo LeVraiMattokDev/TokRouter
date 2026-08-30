@@ -110,6 +110,7 @@ export default async function SettingsPage({
             codePlaceholder: t("claimCodePlaceholder"),
             claim: t("claimCodeSubmit"),
             success: t("claimCodeSuccess", { credits: "{credits}" }),
+            genericError: t("claimCodeError"),
           }}
         />
       </section>
@@ -174,6 +175,9 @@ export default async function SettingsPage({
                 cancelSubscription: t("cancelSubscription"),
                 cancelSubscriptionConfirm: t("cancelSubscriptionConfirm"),
                 cancelSubscriptionExplain: t("cancelSubscriptionExplain"),
+                back: t("cancelSubscriptionBack"),
+                genericError: t("cancelSubscriptionError"),
+                networkError: t("cancelSubscriptionNetworkError"),
               }}
             />
           )}
