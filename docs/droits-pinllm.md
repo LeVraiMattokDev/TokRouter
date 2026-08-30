@@ -3,7 +3,7 @@ title: "Droits PinLLM"
 summary: "Accès aux fonctionnalités PinLLM signé par TokRouter."
 locale: "fr"
 published: true
-order: 70
+order: 9
 ---
 
 # Droits PinLLM

@@ -147,7 +147,11 @@
     "resetPasswordButton": "Reset password",
     "resetPasswordSuccess": "Password updated. Redirecting to login…",
     "resetPasswordInvalidToken": "Invalid or expired link. Request a new one.",
-    "passwordMismatch": "Passwords do not match."
+    "passwordMismatch": "Passwords do not match.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordRequirements": "Use at least 8 characters.",
+    "legalNotice": "By creating an account, you acknowledge that you have read the Terms of Use and Privacy Policy."
   },
   "subscribe": {
     "currentPlan": "Current plan",
@@ -246,12 +250,14 @@
     "service_database": "Database",
     "service_payments": "Payments (Stripe)",
     "service_models": "Model provider",
+    "service_provider": "Model provider access",
     "state_operational": "Operational",
     "state_maintenance": "Maintenance",
     "state_degraded": "Degraded",
     "state_down": "Down",
     "paymentsConfigNote": "Configuration check, not a live network call.",
-    "footnote": "This page does not keep an uptime history: it reflects the state at load time. Incidents shown above are manually declared by the team."
+    "footnote": "This page does not keep an uptime history: it reflects the state at load time. Incidents shown above are manually declared by the team.",
+    "lastChecked": "Last checked: {date}"
   },
   "about": {
     "badge": "About",
@@ -582,6 +588,12 @@
     "freeTierYes": "Available",
     "noModels": "No models enabled yet.",
     "pricingUnit": "Indicative prices in credits per 1,000,000 tokens (1 credit = 1 USD billed). Actual billing uses each model's exact cost, generally identical to these values.",
-    "otherModels": "Other"
+    "otherModels": "Other",
+    "errorTitle": "The model catalog is temporarily unavailable",
+    "errorDescription": "TokRouter could not load the enabled models. The rest of the site remains available. You can retry or check the Status page.",
+    "retry": "Try again",
+    "retrying": "Retrying…",
+    "tableLabel": "Model catalog and pricing",
+    "scrollHint": "On small screens, scroll the table horizontally."
   }
 }

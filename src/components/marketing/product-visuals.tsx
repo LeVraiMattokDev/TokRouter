@@ -160,12 +160,10 @@ export function LocalVisual({ locale }: { locale: string }) {
   return (
     <div className="local-visual product-mockup">
       <div className="local-engines">{["Ollama", "LM Studio", "llama.cpp", "vLLM"].map((name) => <span key={name}>{name}</span>)}</div>
-      <div className="local-metrics">
-        <div><span>{fr ? "Requêtes locales" : "Local requests"}</span><strong>84%</strong></div>
-        <div><span>{fr ? "Requêtes cloud" : "Cloud requests"}</span><strong>16%</strong></div>
-        <div><span>{fr ? "Économie API" : "API savings"}</span><strong>CHF 31.84</strong></div>
+      <div className="local-routing-concept">
+        <span>{fr ? "Tâche locale" : "Local task"}</span><i aria-hidden="true">→</i><span>{fr ? "Politique explicite" : "Explicit policy"}</span><i aria-hidden="true">→</i><span>{fr ? "Local ou cloud" : "Local or cloud"}</span>
       </div>
-      <p className="demo-note">{fr ? "Exemple de démonstration uniquement. Le routage local est à venir." : "Demonstration example only. Local routing is coming soon."}</p>
+      <p className="demo-note">{fr ? "Interface conceptuelle. Le routage local est à venir et aucune économie n’est garantie." : "Conceptual interface. Local routing is coming soon and no savings are guaranteed."}</p>
     </div>
   );
 }
@@ -201,13 +199,10 @@ export function TeamVisual({ locale }: { locale: string }) {
   return (
     <div className="team-visual product-mockup">
       <header><div><span className="routing-label">Workspace</span><strong>PinStudio</strong></div><StatusPill status="coming-soon" locale={locale} /></header>
-      <div className="team-stats">
-        <div><span>Budget</span><strong>CHF 76 / CHF 100</strong><i><b style={{ width: "76%" }} /></i></div>
-        <div><span>{fr ? "Membres" : "Members"}</span><strong>12</strong></div>
-        <div><span>Providers</span><strong>4</strong></div>
-        <div><span>TokRouter savings</span><strong>CHF 48</strong></div>
+      <div className="team-concept-list">
+        {[fr ? "Rôles et permissions" : "Roles and permissions", fr ? "Budgets partagés" : "Shared budgets", fr ? "Accès aux modèles" : "Model access", fr ? "Journal d’audit" : "Audit log"].map((item) => <span key={item}>{item}</span>)}
       </div>
-      <p className="demo-note">{fr ? "Données fictives de démonstration. Les fonctions équipe sont à venir." : "Fictional demonstration data. Team features are coming soon."}</p>
+      <p className="demo-note">{fr ? "Interface conceptuelle. Les fonctions équipe sont à venir." : "Conceptual interface. Team features are coming soon."}</p>
     </div>
   );
 }

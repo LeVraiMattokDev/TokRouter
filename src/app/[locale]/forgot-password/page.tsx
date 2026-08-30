@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="auth-shell flex items-center justify-center px-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">
           {t("forgotPasswordTitle")}

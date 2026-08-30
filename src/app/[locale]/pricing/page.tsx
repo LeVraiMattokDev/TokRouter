@@ -36,7 +36,7 @@ const FALLBACK_PRICING_DATA: Awaited<ReturnType<typeof getPublicPricingData>> = 
 };
 
 function PlanFeatures({ features, locale }: { features: Feature[]; locale: string }) {
-  return <ul className="plan-features">{features.map((feature) => <li key={feature.label}><span aria-hidden="true">✓</span><span>{feature.label}</span>{feature.status && <StatusPill status={feature.status} locale={locale} />}</li>)}</ul>;
+  return <ul className="plan-features">{features.map((feature) => <li key={feature.label}><span className={feature.status === "available" ? "feature-check" : "feature-neutral"} aria-hidden="true">{feature.status === "available" ? "✓" : "•"}</span><span>{feature.label}</span>{feature.status && <StatusPill status={feature.status} locale={locale} />}</li>)}</ul>;
 }
 
 export default async function PricingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -71,6 +71,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       </section>
 
       <section className="marketing-section pinllm-plans" aria-label="PinLLM plans">
+        <div className="planned-plans-heading"><span className="eyebrow">PinLLM</span><h2>{fr ? "Base actuelle et offres prévues." : "Current foundation and planned plans."}</h2></div>
         <article className="pricing-card">
           <header><div><span className="eyebrow">PINLLM FREE</span><h2>0 CHF</h2></div><StatusPill status={PINLLM_PRICING.free.status} locale={locale} /></header>
           <p>{fr ? "La base disponible aujourd’hui, sous la forme du chat TokRouter actuel." : "The foundation available today through the current TokRouter chat."}</p>
@@ -78,15 +79,17 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
           <Link href="/chat" className="nb-btn bg-blue">{fr ? "Ouvrir le chat" : "Open the chat"} →</Link>
         </article>
 
+        <div className="planned-only-label"><span className="eyebrow">{fr ? "Prévu" : "Planned"}</span><p>{fr ? "PinLLM Pro et Team ne sont pas disponibles à l’achat. Les montants en CHF sont des prix cibles pour un produit suisse, distincts des offres TokRouter configurées dans Stripe." : "PinLLM Pro and Team are not available for purchase. CHF amounts are target prices for a Swiss product and are separate from the TokRouter plans configured in Stripe."}</p></div>
+
         <article className="pricing-card pricing-card-featured">
-          <header><div><span className="eyebrow">PINLLM PRO</span><h2>{PINLLM_PRICING.pro.monthlyPriceChf.toLocaleString(numberLocale, { minimumFractionDigits: 2 })} CHF<small>/month</small></h2></div><StatusPill status={PINLLM_PRICING.pro.status} locale={locale} /></header>
+          <header><div><span className="eyebrow">PINLLM PRO</span><h2>{PINLLM_PRICING.pro.monthlyPriceChf.toLocaleString(numberLocale, { minimumFractionDigits: 2 })} CHF<small>{fr ? "/mois" : "/month"}</small></h2></div><StatusPill status={PINLLM_PRICING.pro.status} locale={locale} /></header>
           <p>{fr ? `Prix cible modifiable. L’option lifetime à ${PINLLM_PRICING.pro.lifetimePriceChf} CHF reste envisagée, mais n’est pas activée.` : `Editable target price. The ${PINLLM_PRICING.pro.lifetimePriceChf} CHF lifetime option remains under consideration and is not active.`}</p>
           <PlanFeatures features={proFeatures} locale={locale} />
           <a href="mailto:contact@mattok.ch?subject=PinLLM%20Pro%20waitlist" className="nb-btn bg-yellow" data-event="Join Waitlist">{fr ? "Rejoindre la liste d’attente" : "Join waitlist"} →</a>
         </article>
 
         <article className="pricing-card">
-          <header><div><span className="eyebrow">PINLLM TEAM</span><h2>{PINLLM_PRICING.team.targetMonthlyRangeChf[0]}–{PINLLM_PRICING.team.targetMonthlyRangeChf[1]} CHF<small>/user/month</small></h2></div><StatusPill status={PINLLM_PRICING.team.status} locale={locale} /></header>
+          <header><div><span className="eyebrow">PINLLM TEAM</span><h2>{PINLLM_PRICING.team.targetMonthlyRangeChf[0].toLocaleString(numberLocale)}–{PINLLM_PRICING.team.targetMonthlyRangeChf[1].toLocaleString(numberLocale)} CHF<small>{fr ? "/utilisateur/mois" : "/user/month"}</small></h2></div><StatusPill status={PINLLM_PRICING.team.status} locale={locale} /></header>
           <p>{fr ? "Fourchette cible, pas un tarif contractuel. Aucun système de licence équipe n’est encore actif." : "Target range, not a contractual price. No team licensing system is active yet."}</p>
           <PlanFeatures features={teamFeatures} locale={locale} />
           <a href="mailto:contact@mattok.ch?subject=PinLLM%20Team" className="nb-btn bg-card">{fr ? "Nous contacter" : "Contact us"} →</a>
@@ -94,10 +97,10 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       </section>
 
       <section className="marketing-section current-service-pricing">
-        <div className="centered-section-copy"><span className="eyebrow">TokRouter today</span><h2>{fr ? "Offres API réellement configurées." : "Currently configured API plans."}</h2><p>{fr ? `Ces offres proviennent de la configuration commerciale réelle et utilisent le checkout Stripe existant. La marge courante affichée par le produit est de ${config.marginPercent} % sur le coût fournisseur exact.` : `These offers come from the real commercial configuration and use the existing Stripe checkout. The product currently displays a ${config.marginPercent}% margin on exact provider cost.`}</p></div>
+        <div className="centered-section-copy"><span className="eyebrow">TokRouter today</span><h2>{fr ? "Offres API réellement configurées." : "Currently configured API plans."}</h2><p>{fr ? `Ces offres proviennent de la configuration commerciale réelle et utilisent le checkout Stripe existant. Leur devise est celle enregistrée pour chaque offre dans Stripe, tandis que les prix cibles PinLLM sont affichés en CHF. La marge courante est de ${config.marginPercent} % sur le coût fournisseur exact.` : `These offers come from the real commercial configuration and use the existing Stripe checkout. Their currency is the one stored for each Stripe plan, while PinLLM target prices are shown in CHF. The current margin is ${config.marginPercent}% on exact provider cost.`}</p></div>
         {activePlans.length === 0 ? <div className="empty-commercial-state"><StatusPill status="coming-soon" locale={locale} /><p>{fr ? "Aucune offre TokRouter active n’est configurée. Aucun checkout n’est affiché." : "No active TokRouter plan is configured. No checkout is displayed."}</p></div> : <div className="current-plan-grid">{activePlans.map((plan) => {
           const isCurrent = subscription?.planId === plan.id;
-          return <article key={plan.id} className="current-plan-card"><header><h3>{plan.name}</h3>{isCurrent && <StatusPill status="available" locale={locale} />}</header>{plan.description && <p>{plan.description}</p>}<strong>{(plan.priceCents / 100).toLocaleString(numberLocale, { style: "currency", currency: plan.currency.toUpperCase() })}<small>/month</small></strong><span>{Number(plan.creditsPerMonth).toLocaleString(numberLocale)} {fr ? "crédits inclus" : "credits included"}</span>{!session ? <Link href="/register" className="nb-btn bg-blue">{fr ? "Créer un compte" : "Create account"}</Link> : isCurrent ? <span className="current-plan-label">{fr ? "Offre actuelle" : "Current plan"}</span> : <SubscribeButton planId={plan.id} label={fr ? "Choisir cette offre" : "Choose this plan"} variant="subscribe" />}</article>;
+          return <article key={plan.id} className="current-plan-card"><header><h3>{plan.name}</h3>{isCurrent && <StatusPill status="available" locale={locale} />}</header>{plan.description && <p>{fr ? plan.description : "A currently configured TokRouter API plan."}</p>}<strong>{(plan.priceCents / 100).toLocaleString(numberLocale, { style: "currency", currency: plan.currency.toUpperCase() })}<small>{fr ? "/mois" : "/month"}</small></strong><span>{Number(plan.creditsPerMonth).toLocaleString(numberLocale)} {fr ? "crédits inclus" : "credits included"}</span>{!session ? <Link href="/register" className="nb-btn bg-blue">{fr ? "Créer un compte" : "Create account"}</Link> : isCurrent ? <span className="current-plan-label">{fr ? "Offre actuelle" : "Current plan"}</span> : <SubscribeButton planId={plan.id} label={fr ? "Choisir cette offre" : "Choose this plan"} variant="subscribe" />}</article>;
         })}</div>}
       </section>
 

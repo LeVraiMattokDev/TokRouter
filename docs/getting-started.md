@@ -47,5 +47,5 @@ in your application.
 ## Next step
 
 When you're ready to use TokRouter from your own application, create a key
-in **Settings → API keys**, then follow the [Connect the API](./connect-the-api.md)
+in **Settings → API keys**, then follow the [Connect the API](/en/docs/connect-the-api)
 guide.

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
 import { isDevMode } from "@/lib/dev-mode";
 import { getStatusIncidentMessage } from "@/lib/settings";
+import { statusCheckedAt } from "@/lib/dates";
 
 // Les checks (DB, fournisseur de modèles) sont réels mais coûtent une requête
 // réseau/DB : on les rafraîchit au maximum une fois par minute plutôt qu'à
@@ -72,15 +73,18 @@ export default async function StatusPage({
   setRequestLocale(locale);
   const t = await getTranslations("status");
 
-  const [db_, incidentMessage, models] = await Promise.all([
+  const [db_, incidentMessage, modelProvider] = await Promise.all([
     checkDatabase(),
-    getStatusIncidentMessage(),
+    getStatusIncidentMessage().catch(() => null),
     checkModelProvider(),
   ]);
   const payments = checkPayments();
   // Le dashboard/API dépendent de la même base : si elle répond, l'app répond
   // (le simple fait de rendre cette page le confirme déjà).
   const app = db_.state;
+  const modelCatalog =
+    STATE_RANK[db_.state] > STATE_RANK[modelProvider] ? db_.state : modelProvider;
+  const checkedAt = statusCheckedAt(locale);
 
   const services: { key: string; state: ServiceState; note?: string }[] = [
     { key: "api", state: app },
@@ -88,7 +92,8 @@ export default async function StatusPage({
     { key: "dashboard", state: app },
     { key: "database", state: db_.state, note: db_.latencyMs !== null ? `${db_.latencyMs} ms` : undefined },
     { key: "payments", state: payments, note: t("paymentsConfigNote") },
-    { key: "models", state: models },
+    { key: "models", state: modelCatalog },
+    { key: "provider", state: modelProvider },
   ];
 
   const overall = services.reduce<ServiceState>(
@@ -101,6 +106,7 @@ export default async function StatusPage({
       <span className="nb-tag bg-blue mb-4 inline-block">{t("badge")}</span>
       <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
       <p className="mt-4 text-muted font-medium leading-relaxed">{t("subtitle")}</p>
+      <p className="status-checked-at"><span aria-hidden="true" />{t("lastChecked", { date: checkedAt })}</p>
 
       <div className={`nb-card p-6 mt-8 ${STATE_COLOR[overall]}`}>
         <p className="font-black text-lg">{t(`overall_${overall}`)}</p>

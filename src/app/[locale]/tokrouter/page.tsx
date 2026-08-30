@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { CapabilityGrid, ProductPageHero, StatusLegend, type Capability } from "@/components/marketing/product-page";
-import { ArchitectureVisual, CostVisual, QualityVisual } from "@/components/marketing/product-visuals";
+import { ArchitectureVisual } from "@/components/marketing/product-visuals";
 import { RoutingVisual } from "@/components/marketing/routing-visual";
 import { MarketingSection, QuoteLine } from "@/components/marketing/section";
 import { PRODUCT_STATUS } from "@/lib/product-marketing";
@@ -49,14 +49,6 @@ export default async function TokRouterPage({ params }: { params: Promise<{ loca
 
       <MarketingSection id="routing" kicker="Routing" title={fr ? "Le routage doit être une décision explicable." : "Routing should be an explainable decision."} description={<><p>{fr ? "La cible est une politique qui compare capacités, coût, vitesse et qualité, expose son choix et permet un contrôle par profil." : "The target is a policy that compares capabilities, cost, speed, and quality, exposes its choice, and allows profile-level control."}</p><QuoteLine>{fr ? "Vous choisissez le but. TokRouter choisit le modèle." : "You choose the goal. TokRouter chooses the model."}</QuoteLine></>} status={PRODUCT_STATUS.autoModel} locale={locale}>
         <RoutingVisual compact />
-      </MarketingSection>
-
-      <MarketingSection kicker="Cost" title={fr ? "Le modèle premium n’est pas toujours la bonne valeur par défaut." : "The premium model is not always the right default."} description={<p>{fr ? "TokRouter suit déjà le coût exact remonté par le fournisseur et applique une marge publique. La sélection automatique d’un modèle moins cher reste une fonction à venir." : "TokRouter already tracks the exact cost reported by the provider and applies a public margin. Automatic selection of a less expensive model remains a coming-soon capability."}</p>} status={PRODUCT_STATUS.automaticCostOptimization} locale={locale} reverse>
-        <CostVisual locale={locale} />
-      </MarketingSection>
-
-      <MarketingSection kicker="Quality Target" title={fr ? "Optimiser sous une contrainte de qualité." : "Optimize under a quality constraint."} description={<p>{fr ? "Le Quality Target prévu recherchera le candidat le moins cher qui atteint un seuil défini, avec une provenance claire des scores." : "The planned Quality Target will look for the least expensive candidate that reaches a defined threshold, with clear score provenance."}</p>} status={PRODUCT_STATUS.qualityTarget} locale={locale}>
-        <QualityVisual locale={locale} />
       </MarketingSection>
 
       <section className="marketing-section architecture-section"><div className="centered-section-copy"><span className="eyebrow">Architecture</span><h2>{fr ? "Indépendant par API. Intégré dans PinLLM." : "Independent by API. Integrated into PinLLM."}</h2><p>{fr ? "La même passerelle sert le chat web, les clients API, le CLI de développement et, à terme, les décisions automatiques de PinLLM." : "The same gateway serves the web chat, API clients, the development CLI, and eventually PinLLM automatic decisions."}</p></div><ArchitectureVisual locale={locale} /></section>

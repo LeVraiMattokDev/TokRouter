@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { AutoModelDemo } from "@/components/marketing/auto-model-demo";
 import { CapabilityGrid, ProductPageHero, StatusLegend, type Capability } from "@/components/marketing/product-page";
-import { ContextVisual, CouncilVisual, LocalVisual, PrivacyFlowVisual, TeamVisual, WorkspaceVisual } from "@/components/marketing/product-visuals";
+import { PrivacyFlowVisual, WorkspaceVisual } from "@/components/marketing/product-visuals";
 import { MarketingSection, QuoteLine } from "@/components/marketing/section";
 import { PRODUCT_STATUS } from "@/lib/product-marketing";
 
@@ -27,18 +27,9 @@ export default async function PinLLMPage({ params }: { params: Promise<{ locale:
     { name: "Files", status: PRODUCT_STATUS.files, description: fr ? "Images, PDF, documents Office, archives et fichiers de code avec extraction de contenu." : "Images, PDFs, Office documents, archives, and code files with content extraction." },
     { name: "Auto Model", status: PRODUCT_STATUS.autoModel, description: fr ? "Sélection automatique selon le but, les capacités, la qualité, le coût et la vitesse." : "Automatic selection based on the goal, capabilities, quality, cost, and speed." },
     { name: "PinCode", status: PRODUCT_STATUS.pinCode, description: fr ? "Agent de développement en aperçu CLI, actuellement nommé TokCode dans le dépôt." : "Development agent in CLI preview, currently named TokCode in the repository." },
-    { name: "Council", status: PRODUCT_STATUS.council, description: fr ? "Consultation indépendante de plusieurs modèles et synthèse des désaccords." : "Independent consultation of multiple models and synthesis of disagreements." },
-    { name: "Context Vault", status: PRODUCT_STATUS.contextVault, description: fr ? "Contexte persistant indépendant du modèle et organisé par projet." : "Model-independent persistent context organized by project." },
-    { name: "Context Debugger", status: PRODUCT_STATUS.contextDebugger, description: fr ? "Inspection de ce que le modèle reçoit, de sa provenance et de son coût contextuel." : "Inspection of what the model receives, where it came from, and its context cost." },
-    { name: "Smart Compression", status: PRODUCT_STATUS.smartCompression, description: fr ? "Compression du contexte selon la tâche tout en conservant les informations importantes." : "Task-aware context compression while retaining important information." },
-    { name: "Replay", status: PRODUCT_STATUS.replay, description: fr ? "Relancer un prompt avec un autre modèle ou une autre politique de routage." : "Replay a prompt with another model or routing policy." },
-    { name: "Compare & Merge", status: PRODUCT_STATUS.compareMerge, description: fr ? "Comparer plusieurs réponses et fusionner les meilleurs éléments." : "Compare multiple responses and merge their strongest elements." },
     { name: "MCP", status: PRODUCT_STATUS.mcp, description: fr ? "Configuration MCP disponible dans le CLI bêta. Galerie et permissions PinLLM à venir." : "MCP configuration is available in the beta CLI. PinLLM gallery and permissions are coming soon." },
     { name: "Skills", status: PRODUCT_STATUS.skills, description: fr ? "Chargeur de Skills disponible dans le CLI bêta. Interface PinLLM à venir." : "Skills loader available in the beta CLI. PinLLM interface is coming soon." },
-    { name: "Workspaces", status: PRODUCT_STATUS.workspaces, description: fr ? "Espaces personnels et partagés avec contexte, politiques et accès dédiés." : "Personal and shared spaces with dedicated context, policies, and access." },
-    { name: "User BYOK", status: PRODUCT_STATUS.userByok, description: fr ? "Clés fournisseur propres à chaque utilisateur. Non disponible dans l’implémentation actuelle." : "Provider keys owned by each user. Not available in the current implementation." },
-    { name: "Local Models", status: PRODUCT_STATUS.localRouting, description: fr ? "Routage Ollama, LM Studio, llama.cpp et vLLM selon la politique choisie." : "Routing to Ollama, LM Studio, llama.cpp, and vLLM based on the selected policy." },
-    { name: "Budgets", status: PRODUCT_STATUS.userBudgets, description: fr ? "Plafonds mensuels et prise en compte du budget dans la sélection." : "Monthly limits and budget-aware model selection." },
+    { name: fr ? "Feuille de route avancée" : "Advanced roadmap", status: "coming-soon", description: fr ? "Council, Context Vault, Debugger, compression, Replay, Compare & Merge, workspaces, BYOK, modèles locaux et budgets sont regroupés dans la feuille de route, sans multiplier les promesses visuelles." : "Council, Context Vault, Debugger, compression, Replay, Compare & Merge, workspaces, BYOK, local models, and budgets are grouped in the roadmap without multiplying visual promises." },
   ];
 
   return (
@@ -55,20 +46,8 @@ export default async function PinLLMPage({ params }: { params: Promise<{ locale:
         <AutoModelDemo locale={locale} />
       </MarketingSection>
 
-      <MarketingSection kicker="Council" title={fr ? "Plusieurs avis. Une recommandation lisible." : "Multiple opinions. One readable recommendation."} description={<p>{fr ? "Council est prévu pour les décisions où un second avis compte. Il fera ressortir les divergences avant de produire une synthèse." : "Council is designed for decisions where a second opinion matters. It will surface divergence before producing a synthesis."}</p>} status={PRODUCT_STATUS.council} locale={locale} reverse>
-        <CouncilVisual locale={locale} />
-      </MarketingSection>
-
-      <MarketingSection id="context" kicker="Context" title={fr ? "Votre contexte vous suit." : "Your context follows you."} description={<p>{fr ? "Le Context Vault, le Debugger et Smart Compression formeront une couche de contexte portable entre les modèles. L’historique actuel reste stocké côté serveur par conversation et n’est pas encore un vault transversal." : "Context Vault, Debugger, and Smart Compression will form a portable context layer across models. Current history remains stored server-side per conversation and is not yet a cross-model vault."}</p>} status={PRODUCT_STATUS.contextVault} locale={locale}>
-        <ContextVisual locale={locale} />
-      </MarketingSection>
-
       <MarketingSection kicker="Privacy" title={fr ? "Une confidentialité décrite avec précision." : "Privacy described precisely."} description={<p>{fr ? "Les requêtes actuelles passent par l’infrastructure TokRouter et sont transmises au fournisseur sélectionné. Les conversations web et les journaux d’usage sont stockés selon la politique de confidentialité. Le BYOK utilisateur et le mode local ne sont pas encore disponibles." : "Current requests pass through TokRouter infrastructure and are transmitted to the selected provider. Web conversations and usage logs are stored as described in the privacy policy. User BYOK and local mode are not yet available."}</p>} status={PRODUCT_STATUS.userByok} locale={locale} reverse>
         <PrivacyFlowVisual locale={locale} />
-      </MarketingSection>
-
-      <MarketingSection kicker="Local + Teams" title={fr ? "Du poste personnel au workspace d’équipe." : "From a personal machine to a team workspace."} description={<p>{fr ? "Les modèles locaux, les budgets et les workspaces partagés sont une même extension logique : contrôler où le travail s’exécute, combien il coûte et qui peut y accéder." : "Local models, budgets, and shared workspaces are one logical extension: control where work runs, what it costs, and who can access it."}</p>} status={PRODUCT_STATUS.teams} locale={locale}>
-        <div className="stacked-visuals"><LocalVisual locale={locale} /><TeamVisual locale={locale} /></div>
       </MarketingSection>
     </main>
   );

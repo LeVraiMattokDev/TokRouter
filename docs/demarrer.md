@@ -34,4 +34,4 @@ La page **Modèles** indique les identifiants API, le contexte disponible, les c
 
 ## Prochaine étape
 
-Lorsque vous souhaitez utiliser TokRouter depuis votre application, créez une clé dans **Paramètres → Clés API**, puis suivez le guide [Connecter l'API](./connecter-api.md).
+Lorsque vous souhaitez utiliser TokRouter depuis votre application, créez une clé dans **Paramètres → Clés API**, puis suivez le guide [Connecter l'API](/docs/connecter-api).

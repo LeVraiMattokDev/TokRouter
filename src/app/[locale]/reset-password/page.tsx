@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
+import { PasswordField } from "@/components/password-field";
 
 function ResetPasswordForm() {
   const t = useTranslations("auth");
@@ -65,36 +66,8 @@ function ResetPasswordForm() {
           {error}
         </p>
       )}
-      <div>
-        <label htmlFor="reset-password" className="block text-xs font-bold uppercase mb-1">
-          {t("newPassword")}
-        </label>
-        <input
-          id="reset-password"
-          type="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="nb-input w-full"
-        />
-      </div>
-      <div>
-        <label htmlFor="reset-password-confirmation" className="block text-xs font-bold uppercase mb-1">
-          {t("confirmPassword")}
-        </label>
-        <input
-          id="reset-password-confirmation"
-          type="password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          className="nb-input w-full"
-        />
-      </div>
+      <PasswordField id="reset-password" label={t("newPassword")} value={password} onChange={setPassword} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} help={t("passwordRequirements")} />
+      <PasswordField id="reset-password-confirmation" label={t("confirmPassword")} value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} />
       <button
         type="submit"
         disabled={loading}
@@ -109,7 +82,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   const t = useTranslations("auth");
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="auth-shell flex items-center justify-center px-4">
       <div className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">
           {t("resetPasswordTitle")}

@@ -63,4 +63,4 @@ export ANTHROPIC_BASE_URL=https://tokrouter.mattok.ch/api
 Send a short request to an enabled model first. A `401` error usually means
 a missing, invalid, or revoked key. A `404` error means an incorrect model
 identifier. A `402` error means an insufficient balance. See
-[Error handling](./error-handling.md) for the full list.
+[Error handling](/en/docs/error-handling) for the full list.

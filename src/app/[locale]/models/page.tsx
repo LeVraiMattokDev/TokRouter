@@ -9,6 +9,7 @@ import {
   getChatBaseCredits,
   getMarginPercent,
 } from "@/lib/settings";
+import { RetryButton } from "@/components/retry-button";
 
 export async function generateMetadata({
   params,
@@ -40,8 +41,7 @@ export default async function ModelsPage({
   setRequestLocale(locale);
   const t = await getTranslations("models");
 
-  const [enabledModels, margin, globalBaseCredits, rateLimitPerMinute] =
-    await Promise.all([
+  const catalog = await Promise.all([
       db
         .select()
         .from(models)
@@ -50,7 +50,37 @@ export default async function ModelsPage({
       getMarginPercent(),
       getChatBaseCredits(),
       getApiRateLimitPerMinute(),
-    ]);
+    ]).then(
+      ([enabledModels, margin, globalBaseCredits, rateLimitPerMinute]) => ({
+        enabledModels,
+        margin,
+        globalBaseCredits,
+        rateLimitPerMinute,
+      }),
+      () => null,
+    );
+
+  if (!catalog) {
+    return (
+      <main className="page-shell models-page">
+        <div className="page-intro">
+          <span className="nb-tag bg-blue">{t("badge")}</span>
+          <h1>{t("title")}</h1>
+          <p>{t("subtitle")}</p>
+        </div>
+        <section className="service-error" role="alert" aria-live="polite">
+          <span className="service-state-icon" aria-hidden="true">!</span>
+          <div>
+            <h2>{t("errorTitle")}</h2>
+            <p>{t("errorDescription")}</p>
+            <RetryButton label={t("retry")} pendingLabel={t("retrying")} />
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  const { enabledModels, margin, globalBaseCredits, rateLimitPerMinute } = catalog;
 
   const rows = enabledModels.map((m) => {
     const { promptRate, completionRate } = estimateDisplayRates(m, margin);
@@ -72,7 +102,7 @@ export default async function ModelsPage({
   });
 
   return (
-    <div className="min-h-screen max-w-5xl mx-auto px-4 py-12 sm:px-6 sm:py-16">
+    <main className="page-shell models-page">
       <div className="max-w-2xl">
         <span className="nb-tag bg-blue mb-4 inline-block">{t("badge")}</span>
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
@@ -92,7 +122,7 @@ export default async function ModelsPage({
         </div>
       </div>
 
-      <div className="nb-card mt-8 overflow-x-auto">
+      <div className="responsive-table" tabIndex={0} role="region" aria-label={t("tableLabel")}>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left border-b-2 border-ink bg-card">
@@ -165,9 +195,11 @@ export default async function ModelsPage({
         </table>
       </div>
 
+      <p className="table-scroll-hint">{t("scrollHint")}</p>
+
       <p className="mt-4 text-xs text-muted font-medium leading-relaxed">
         {t("pricingUnit")}
       </p>
-    </div>
+    </main>
   );
 }

@@ -54,7 +54,7 @@ format:
 
 - A failed request never charges your credits: billing only happens after a
   successful response containing the exact usage (see
-  [Credits and billing](./credits-and-billing.md)).
+  [Credits and billing](/en/docs/credits-and-billing)).
 - A 401/403 error from the model provider (misconfiguration on TokRouter's
   side) is never presented to you as a problem with **your** API key: it
   always returns `502` with `upstream_auth_error` / `api_error`.

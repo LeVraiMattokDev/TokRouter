@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getSession } from "@/lib/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -18,6 +19,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   setRequestLocale(locale);
   const fr = locale === "fr";
+  const session = await getSession().catch(() => null);
 
   return (
     <main className="marketing-page">
@@ -31,7 +33,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               : "PinLLM is the local workspace. TokRouter provides a model catalog, one API key, and OpenAI-compatible endpoints."}
           </p>
           <div className="hero-actions">
-            <Link href="/settings" className="nb-btn nb-btn-lg bg-yellow">{fr ? "Créer ou gérer une clé" : "Create or manage a key"}</Link>
+            <Link href={session ? "/settings" : "/register"} className="nb-btn nb-btn-lg bg-yellow">{session ? (fr ? "Créer ou gérer une clé" : "Create or manage a key") : (fr ? "Créer un compte pour gérer une clé" : "Create an account to manage a key")}</Link>
             <Link href="/pinllm" className="nb-btn nb-btn-lg bg-card">{fr ? "Voir PinLLM" : "View PinLLM"}</Link>
           </div>
           <div className="hero-metrics" aria-label={fr ? "Éléments disponibles" : "Available parts"}>
@@ -53,7 +55,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
       <section className="marketing-section capability-section" aria-labelledby="connection-title">
         <div className="centered-section-copy">
-          <span className="eyebrow">Connexion</span>
+          <span className="eyebrow">{fr ? "Connexion" : "Connection"}</span>
           <h2 id="connection-title">{fr ? "Une activation claire, puis une clé API." : "Clear activation, then one API key."}</h2>
           <p>{fr ? "La bêta actuelle demande d’abord une licence PinLLM valide. La clé TokRouter est ensuite conservée par PinLLM dans le trousseau du système pour charger le catalogue, envoyer les requêtes et synchroniser les droits. Elle n’est copiée ni dans le navigateur ni dans le workspace." : "The current beta first requires a valid PinLLM license. PinLLM then keeps the TokRouter key in the operating system credential store to load the catalog, make requests, and synchronize access. It is copied neither to the browser nor to the workspace."}</p>
         </div>

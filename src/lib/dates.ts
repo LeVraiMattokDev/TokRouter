@@ -9,6 +9,14 @@ export function daysFromNow(days: number): Date {
   return new Date(Date.now() + days * 24 * 3600 * 1000);
 }
 
+export function statusCheckedAt(locale: string): string {
+  return new Intl.DateTimeFormat(locale === "fr" ? "fr-CH" : "en-CH", {
+    dateStyle: "medium",
+    timeStyle: "medium",
+    timeZone: "Europe/Zurich",
+  }).format(new Date());
+}
+
 export type ConversationGroupLabels = {
   today: string;
   yesterday: string;

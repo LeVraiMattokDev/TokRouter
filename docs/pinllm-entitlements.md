@@ -3,7 +3,7 @@ title: "PinLLM entitlements"
 summary: "Signed feature access for the PinLLM desktop client."
 locale: "en"
 published: true
-order: 70
+order: 9
 ---
 
 # PinLLM entitlements
