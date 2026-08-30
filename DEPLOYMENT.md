@@ -92,7 +92,7 @@ démarrable avec un `.env` minimal.
 CPU, zero-downtime reload) :
 
 ```bash
-npm ci --include=dev    # voir « Installation des dépendances » ci-dessous
+npm ci
 npm run build
 pm2 start ecosystem.config.js
 pm2 reload tokrouter   # déploiement sans coupure
@@ -106,18 +106,25 @@ montre l'état réel plutôt qu'un « online » trompeur.
 
 ### Installation des dépendances
 
-Utilisez **`npm ci --include=dev`**, pas `npm ci` seul.
+`@tailwindcss/postcss` et `tailwindcss` sont volontairement déclarés dans
+`dependencies`, pas dans `devDependencies`.
 
-Le build a besoin de `@tailwindcss/postcss` et `tailwindcss`, qui sont des
-`devDependencies`. Si l'environnement du shell porte `NODE_ENV=production`, ou
-si un `.npmrc` contient `omit=dev` / `production=true`, `npm ci` les omet et le
-build échoue sur :
+La convention veut qu'un outil de build soit une `devDependency` — elle
+suppose qu'on construit en CI et qu'on déploie l'artefact. Ici le build tourne
+**sur le serveur de production** : ces paquets sont donc nécessaires au
+déploiement lui-même. Les laisser en `devDependencies` a coûté deux échecs de
+build consécutifs sur :
 
 ```
 Error: Cannot find module '@tailwindcss/postcss'
 ```
 
-Pour vérifier la configuration du serveur :
+parce que l'installation les retirait. Un `npm install` sur ce serveur affiche
+d'ailleurs `removed 318 packages` : npm y est configuré pour omettre les
+dépendances de développement, via `NODE_ENV=production` dans l'environnement
+ou `omit=dev` / `production=true` dans un `.npmrc`.
+
+Pour voir laquelle des deux :
 
 ```bash
 echo "NODE_ENV=$NODE_ENV"
@@ -125,8 +132,15 @@ npm config get omit
 npm config get production
 ```
 
-Le drapeau `--include=dev` rend l'installation correcte quelle que soit cette
-configuration.
+Avec ce classement, `npm ci` suffit et le build passe quelle que soit cette
+configuration. Les outils qui ne servent qu'au développement (ESLint, Vitest,
+drizzle-kit, tsx) restent en `devDependencies` : ils ne sont pas nécessaires
+pour construire ni pour servir.
+
+**Attention** : un `next build` qui échoue laisse `.next` inutilisable — le
+message devient `Could not find a production build in the '.next' directory`
+et l'ancienne version n'est plus servable. Ne lancez pas un build sur le
+serveur de production sans pouvoir le mener à terme.
 
 ### Symptôme d'un process arrêté
 
