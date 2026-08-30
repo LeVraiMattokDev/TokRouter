@@ -2609,6 +2609,7 @@ pre code,
   line-height: 1.65;
 }
 .prose-chat code { background: #25292e; border-color: #4b515a; color: #f1ede4; }
+.prose-chat :not(pre) > code { font-size: max(0.75rem, 0.85em); }
 .prose-chat pre { background: #17191c; border-color: #4b515a; box-shadow: none; }
 .docs-article { font-size: 1rem; line-height: 1.75; }
 .docs-article h1 { font-size: clamp(2.4rem, 6vw, 3.75rem); letter-spacing: -0.035em; }

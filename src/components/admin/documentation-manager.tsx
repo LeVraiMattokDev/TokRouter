@@ -77,7 +77,7 @@ export function DocumentationManager({ pages, labels }: { pages: DocumentationPa
                 className={`w-full border-2 border-transparent px-2 py-2 text-left text-sm font-bold ${selected?.id === page.id ? "border-ink bg-yellow" : "hover:bg-paper"}`}
               >
                 <span className="block truncate">{page.title}</span>
-                <span className="mt-0.5 block text-[10px] font-mono font-medium text-muted">{page.locale.toUpperCase()} · /docs/{page.slug}{page.published ? " · publié" : ""}</span>
+                <span className="mt-0.5 block text-xs font-mono font-medium text-muted">{page.locale.toUpperCase()} · /docs/{page.slug}{page.published ? " · publié" : ""}</span>
               </button>
             ))}
           </div>
