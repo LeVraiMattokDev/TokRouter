@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PasswordField } from "@/components/password-field";
+import { VerifyEmailNotice } from "@/components/verify-email-notice";
 
 type FieldErrors = { email?: string; password?: string };
 
@@ -23,6 +24,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   function handleBlur() {
     setErrors(validate(email, password, t));
@@ -56,6 +58,13 @@ export default function LoginPage() {
     const { error } = await authClient.signIn.email({ email: email.trim(), password });
     setLoading(false);
     if (error) {
+      // Un compte dont l'adresse n'est pas confirmée renvoie un 403 dédié :
+      // afficher « identifiants invalides » enverrait la personne réinitialiser
+      // un mot de passe pourtant correct.
+      if (error.status === 403) {
+        setAwaitingVerification(true);
+        return;
+      }
       setServerError(t("invalidCredentials"));
       return;
     }
@@ -64,6 +73,8 @@ export default function LoginPage() {
   }
 
   const hasErrors = Object.keys(errors).length > 0;
+
+  if (awaitingVerification) return <VerifyEmailNotice email={email.trim()} />;
 
   return (
     <div className="auth-shell flex items-center justify-center px-4">

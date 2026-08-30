@@ -80,31 +80,84 @@ publiquement.
   la traversée de répertoire (`../`) lors de la création/renommage d'une
   page depuis l'admin.
 
-## Vulnérabilité connue à traiter : `nodemailer`
+## En-têtes de sécurité HTTP
 
-`npm audit` signale `nodemailer <=9.0.0` (dépendance **directe**, utilisée
-par `src/lib/mailer.ts` pour l'email de réinitialisation de mot de passe)
-comme vulnérable — **sévérité haute** : injection de commande SMTP, injection
-CRLF dans les en-têtes, SSRF via l'option `raw`, validation TLS incorrecte
-en OAuth2. Le correctif (`nodemailer@9.0.3`) est une **mise à jour majeure
-(6 → 9)** susceptible de casser l'API actuellement utilisée dans
-`mailer.ts` ; il n'a pas été appliqué automatiquement dans cette session
-(`npm audit fix --force` aurait forcé cette mise à jour majeure sans
-vérification possible de l'envoi réel d'emails ici, faute de serveur SMTP
-configuré). **À traiter en priorité** : migrer vers `nodemailer@9.x` en
-testant l'envoi réel (reset de mot de passe) avant déploiement.
+Définis dans `next.config.ts` pour toutes les routes :
+
+- `Content-Security-Policy` — `default-src 'self'`, aucun script tiers,
+  `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+  `frame-ancestors 'none'`.
+- `Strict-Transport-Security` (production uniquement, 2 ans, `preload`).
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy` (caméra, micro, géolocalisation, paiement, USB refusés),
+  `Cross-Origin-Opener-Policy` et `Cross-Origin-Resource-Policy` en
+  `same-origin`.
+- `poweredByHeader: false` — la version de Next n'apparaît plus dans les
+  réponses.
+- Les réponses `/api/*` sont en `no-store` et `X-Robots-Tag: noindex`.
+
+**Limite connue** : `script-src` autorise `'unsafe-inline'`. L'aperçu de code
+du chat est une iframe `srcdoc`, et une iframe `srcdoc` hérite de la CSP du
+document parent : une politique par nonce empêcherait le JavaScript
+prévisualisé de s'exécuter, c'est-à-dire la fonctionnalité elle-même. Le
+contenu prévisualisé reste isolé par `sandbox="allow-scripts"` (origine
+opaque : ni cookies, ni accès au DOM parent) et par sa propre CSP interne
+(`previewDocument`). Passer à une politique par nonce suppose d'abord de
+déplacer cet aperçu vers une route dédiée servie avec sa propre politique.
+`'unsafe-eval'` n'est ajouté qu'en développement, où React s'en sert pour
+reconstruire les piles d'appel.
+
+## Validation de la configuration au démarrage
+
+`src/instrumentation.ts` refuse de démarrer une instance de production dont la
+configuration est incomplète (`src/lib/env.ts`) : secret manquant, trop court
+ou resté à sa valeur d'exemple, clé Stripe `sk_test_`, URL publique en
+`http://`. Sans ce contrôle, une variable oubliée ne se manifestait qu'à la
+première requête qui en dépend — un webhook rejeté, une session non créée —
+donc après la mise en production, sur un cas particulier.
+
+## Conservation et effacement des données
+
+- Un compte supprimé est désactivé immédiatement puis **anonymisé** après le
+  délai de restauration de 14 jours (`src/lib/maintenance.ts`) : identifiants
+  de connexion, sessions, clés API, conversations, pièces jointes et
+  réclamations de codes sont supprimés ; l'e-mail est remplacé par une adresse
+  en `.invalid` (domaine réservé RFC 2606, jamais routable), l'IP effacée.
+- La ligne `user` n'est pas supprimée : `credit_transactions` la référence en
+  `on delete cascade`, et une suppression emporterait le grand livre
+  comptable, conservé bien plus longtemps par obligation légale. C'est ce que
+  demandent simultanément le droit à l'effacement et l'obligation comptable.
+- Les durées de conservation sont configurées dans Admin → Maintenance et
+  lues à la fois par la purge et par la politique de confidentialité : une
+  durée annoncée ne peut plus diverger de la purge appliquée.
+- La purge est déclenchée par `/api/cron/maintenance`, protégé par un secret
+  partagé comparé en temps constant, réservé à POST. Sans `CRON_SECRET`
+  configuré, la route refuse tout appel plutôt que de laisser une porte de
+  suppression de données ouverte.
+
+## Vérification d'adresse e-mail
+
+Activée dès qu'un serveur SMTP est configuré (`requireEmailVerification`).
+Sans SMTP, elle reste désactivée : l'exiger sans envoi possible bloquerait
+définitivement toute inscription.
 
 ## Autres dépendances
 
-`npm audit` signale aussi une vulnérabilité modérée dans une version de
-`postcss` utilisée en interne par Next.js lui-même (pas une dépendance
-directe du projet) ; le correctif proposé forcerait un retour à une version
-ancienne de Next et n'est pas pertinent tant que Next.js n'a pas publié de
-patch compatible.
+`npm audit` ne signale plus de vulnérabilité de sévérité haute. Restent
+quatre alertes modérées portant toutes sur `esbuild`, tiré par `drizzle-kit`
+— une **dépendance de développement**. La faille concerne le serveur de
+développement d'esbuild, qui n'est jamais lancé ici, et le correctif proposé
+(`npm audit fix --force`) ferait retomber `drizzle-kit` de 0.31 à 0.18, une
+régression majeure de l'outil de schéma. Non appliqué délibérément.
 
-## Non audité dans cette session
+`better-auth` est épinglé exactement (`1.7.2`, sans `^`). La plage permissive
+précédente (`^1.6.23`) a laissé une montée de version introduire une colonne
+obligatoire sur `account` et casser toute inscription sans le moindre
+changement de code — voir `migrations/20260830_better_auth_issuer.sql`.
 
-- Pas de Content-Security-Policy explicite configurée dans
-  `next.config.ts` : à évaluer selon les besoins (scripts tiers utilisés :
-  Buy Me a Coffee, cdn.buymeacoffee.com pour l'image du bouton).
+## Non audité
+
 - Pas de test de charge/abus sur le rate limiting ou l'inscription.
+- Pas de limitation dédiée sur les tentatives de connexion au-delà de ce que
+  Better Auth applique par défaut.

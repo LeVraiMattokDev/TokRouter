@@ -29,6 +29,12 @@ export const user = pgTable("user", {
   // Une suppression est réversible : le compte est désactivé et conservé.
   // La date sert d'échéance de rétention et permet à un admin de le restaurer.
   deletionScheduledFor: timestamp("deletion_scheduled_for"),
+  // Date d'anonymisation effective, une fois le délai de restauration écoulé.
+  // Le compte n'est pas supprimé de la table : les écritures comptables
+  // (`credit_transactions`) référencent son id et doivent être conservées
+  // bien plus longtemps que les données personnelles. Après anonymisation,
+  // la ligne ne contient plus ni identité, ni adresse e-mail, ni IP.
+  anonymizedAt: timestamp("anonymized_at"),
   // Solde de crédits (1 crédit = 1 USD de valeur facturée, marge incluse)
   creditBalance: numeric("credit_balance", { precision: 16, scale: 8 })
     .notNull()
@@ -49,10 +55,18 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
 });
 
-export const account = pgTable("account", {
+export const account = pgTable(
+  "account",
+  {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
+  // Better Auth 1.7 rattache l'identité d'un compte à son émetteur : le même
+  // `accountId` peut exister chez deux fournisseurs différents sans collision.
+  // Pour l'authentification par mot de passe, la valeur est `local:credential`.
+  // Voir `migrations/20260830_better_auth_issuer.sql` pour le remplissage des
+  // lignes créées avant cette version.
+  issuer: text("issuer").notNull(),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -65,7 +79,9 @@ export const account = pgTable("account", {
   password: text("password"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+  },
+  (t) => [uniqueIndex("account_issuer_account_id_idx").on(t.issuer, t.accountId)],
+);
 
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
@@ -456,4 +472,57 @@ export const rateLimitCounters = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
+
+// ---------------------------------------------------------------------------
+// Contenus éditoriaux publics gérés depuis l'administration
+//
+// Le changelog et le registre des sous-traitants étaient des constantes
+// TypeScript : publier une entrée ou lever un « TO_CONFIRM » demandait un
+// commit et un redéploiement. Le contenu vit désormais en base et
+// l'administration en est le seul point de gestion.
+// ---------------------------------------------------------------------------
+
+export const changelogEntries = pgTable(
+  "changelog_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Date de la publication, au format ISO (YYYY-MM-DD).
+    entryDate: text("entry_date").notNull(),
+    // feature | fix | breaking
+    type: text("type").notNull(),
+    titleFr: text("title_fr").notNull(),
+    titleEn: text("title_en").notNull(),
+    descriptionFr: text("description_fr").notNull(),
+    descriptionEn: text("description_en").notNull(),
+    // Une entrée non publiée reste visible en administration uniquement :
+    // permet de préparer une annonce avant la mise en production.
+    published: boolean("published").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("changelog_entries_date_idx").on(t.entryDate)],
+);
+
+export const subprocessors = pgTable(
+  "subprocessors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    // payment | ai-inference | hosting | email
+    category: text("category").notNull(),
+    roleFr: text("role_fr").notNull(),
+    roleEn: text("role_en").notNull(),
+    dataSharedFr: text("data_shared_fr").notNull(),
+    dataSharedEn: text("data_shared_en").notNull(),
+    // Vides tant que l'information n'est pas confirmée : la page publique
+    // affiche alors « non communiqué » plutôt qu'une affirmation inventée.
+    region: text("region").notNull().default(""),
+    retentionPolicy: text("retention_policy").notNull().default(""),
+    policyUrl: text("policy_url"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("subprocessors_sort_idx").on(t.sortOrder)],
 );

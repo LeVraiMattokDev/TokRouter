@@ -148,6 +148,12 @@
     "resetPasswordSuccess": "Password updated. Redirecting to login…",
     "resetPasswordInvalidToken": "Invalid or expired link. Request a new one.",
     "passwordMismatch": "Passwords do not match.",
+    "verifyEmailTitle": "Confirm your address",
+    "verifyEmailBody": "A confirmation link has just been sent to {email}. Open it to activate your account.",
+    "verifyEmailSpam": "Nothing after a few minutes? Check your spam folder before requesting a new one.",
+    "verifyEmailResend": "Resend the link",
+    "verifyEmailResent": "Link resent.",
+    "verifyEmailResendError": "Could not send right now. Try again in a few minutes.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "passwordRequirements": "Use at least 8 characters.",
@@ -219,6 +225,7 @@
     "discordCreditsNote": "To exchange a donation for credits, contact me on Discord: {discord}."
   },
   "providers": {
+    "empty": "The subprocessor register is not published yet.",
     "badge": "Transparency",
     "title": "Providers and subprocessors",
     "subtitle": "The third parties that process data to make TokRouter work, and what they receive.",
@@ -277,6 +284,7 @@
     "transparencyStatus": "status"
   },
   "changelog": {
+    "empty": "No published entries yet.",
     "badge": "Changelog",
     "title": "Changelog",
     "subtitle": "New features, fixes, and notable changes, kept by hand.",
