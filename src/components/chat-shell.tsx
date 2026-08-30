@@ -551,7 +551,7 @@ export function ChatShell({
               )}
             </div>
             <div className="app-chat-tools flex flex-wrap items-center gap-2 border-t border-ink/20 px-1 pt-2">
-              <span className="text-[11px] font-bold text-muted">{t("toolsLabel")}</span>
+              <span className="text-xs font-bold text-muted">{t("toolsLabel")}</span>
               <button
                 type="button"
                 disabled={!canGenerateImages || streaming}
@@ -561,7 +561,7 @@ export function ChatShell({
               >
                 {imageGeneration ? t("imageModeOn") : t("imageMode")}
               </button>
-              <span className="text-[11px] text-muted">{t("dropFilesHint")}</span>
+              <span className="text-xs text-muted">{t("dropFilesHint")}</span>
             </div>
           </div>
         </form>
