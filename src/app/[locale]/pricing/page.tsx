@@ -44,12 +44,19 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   setRequestLocale(locale);
   const fr = locale === "fr";
   const numberLocale = fr ? "fr-CH" : "en-CH";
-  const [session, pricingData] = await Promise.all([
+  // Une panne de base rendait exactement le même écran qu'un catalogue vide :
+  // le visiteur lisait « aucune offre n'est configurée », ce qui est faux et
+  // le décourage définitivement. On distingue les deux cas.
+  const [session, pricingResult] = await Promise.all([
     getSession().catch(() => null),
-    getPublicPricingData().catch(() => FALLBACK_PRICING_DATA),
+    getPublicPricingData().then(
+      (data) => ({ ok: true as const, data }),
+      () => ({ ok: false as const, data: FALLBACK_PRICING_DATA }),
+    ),
   ]);
-  const subscription = session ? await getUserSubscription(session.user.id) : null;
-  const { plans: activePlans, config } = pricingData;
+  const pricingUnavailable = !pricingResult.ok;
+  const subscription = session ? await getUserSubscription(session.user.id).catch(() => null) : null;
+  const { plans: activePlans, config } = pricingResult.data;
 
   const freeFeatures: Feature[] = [
     { label: "Multi-provider chat", status: "available" },
@@ -106,9 +113,21 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
 
       <section className="marketing-section current-service-pricing">
         <div className="centered-section-copy"><span className="eyebrow">TokRouter today</span><h2>{fr ? "Offres API réellement configurées." : "Currently configured API plans."}</h2><p>{fr ? `Ces offres proviennent de la configuration commerciale réelle et utilisent le checkout Stripe existant. Leur devise est celle enregistrée pour chaque offre dans Stripe, tandis que les prix cibles PinLLM sont affichés en CHF. La marge courante est de ${config.marginPercent} % sur le coût fournisseur exact.` : `These offers come from the real commercial configuration and use the existing Stripe checkout. Their currency is the one stored for each Stripe plan, while PinLLM target prices are shown in CHF. The current margin is ${config.marginPercent}% on exact provider cost.`}</p></div>
-        {activePlans.length === 0 ? <div className="empty-commercial-state"><StatusPill status="coming-soon" locale={locale} /><p>{fr ? "Aucune offre TokRouter active n’est configurée. Aucun checkout n’est affiché." : "No active TokRouter plan is configured. No checkout is displayed."}</p></div> : <div className="current-plan-grid">{activePlans.map((plan) => {
+        {pricingUnavailable ? (
+          <div className="empty-commercial-state" role="alert">
+            <StatusPill status="coming-soon" locale={locale} />
+            <p>{fr ? "Les offres n’ont pas pu être chargées. Il s’agit d’une erreur temporaire, pas d’une absence d’offre. Réessayez dans un instant ou consultez le statut du service." : "Plans could not be loaded. This is a temporary error, not an absence of plans. Try again shortly or check the service status."}</p>
+            <Link href="/status" className="text-link">{fr ? "Voir le statut" : "View status"}</Link>
+          </div>
+        ) : activePlans.length === 0 ? (
+          <div className="empty-commercial-state">
+            <StatusPill status="coming-soon" locale={locale} />
+            <p>{fr ? "Aucune offre TokRouter n’est ouverte à la souscription pour le moment. L’API reste utilisable avec une clé et un solde de crédits." : "No TokRouter plan is open for subscription right now. The API remains usable with a key and a credit balance."}</p>
+            <a href="mailto:contact@mattok.ch?subject=TokRouter%20API" className="text-link">{fr ? "Demander un accès" : "Request access"}</a>
+          </div>
+        ) : <div className="current-plan-grid">{activePlans.map((plan) => {
           const isCurrent = subscription?.planId === plan.id;
-          return <article key={plan.id} className="current-plan-card"><header><h3>{plan.name}</h3>{isCurrent && <StatusPill status="available" locale={locale} />}</header>{plan.description && <p>{fr ? plan.description : "A currently configured TokRouter API plan."}</p>}<strong>{(plan.priceCents / 100).toLocaleString(numberLocale, { style: "currency", currency: plan.currency.toUpperCase() })}<small>{fr ? "/mois" : "/month"}</small></strong><span>{Number(plan.creditsPerMonth).toLocaleString(numberLocale)} {fr ? "crédits inclus" : "credits included"}</span>{!session ? <Link href="/register" className="nb-btn bg-blue">{fr ? "Créer un compte" : "Create account"}</Link> : isCurrent ? <span className="current-plan-label">{fr ? "Offre actuelle" : "Current plan"}</span> : <SubscribeButton planId={plan.id} label={fr ? "Choisir cette offre" : "Choose this plan"} variant="subscribe" />}</article>;
+          return <article key={plan.id} className="current-plan-card"><header><h3>{plan.name}</h3>{isCurrent && <StatusPill status="available" locale={locale} />}</header>{plan.description && <p>{fr ? plan.description : "A currently configured TokRouter API plan."}</p>}<strong>{(plan.priceCents / 100).toLocaleString(numberLocale, { style: "currency", currency: plan.currency.toUpperCase() })}<small>{fr ? "/mois" : "/month"}</small></strong><span>{Number(plan.creditsPerMonth).toLocaleString(numberLocale)} {fr ? "crédits inclus" : "credits included"}</span>{!session ? <Link href="/register" className="nb-btn bg-blue">{fr ? "Créer un compte" : "Create account"}</Link> : isCurrent ? <span className="current-plan-label">{fr ? "Offre actuelle" : "Current plan"}</span> : <SubscribeButton planId={plan.id} label={fr ? "Choisir cette offre" : "Choose this plan"} variant="subscribe" genericErrorLabel={fr ? "La souscription a échoué. Réessayez." : "Subscription failed. Please try again."} networkErrorLabel={fr ? "Connexion impossible. Vérifiez votre réseau." : "Could not connect. Check your network."} />}</article>;
         })}</div>}
       </section>
 

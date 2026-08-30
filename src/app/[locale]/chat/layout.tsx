@@ -83,18 +83,18 @@ export default async function ChatLayout({
         className="fixed inset-0 bg-ink/30 z-30 hidden peer-checked:block lg:hidden"
       />
 
-      <aside className="app-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 border-r-2 border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
+      <aside className="app-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 border-r border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
         {/* Le header marketing est masqué sur toute la largeur pendant le chat
             (voir globals.css) : sa navigation « Produits / Solutions / Tarifs »
             et son bouton « Ouvrir le chat » n'ont aucun sens dans l'espace de
             travail, et ils volaient 4 rem de hauteur utile. Le retour vers le
             site et le compte vivent donc ici, à toutes les tailles d'écran. */}
-        <div className="app-sidebar-brand flex items-center justify-between gap-2 border-b-2 border-ink p-3">
+        <div className="app-sidebar-brand flex items-center justify-between gap-2 border-b border-ink p-3">
           <Link href="/" className="app-sidebar-home">
             ← TokRouter
           </Link>
         </div>
-        <div className="app-sidebar-new p-3 border-b-2 border-ink">
+        <div className="app-sidebar-new p-3 border-b border-ink">
           <Link href="/chat" className="nb-btn bg-blue w-full">
             + {t("newChat")}
           </Link>
@@ -105,14 +105,14 @@ export default async function ChatLayout({
           )}
           {conversationGroups.map((group) => (
             <div key={group.label}>
-              <p className="px-2.5 pb-1.5 text-xs font-black uppercase tracking-wide text-muted">
+              <p className="px-2.5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
                 {group.label}
               </p>
               <div className="space-y-1">
                 {group.items.map((c) => (
                   <div
                     key={c.id}
-                    className="app-conversation-row group flex items-center rounded-md border-2 border-transparent hover:border-ink hover:bg-paper focus-within:border-ink focus-within:bg-paper"
+                    className="app-conversation-row group flex items-center rounded-md border border-transparent hover:border-ink hover:bg-paper focus-within:border-ink focus-within:bg-paper"
                   >
                     <Link
                       href={`/chat/${c.id}`}
@@ -127,7 +127,7 @@ export default async function ChatLayout({
             </div>
           ))}
         </nav>
-        <div className="app-sidebar-footer border-t-2 border-ink p-3 text-sm">
+        <div className="app-sidebar-footer border-t border-ink p-3 text-sm">
           {!isPaying ? (
             <Link
               href="/pricing"

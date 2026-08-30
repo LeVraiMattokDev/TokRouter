@@ -11,6 +11,7 @@ import {
   checkPinllmUpdateRateLimit,
   rateLimitHeaders,
 } from "@/lib/rate-limit";
+import { isMissingTableError } from "@/lib/schema-check";
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +40,27 @@ export async function GET(req: NextRequest) {
     return new Response(null, { status: 204, headers: rateLimitHeaders(rateLimit) });
   }
 
-  const [release] = await db
-    .select()
-    .from(pinllmReleases)
-    .where(and(eq(pinllmReleases.platform, platform), eq(pinllmReleases.active, true)))
-    .orderBy(desc(pinllmReleases.createdAt))
-    .limit(1);
+  // Cet endpoint est interrogé par chaque installation de PinLLM, jamais par
+  // un humain qui verrait l'erreur. Tant que la migration `pinllm_releases`
+  // n'est pas appliquée, aucune version n'est publiée : la réponse honnête
+  // est « rien de neuf », pas un 500 dans les logs de tout le parc. Le défaut
+  // de schéma reste signalé là où quelqu'un le lit — au démarrage du serveur
+  // et sur /api/health (voir src/lib/schema-check.ts).
+  let release;
+  try {
+    [release] = await db
+      .select()
+      .from(pinllmReleases)
+      .where(and(eq(pinllmReleases.platform, platform), eq(pinllmReleases.active, true)))
+      .orderBy(desc(pinllmReleases.createdAt))
+      .limit(1);
+  } catch (error) {
+    if (!isMissingTableError(error)) throw error;
+    console.error(
+      "[pinllm-updates] table `pinllm_releases` absente — aucune mise à jour ne peut être distribuée. Appliquer migrations/20260830_pinllm_releases.sql ou `npm run db:push`.",
+    );
+    return new Response(null, { status: 204, headers: rateLimitHeaders(rateLimit) });
+  }
 
   if (!release || compareReleaseVersions(release.version, currentVersion) <= 0) {
     return new Response(null, { status: 204, headers: rateLimitHeaders(rateLimit) });

@@ -19,7 +19,7 @@ export default async function AdminMaintenancePage() {
 
   return (
     <div className="max-w-3xl">
-      <h2 className="mb-2 text-xl font-black">Conservation et maintenance</h2>
+      <h2 className="mb-2 text-xl font-semibold">Conservation et maintenance</h2>
       <p className="mb-8 text-sm leading-relaxed text-muted">
         Anonymisation des comptes supprimés, purge des données arrivées au terme de leur durée de
         conservation et synchronisation du catalogue de modèles.

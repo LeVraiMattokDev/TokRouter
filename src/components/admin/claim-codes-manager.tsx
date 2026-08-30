@@ -87,7 +87,7 @@ export function ClaimCodesManager({
         className="nb-card p-4 grid gap-3 sm:p-5 md:grid-cols-4"
       >
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.codeLabel}
           </label>
           <input
@@ -98,7 +98,7 @@ export function ClaimCodesManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.creditsLabel}
           </label>
           <input
@@ -113,7 +113,7 @@ export function ClaimCodesManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.maxRedemptionsLabel}
           </label>
           <input
@@ -127,7 +127,7 @@ export function ClaimCodesManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.expiresInDaysLabel}
           </label>
           <input
@@ -147,9 +147,9 @@ export function ClaimCodesManager({
           >
             {busy ? "…" : labels.createCode}
           </button>
-          {error && <p className="text-sm font-bold text-red">{error}</p>}
+          {error && <p className="text-sm font-medium text-red">{error}</p>}
           {created && (
-            <p className="text-sm font-bold">
+            <p className="text-sm font-medium">
               ✓ <span className="font-mono">{created}</span>
             </p>
           )}
@@ -160,13 +160,13 @@ export function ClaimCodesManager({
       <div className="hidden md:block nb-card p-3 overflow-x-auto sm:p-5">
         <table className="min-w-[820px] w-full text-sm">
           <thead>
-            <tr className="text-left border-b-2 border-ink">
-              <th className="py-2 font-black">{labels.codeLabel}</th>
-              <th className="py-2 text-right font-black">{labels.creditsLabel}</th>
-              <th className="py-2 text-right font-black">{labels.redemptions}</th>
-              <th className="py-2 text-right font-black">{labels.expiresAt}</th>
-              <th className="py-2 text-right font-black">{labels.active}</th>
-              <th className="py-2 text-right font-black">Actions</th>
+            <tr className="text-left border-b border-ink">
+              <th className="py-2 font-semibold">{labels.codeLabel}</th>
+              <th className="py-2 text-right font-semibold">{labels.creditsLabel}</th>
+              <th className="py-2 text-right font-semibold">{labels.redemptions}</th>
+              <th className="py-2 text-right font-semibold">{labels.expiresAt}</th>
+              <th className="py-2 text-right font-semibold">{labels.active}</th>
+              <th className="py-2 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -235,7 +235,7 @@ function ClaimCodeCard({
         <button
           type="button"
           onClick={copy}
-          className="font-mono font-bold text-sm text-left break-all"
+          className="font-mono font-medium text-sm text-left break-all"
           title={labels.copy}
         >
           {code.code} {copied ? "✓" : ""}
@@ -245,7 +245,7 @@ function ClaimCodeCard({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-4 text-sm">
-        <span className="font-mono font-bold">{code.credits} crédits</span>
+        <span className="font-mono font-medium">{code.credits} crédits</span>
         <span className="text-muted">
           {labels.redemptions} : {code.redemptionCount}/{code.maxRedemptions ?? "∞"}
         </span>
@@ -266,9 +266,9 @@ function ClaimCodeCard({
             router.refresh();
           }}
         />
-        <span className="font-bold">{labels.active}</span>
+        <span className="font-medium">{labels.active}</span>
       </label>
-      {error && <p className="text-xs font-bold text-red">{error}</p>}
+      {error && <p className="text-xs font-medium text-red">{error}</p>}
       <div className="flex gap-2">
         <button
           type="button"
@@ -315,14 +315,14 @@ function ClaimCodeTableRow({
         <button
           type="button"
           onClick={copy}
-          className="font-mono font-bold text-sm"
+          className="font-mono font-medium text-sm"
           title={labels.copy}
         >
           {code.code} {copied ? "✓" : ""}
         </button>
-        {error && <p className="mt-2 text-xs font-bold text-red">{error}</p>}
+        {error && <p className="mt-2 text-xs font-medium text-red">{error}</p>}
       </td>
-      <td className="py-2 text-right font-mono font-bold">{code.credits}</td>
+      <td className="py-2 text-right font-mono font-medium">{code.credits}</td>
       <td className="py-2 text-right text-sm">
         {code.redemptionCount}/{code.maxRedemptions ?? "∞"}
       </td>

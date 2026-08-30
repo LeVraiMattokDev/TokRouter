@@ -111,6 +111,22 @@ export type SchemaGap = {
 /** Ligne d'`information_schema.columns` telle que lue par ce module. */
 export type ColumnRow = { table_name: string; column_name: string };
 
+/**
+ * `42P01 undefined_table` : la table n'existe pas parce que la migration n'a
+ * pas été appliquée, ce qui n'est pas une panne mais une étape de déploiement
+ * oubliée. Le distinguer d'une vraie erreur permet d'afficher la consigne
+ * exacte au lieu d'une page d'erreur opaque — et surtout de ne pas rendre une
+ * page d'administration inaccessible pour une table qu'on y crée justement.
+ */
+export function isMissingTableError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const code = (error as { code?: unknown }).code;
+  if (code === "42P01") return true;
+  // node-postgres remonte parfois l'erreur d'origine sous `cause`.
+  const cause = (error as { cause?: unknown }).cause;
+  return cause !== undefined && isMissingTableError(cause);
+}
+
 /** Tables interrogées. Exporté pour que le test couvre la requête réelle. */
 export function checkedTableNames(): string[] {
   return [...new Set([...FULLY_CHECKED.map((t) => t.name), ...REQUIRED_TABLES.map((t) => t.table)])];

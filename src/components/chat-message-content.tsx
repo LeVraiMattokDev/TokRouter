@@ -108,7 +108,7 @@ function CodeArtifact({ source, language }: { source: string; language: string }
     <div className={`code-artifact ${preview ? "has-preview" : ""}`}>
       <div className="code-artifact-toolbar">
         <div className="min-w-0">
-          <span className="font-mono text-xs font-black">{filename}</span>
+          <span className="font-mono text-xs font-semibold">{filename}</span>
           <span className="ml-2 text-[10px] uppercase text-white/65">{normalizedLanguage || "code"}</span>
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -156,7 +156,7 @@ function GeneratedImage({ src, alt }: { src?: string; alt?: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt || t("generatedImage")} loading="lazy" />
       <figcaption>
-        <span className="text-xs font-bold">{alt || t("generatedImage")}</span>
+        <span className="text-xs font-medium">{alt || t("generatedImage")}</span>
         <a href={src} target="_blank" rel="noreferrer" className="nb-btn bg-yellow px-3 py-1 text-xs">
           {t("openImage")}
         </a>
@@ -257,7 +257,7 @@ export function MessageActions({
             ))}
           </div>
         </details>
-        {exportError && <span className="font-bold text-red">{t("exportFailed")}</span>}
+        {exportError && <span className="font-medium text-red">{t("exportFailed")}</span>}
       </div>
     </>
   );

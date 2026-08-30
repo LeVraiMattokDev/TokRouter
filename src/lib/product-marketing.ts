@@ -50,5 +50,3 @@ export const PINLLM_PRICING = {
   },
 } as const;
 
-export const GITHUB_URL = "https://github.com/LeVraiMattokDev/TokRouter";
-

@@ -38,8 +38,8 @@ export default async function PinllmEntitlementsAdminPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">PinLLM contract {PINLLM_CONTRACT_VERSION}</p>
-        <h2 className="mt-2 text-2xl font-black">Droits PinLLM par plan</h2>
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">PinLLM contract {PINLLM_CONTRACT_VERSION}</p>
+        <h2 className="mt-2 text-2xl font-semibold">Droits PinLLM par plan</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
           Aucun plan TokRouter ne donne de licence PinLLM par défaut. Activez une règle explicite pour émettre un entitlement signé.
           Chaque sauvegarde crée une nouvelle version et désactive la précédente.

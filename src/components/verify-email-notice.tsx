@@ -26,7 +26,7 @@ export function VerifyEmailNotice({ email }: { email: string }) {
   return (
     <div className="auth-shell flex items-center justify-center px-4">
       <div className="nb-card w-full max-w-sm space-y-4 p-8 text-center">
-        <h1 className="text-2xl font-black">{t("verifyEmailTitle")}</h1>
+        <h1 className="text-2xl font-semibold">{t("verifyEmailTitle")}</h1>
         <p className="text-sm leading-relaxed text-muted">
           {t("verifyEmailBody", { email })}
         </p>
@@ -44,7 +44,7 @@ export function VerifyEmailNotice({ email }: { email: string }) {
           {state === "sending" ? "…" : t("verifyEmailResend")}
         </button>
         <p className="text-sm font-medium">
-          <Link href="/login" className="font-bold underline decoration-2 hover:bg-yellow">
+          <Link href="/login" className="font-medium underline decoration-2 hover:bg-yellow">
             {t("loginTitle")}
           </Link>
         </p>

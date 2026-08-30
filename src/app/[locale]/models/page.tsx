@@ -105,7 +105,7 @@ export default async function ModelsPage({
     <main className="page-shell models-page">
       <div className="max-w-2xl">
         <span className="nb-tag bg-blue mb-4 inline-block">{t("badge")}</span>
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
           {t("title")}
         </h1>
         <p className="mt-3 text-muted font-medium leading-relaxed">
@@ -128,23 +128,23 @@ export default async function ModelsPage({
       <div className="responsive-table" tabIndex={0} role="region" aria-label={t("tableLabel")}>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left border-b-2 border-ink bg-card">
-              <th className="py-3 px-4 font-black">{t("colModel")}</th>
-              <th className="py-3 px-4 font-black">{t("colApiId")}</th>
-              <th className="py-3 px-4 font-black">{t("colCategory")}</th>
-              <th className="py-3 px-4 text-right font-black">
+            <tr className="text-left border-b border-ink bg-card">
+              <th className="py-3 px-4 font-semibold">{t("colModel")}</th>
+              <th className="py-3 px-4 font-semibold">{t("colApiId")}</th>
+              <th className="py-3 px-4 font-semibold">{t("colCategory")}</th>
+              <th className="py-3 px-4 text-right font-semibold">
                 {t("colContext")}
               </th>
-              <th className="py-3 px-4 text-right font-black">
+              <th className="py-3 px-4 text-right font-semibold">
                 {t("colPromptPrice")}
               </th>
-              <th className="py-3 px-4 text-right font-black">
+              <th className="py-3 px-4 text-right font-semibold">
                 {t("colCompletionPrice")}
               </th>
-              <th className="py-3 px-4 text-right font-black">
+              <th className="py-3 px-4 text-right font-semibold">
                 {t("colBase")}
               </th>
-              <th className="py-3 px-4 text-center font-black">
+              <th className="py-3 px-4 text-center font-semibold">
                 {t("colFreeTier")}
               </th>
             </tr>
@@ -152,7 +152,7 @@ export default async function ModelsPage({
           <tbody>
             {rows.map((m) => (
               <tr key={m.id} className="border-b border-ink/20 align-top">
-                <td className="py-3 px-4 font-bold">{m.name}</td>
+                <td className="py-3 px-4 font-medium">{m.name}</td>
                 <td className="py-3 px-4">
                   <code className="nb-flat inline-block px-2 py-1 text-xs font-mono">
                     {m.apiId}
@@ -179,7 +179,7 @@ export default async function ModelsPage({
                       {t("freeTierYes")}
                     </span>
                   ) : (
-                    <span className="text-muted text-xs font-bold">—</span>
+                    <span className="text-muted text-xs font-medium">—</span>
                   )}
                 </td>
               </tr>

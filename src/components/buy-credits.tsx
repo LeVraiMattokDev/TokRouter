@@ -70,7 +70,7 @@ export function BuyCredits({
       )}
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.amountLabel}
           </label>
           <input
@@ -84,7 +84,7 @@ export function BuyCredits({
             className={`nb-input w-32 ${amountError ? "border-red bg-pink/20" : ""}`}
           />
           {amountError && (
-            <p className="text-xs font-bold text-red mt-1">{amountError}</p>
+            <p className="text-xs font-medium text-red mt-1">{amountError}</p>
           )}
         </div>
         <p className="text-sm font-medium pb-2.5">
@@ -97,7 +97,7 @@ export function BuyCredits({
           {loading ? "…" : labels.buy}
         </button>
       </div>
-      {error && <p className="text-sm font-bold text-red">{error}</p>}
+      {error && <p className="text-sm font-medium text-red">{error}</p>}
     </form>
   );
 }

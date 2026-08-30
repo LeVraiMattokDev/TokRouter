@@ -32,7 +32,7 @@ export default async function DocumentationPage({ params }: { params: Promise<{ 
   const isUntranslated = page.locale !== locale;
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <Link href="/docs" className="text-sm font-bold underline decoration-2 hover:bg-yellow">← Documentation</Link>
+      <Link href="/docs" className="text-sm font-medium underline decoration-2 hover:bg-yellow">← Documentation</Link>
       {isUntranslated && (
         <p className="mt-4 nb-tag bg-yellow inline-block">{t("fallbackNotice")}</p>
       )}

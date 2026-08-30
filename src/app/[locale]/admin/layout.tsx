@@ -45,7 +45,7 @@ export default async function AdminLayout({
   return (
     <div className="min-h-screen max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-black sm:text-3xl">{t("title")}</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">{t("title")}</h1>
         <Link href="/chat" className="nb-btn bg-blue">
           ← Chat
         </Link>

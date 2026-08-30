@@ -8,6 +8,8 @@ type Labels = {
   codePlaceholder: string;
   claim: string;
   success: string;
+  /** Repli quand l'action ne renvoie pas de message : était « Erreur » en dur. */
+  genericError: string;
 };
 
 export function ClaimCodeForm({ labels }: { labels: Labels }) {
@@ -29,7 +31,7 @@ export function ClaimCodeForm({ labels }: { labels: Labels }) {
       setCode("");
       router.refresh();
     } catch (err) {
-      setError((err as Error).message || "Erreur");
+      setError((err as Error).message || labels.genericError);
     } finally {
       setBusy(false);
     }
@@ -44,9 +46,9 @@ export function ClaimCodeForm({ labels }: { labels: Labels }) {
           placeholder={labels.codePlaceholder}
           className="nb-input w-56 font-mono uppercase"
         />
-        {error && <p className="text-xs font-bold text-red mt-1">{error}</p>}
+        {error && <p className="text-xs font-medium text-red mt-1">{error}</p>}
         {success !== null && (
-          <p className="text-xs font-bold mt-1">
+          <p className="text-xs font-medium mt-1">
             ✓ {labels.success.replace("{credits}", success.toFixed(2))}
           </p>
         )}

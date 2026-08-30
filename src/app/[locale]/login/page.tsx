@@ -79,7 +79,7 @@ export default function LoginPage() {
   return (
     <div className="auth-shell flex items-center justify-center px-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
-        <h1 className="text-2xl font-black text-center">{t("loginTitle")}</h1>
+        <h1 className="text-2xl font-semibold text-center">{t("loginTitle")}</h1>
         {serverError && (
           <p role="alert" className="notice notice-danger">
             {serverError}
@@ -110,7 +110,7 @@ export default function LoginPage() {
           <PasswordField id="login-password" name="password" label={t("password")} value={password} onChange={(value) => handleChange("password", value)} autoComplete="current-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} error={errors.password} />
           <Link
             href="/forgot-password"
-            className="block text-right text-xs font-bold underline decoration-2 hover:bg-yellow mt-1 w-fit ml-auto"
+            className="block text-right text-xs font-medium underline decoration-2 hover:bg-yellow mt-1 w-fit ml-auto"
           >
             {t("forgotPassword")}
           </Link>
@@ -124,7 +124,7 @@ export default function LoginPage() {
         </button>
         <p className="text-sm text-center font-medium">
           {t("noAccount")}{" "}
-          <Link href="/register" className="font-bold underline decoration-2 hover:bg-yellow">
+          <Link href="/register" className="font-medium underline decoration-2 hover:bg-yellow">
             {t("registerTitle")}
           </Link>
         </p>

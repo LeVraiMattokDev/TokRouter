@@ -154,7 +154,7 @@ export default async function AdminDashboardPage() {
 
       {/* Quick actions */}
       <section>
-        <h2 className="font-black text-lg mb-4">{t("quickActions")}</h2>
+        <h2 className="font-semibold text-lg mb-4">{t("quickActions")}</h2>
         <div className="flex flex-wrap gap-3">
           <Link href="/admin/models" className="nb-btn">
             {t("manageModels")}
@@ -177,18 +177,18 @@ export default async function AdminDashboardPage() {
       {/* À surveiller */}
       {(negativeBalances.length > 0 || expiringSoon.length > 0) && (
         <section>
-          <h2 className="font-black text-lg mb-4">{t("attentionNeeded")}</h2>
+          <h2 className="font-semibold text-lg mb-4">{t("attentionNeeded")}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             {negativeBalances.length > 0 && (
               <div className="nb-card p-4 bg-pink/20">
-                <h3 className="font-black text-sm mb-2">{t("negativeBalances")}</h3>
+                <h3 className="font-semibold text-sm mb-2">{t("negativeBalances")}</h3>
                 <ul className="space-y-1.5 text-sm">
                   {negativeBalances.map((u) => (
                     <li key={u.id} className="flex items-center justify-between gap-2">
                       <Link href={`/admin/users?q=${encodeURIComponent(u.email)}`} className="truncate underline decoration-2 font-medium">
                         {u.email}
                       </Link>
-                      <span className="font-mono font-bold shrink-0">{Number(u.creditBalance).toFixed(4)}</span>
+                      <span className="font-mono font-medium shrink-0">{Number(u.creditBalance).toFixed(4)}</span>
                     </li>
                   ))}
                 </ul>
@@ -196,7 +196,7 @@ export default async function AdminDashboardPage() {
             )}
             {expiringSoon.length > 0 && (
               <div className="nb-card p-4 bg-yellow/30">
-                <h3 className="font-black text-sm mb-2">{t("expiringSoon")}</h3>
+                <h3 className="font-semibold text-sm mb-2">{t("expiringSoon")}</h3>
                 <ul className="space-y-1.5 text-sm">
                   {expiringSoon.map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-2">
@@ -217,10 +217,10 @@ export default async function AdminDashboardPage() {
 
       {/* Activité récente */}
       <section>
-        <h2 className="font-black text-lg mb-4">{t("recentActivity")}</h2>
+        <h2 className="font-semibold text-lg mb-4">{t("recentActivity")}</h2>
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
           <div className="admin-activity-card nb-card p-4">
-            <h3 className="font-black text-sm mb-2">{t("recentSignups")}</h3>
+            <h3 className="font-semibold text-sm mb-2">{t("recentSignups")}</h3>
             {recentUsers.length === 0 ? (
               <p className="admin-empty">{t("noData")}</p>
             ) : (
@@ -237,7 +237,7 @@ export default async function AdminDashboardPage() {
             )}
           </div>
           <div className="admin-activity-card nb-card p-4">
-            <h3 className="font-black text-sm mb-2">{t("recentRedemptions")}</h3>
+            <h3 className="font-semibold text-sm mb-2">{t("recentRedemptions")}</h3>
             {recentRedemptions.length === 0 ? (
               <p className="admin-empty">{t("noData")}</p>
             ) : (
@@ -247,7 +247,7 @@ export default async function AdminDashboardPage() {
                     <span className="min-w-0 flex-1 truncate font-medium">
                       {r.userEmail} <span className="text-muted font-mono">({r.code})</span>
                     </span>
-                    <span className="text-xs font-bold shrink-0">+{Number(r.credits).toFixed(2)}</span>
+                    <span className="text-xs font-medium shrink-0">+{Number(r.credits).toFixed(2)}</span>
                   </li>
                 ))}
               </ul>
@@ -258,7 +258,7 @@ export default async function AdminDashboardPage() {
 
       {/* Usage by model */}
       <section>
-        <h2 className="font-black text-lg mb-4">{t("usageByModel")}</h2>
+        <h2 className="font-semibold text-lg mb-4">{t("usageByModel")}</h2>
         <div className="nb-card p-5 overflow-x-auto">
           {byModel.length === 0 ? (
             <p className="admin-empty">{t("noData")}</p>
@@ -267,15 +267,15 @@ export default async function AdminDashboardPage() {
               {/* Responsive: table on desktop */}
               <table className="hidden sm:table min-w-[680px] w-full text-sm">
                 <thead>
-                  <tr className="text-left border-b-2 border-ink">
-                    <th className="py-2 font-black">{t("planName")}</th>
-                    <th className="py-2 text-right font-black">
+                  <tr className="text-left border-b border-ink">
+                    <th className="py-2 font-semibold">{t("planName")}</th>
+                    <th className="py-2 text-right font-semibold">
                       {t("requests")}
                     </th>
-                    <th className="py-2 text-right font-black">Tokens in</th>
-                    <th className="py-2 text-right font-black">Tokens out</th>
-                    <th className="py-2 text-right font-black">Coût ($)</th>
-                    <th className="py-2 text-right font-black">Crédits</th>
+                    <th className="py-2 text-right font-semibold">Tokens in</th>
+                    <th className="py-2 text-right font-semibold">Tokens out</th>
+                    <th className="py-2 text-right font-semibold">Coût ($)</th>
+                    <th className="py-2 text-right font-semibold">Crédits</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -297,7 +297,7 @@ export default async function AdminDashboardPage() {
                       <td className="py-2 text-right tabular-nums">
                         {Number(m.costUsd).toFixed(4)}
                       </td>
-                      <td className="py-2 text-right font-bold tabular-nums">
+                      <td className="py-2 text-right font-medium tabular-nums">
                         {Number(m.credits).toFixed(4)}
                       </td>
                     </tr>
@@ -311,7 +311,7 @@ export default async function AdminDashboardPage() {
                     key={m.modelId}
                     className="nb-flat p-3 space-y-1.5"
                   >
-                    <p className="font-bold text-sm break-all">{m.modelId}</p>
+                    <p className="font-medium text-sm break-all">{m.modelId}</p>
                     <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs">
                       <span className="text-muted">{t("requests")}</span>
                       <span className="text-right tabular-nums">
@@ -329,8 +329,8 @@ export default async function AdminDashboardPage() {
                       <span className="text-right tabular-nums">
                         {Number(m.costUsd).toFixed(4)}
                       </span>
-                      <span className="text-muted font-bold">Crédits</span>
-                      <span className="text-right font-bold tabular-nums">
+                      <span className="text-muted font-medium">Crédits</span>
+                      <span className="text-right font-medium tabular-nums">
                         {Number(m.credits).toFixed(4)}
                       </span>
                     </div>

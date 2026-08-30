@@ -24,7 +24,7 @@ export default async function AdminSettingsPage() {
   return (
     <div className="space-y-8 max-w-2xl">
       <section>
-        <h2 className="font-black text-lg mb-4">
+        <h2 className="font-semibold text-lg mb-4">
           <span className="nb-tag bg-yellow px-2 inline-block">
             Configuration générale & Tarifs
           </span>
@@ -58,7 +58,7 @@ export default async function AdminSettingsPage() {
       </section>
 
       <section>
-        <h2 className="font-black text-lg mb-4">
+        <h2 className="font-semibold text-lg mb-4">
           <span className="nb-tag bg-pink px-2 inline-block">
             Statut public (/status)
           </span>

@@ -156,7 +156,7 @@ function EntryForm({
         </div>
       </div>
 
-      <label className="flex items-center gap-2 text-sm font-bold">
+      <label className="flex items-center gap-2 text-sm font-medium">
         <input
           type="checkbox"
           className="nb-check"
@@ -239,7 +239,7 @@ export function ChangelogManager({ entries }: { entries: ChangelogEntry[] }) {
               ) : (
                 <div className="nb-card p-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-muted">
+                    <span className="font-mono text-xs font-medium text-muted">
                       {entry.entryDate}
                     </span>
                     <span className="nb-tag text-xs">{TYPE_LABEL[entry.type]}</span>
@@ -247,7 +247,7 @@ export function ChangelogManager({ entries }: { entries: ChangelogEntry[] }) {
                       <span className="nb-tag bg-pink text-xs">Brouillon</span>
                     )}
                   </div>
-                  <p className="mt-2 font-black">{entry.titleFr}</p>
+                  <p className="mt-2 font-semibold">{entry.titleFr}</p>
                   <p className="mt-1 text-sm text-muted">{entry.descriptionFr}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button

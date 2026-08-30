@@ -20,7 +20,7 @@ export function DeleteConversationButton({
         if (pathname === `/chat/${conversationId}`) router.push("/chat");
         router.refresh();
       }}
-      className="px-2 font-black text-muted opacity-0 transition-opacity hover:text-red focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 max-lg:opacity-100"
+      className="px-2 font-semibold text-muted opacity-0 transition-opacity hover:text-red focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 max-lg:opacity-100"
     >
       ×
     </button>

@@ -1,51 +1,101 @@
 # Design
 
-Néobrutalisme clair multicolore. Bordures noires épaisses, ombres dures
-décalées, aplats saturés. Tout le vocabulaire visuel vit dans
-`src/app/globals.css`.
+Système « sobre et dense », partagé avec PinLLM. Thème clair, monochrome plus
+un seul accent ambre. Tout le vocabulaire visuel vit dans
+`src/app/globals.css`, dans **un seul** bloc `:root` et **une seule**
+définition par classe.
 
-## Couleurs (OKLCH)
+## Les trois règles
 
-| Token     | Valeur                  | Rôle                                    |
-| --------- | ----------------------- | --------------------------------------- |
-| `--paper` | `oklch(0.962 0.006 255)`| Fond de page                            |
-| `--card`  | `oklch(1 0 0)`          | Surfaces (cartes, sidebar, header)      |
-| `--ink`   | `oklch(0.145 0 0)`      | Texte, bordures, ombres                 |
-| `--muted-ink` | `oklch(0.42 0.01 255)` | Texte secondaire (≥ 4.5:1 sur card) |
-| `--yellow`| `oklch(0.87 0.167 95)`  | **Crédits / facturation**, CTA landing  |
-| `--blue`  | `oklch(0.7 0.13 255)`   | **Chat / actions primaires**            |
-| `--pink`  | `oklch(0.76 0.16 355)`  | **API / erreurs douces / stop**         |
-| `--green` | `oklch(0.85 0.19 145)`  | **Admin / états actifs / succès**       |
-| `--red`   | `oklch(0.52 0.19 27)`   | Texte d'erreur                          |
+1. **La couleur n'identifie pas une zone.** Le codage historique (jaune =
+   crédits, bleu = chat, rose = API, vert = admin) a été retiré : il ne
+   s'apprenait jamais vraiment et contraignait chaque nouvel écran. Une zone se
+   reconnaît à son titre et à sa position.
+2. **L'accent ne décore jamais.** Il porte l'action principale, l'élément actif
+   et la valeur monétaire. Deux accents dans un même écran, c'est un de trop.
+3. **Une bordure, jamais une ombre.** 1 px partout. L'ombre est réservée à ce
+   qui flotte réellement au-dessus de la page (menus, popovers) et à l'anneau
+   de focus.
 
-La couleur est **structurelle** : une zone = une fonction. Ne pas décorer.
+La hiérarchie vient du **poids typographique** et du **regroupement spatial**,
+pas de la couleur ni de l'épaisseur de trait.
+
+## Tokens
+
+| Token             | Valeur    | Rôle                                    |
+| ----------------- | --------- | --------------------------------------- |
+| `--bg`            | `#fbfaf9` | Fond de page                            |
+| `--surface`       | `#ffffff` | Cartes, barres, surfaces élevées        |
+| `--inset`         | `#f5f4f2` | Champs, en-têtes de tableau, creux      |
+| `--border`        | `#e5e3df` | Filets, séparateurs                     |
+| `--border-strong` | `#d0cdc7` | Contour des contrôles interactifs       |
+| `--text`          | `#1b1a18` | Texte courant                           |
+| `--text-2`        | `#6a675f` | Texte secondaire                        |
+| `--text-3`        | `#94918a` | Étiquettes, texte tertiaire             |
+| `--accent`        | `#8f6a1f` | **Action principale, valeur, actif**    |
+| `--accent-hover`  | `#75561a` | Survol de l'accent                      |
+| `--accent-wash`   | `#f5efe0` | Voile d'accent (survol, anneau de focus)|
+| `--accent-ink`    | `#ffffff` | Encre posée sur un aplat accent         |
+| `--success`       | `#2f7d52` | État de succès **réel**                 |
+| `--danger`        | `#b4342a` | Erreur, suppression                     |
+
+L'ambre est volontairement foncé pour tenir le contraste AA sur fond clair :
+son encre est donc **blanche**, à l'inverse du thème sombre de PinLLM.
+
+Les surfaces de code (`--code-bg`, `--code-text`, …) restent volontairement
+sombres : c'est la seule inversion assumée du thème. Un bloc de code se lit
+comme un objet distinct de la page, et c'est la convention de tous les outils
+de développement.
+
+### Alias historiques
+
+`--paper`, `--card`, `--ink`, `--muted-ink`, `--line`, `--soft-blue`,
+`--yellow`, `--blue`, `--green`, `--pink`, `--on-accent` sont conservés et
+pointent sur les tokens ci-dessus. Ils sont employés par ~3 000 lignes de
+règles : les remapper évitait une réécriture de masse sans valeur.
+**Écrire tout CSS neuf avec les noms canoniques**, ne pas ajouter d'alias.
+
+## Métriques
+
+- **Rayons** : 4 px champs, 6 px boutons, 8 px cartes.
+- **Hauteurs de contrôle** : 24 dense, 28 défaut, 32 confort
+  (`--control-sm/md/lg`).
+- **Espacement** : 4 · 8 · 12 · 16 · 24 · 32.
+- **Typographie** : Geist (interface) et Geist Mono (identifiants de modèle,
+  tokens, montants, versions — tout ce qui s'aligne ou se compare). Tailles
+  11 / 12 / 13 / 18 / 24. Poids **400, 500, 600 uniquement**.
 
 ## Composants (classes CSS)
 
-- `.nb-card` — carte : bordure 2px ink, radius 6px, ombre `5px 5px 0 ink`.
-- `.nb-flat` — même bordure, sans ombre (bulles, encarts).
-- `.nb-btn` / `.nb-btn-lg` — bouton : ombre `3px 3px 0`, hover soulève
-  (`translate(-1px,-1px)`), active enfonce (`translate(3px,3px)`, ombre 0).
-- `.nb-input` — champ : bordure 2px, focus = ombre dure (pas d'outline flou).
-- `.nb-tag` — étiquette bordée (solde, statuts, crédits).
-- `.nb-check` — case carrée, coche `✕` sur fond vert.
+Le préfixe `nb-` est un **héritage de nom** : il vient du vocabulaire
+néobrutaliste d'origine et n'a plus de rapport avec le style. Ces classes ont
+plus de 400 usages ; les renommer serait du bruit sans bénéfice. Les noms ne
+décrivent plus qu'un rôle.
 
-Boutons colorés : ajouter `bg-blue` / `bg-yellow` / `bg-pink` / `bg-green`
-sur la classe `.nb-btn`. Texte toujours ink (noir) sur les aplats.
+- `.nb-card` / `.nb-flat` — surface : 1 px `--border`, rayon 8, sans ombre.
+- `.nb-btn` / `.nb-btn-lg` — bouton neutre. Ajouter `bg-blue`, `bg-green` ou
+  `bg-yellow` pour l'**action principale** (aplat accent, encre blanche), ou
+  `bg-pink` / `bg-red` pour une action **destructive** (contour, jamais un
+  aplat : une suppression ne doit pas peser plus lourd que ce qu'elle annule).
+- `.nb-input` — champ : 1 px, rayon 4, focus = bordure accent + anneau
+  `--accent-wash`.
+- `.nb-tag` / `.status-pill` — étiquette neutre. `bg-green` et `bg-pink` y
+  gardent leur sens **parce qu'ils y désignent un état réel**, pas une zone.
+- `.nb-check` — case à cocher, coche blanche sur accent.
 
-## Typographie
-
-Geist (UI + titres) et Geist Mono (code, clés, montants). Hiérarchie par le
-poids : `font-black` pour les titres, `font-bold` pour les labels (souvent
-`uppercase text-xs`), `font-medium` pour le corps. Pas de gris clair pour le
-texte : `text-muted` minimum.
+Un seul bouton accentué par écran. Là où deux actions se côtoyaient
+(`models-manager`, `documentation-manager`), la secondaire a été explicitement
+neutralisée dans le composant.
 
 ## Motion
 
-140 ms `cubic-bezier(0.22,1,0.36,1)` sur transform/box-shadow des boutons
-uniquement. `prefers-reduced-motion` : transitions coupées, états figés.
+140 ms `cubic-bezier(0.22, 1, 0.36, 1)` sur `background-color` et
+`border-color` des contrôles. Pas de translation au survol.
+`prefers-reduced-motion` : transitions coupées.
 
-## Markdown chat (`.prose-chat`)
+## `!important`
 
-Blocs de code : fond ink, texte clair. Tableaux : en-têtes jaunes bordés.
-Liens : soulignés 2px, hover fond jaune. Citations : encart bordé sur paper.
+Le fichier en contient **dix**, tous groupés, tous commentés : ils neutralisent
+des utilitaires Tailwind (`min-h-screen`, `flex-1`) posés par la mise en page
+globale, que le chat doit annuler pour verrouiller son viewport. Ne pas en
+ajouter ailleurs.

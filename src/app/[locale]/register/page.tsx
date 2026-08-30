@@ -97,7 +97,7 @@ export default function RegisterPage() {
   return (
     <div className="auth-shell flex items-center justify-center px-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
-        <h1 className="text-2xl font-black text-center">{t("registerTitle")}</h1>
+        <h1 className="text-2xl font-semibold text-center">{t("registerTitle")}</h1>
         {serverError && (
           <p role="alert" className="notice notice-danger">
             {serverError}
@@ -161,7 +161,7 @@ export default function RegisterPage() {
         </p>
         <p className="text-sm text-center font-medium">
           {t("haveAccount")}{" "}
-          <Link href="/login" className="font-bold underline decoration-2 hover:bg-yellow">
+          <Link href="/login" className="font-medium underline decoration-2 hover:bg-yellow">
             {t("loginTitle")}
           </Link>
         </p>

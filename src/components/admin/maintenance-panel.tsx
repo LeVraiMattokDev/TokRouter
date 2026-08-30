@@ -63,14 +63,14 @@ function ReportSummary({ report }: { report: MaintenanceReport }) {
 
   return (
     <div className="nb-flat p-4">
-      <p className="text-sm font-black">
+      <p className="text-sm font-semibold">
         Dernier passage — {new Date(report.ranAt).toLocaleString("fr-CH")}
       </p>
       <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3 border-b border-ink/20 py-1">
             <dt className="text-muted">{label}</dt>
-            <dd className="font-mono font-bold">{value}</dd>
+            <dd className="font-mono font-medium">{value}</dd>
           </div>
         ))}
       </dl>
@@ -168,7 +168,7 @@ export function MaintenancePanel({
       {error && <p className="notice notice-danger">{error}</p>}
 
       <section>
-        <h2 className="mb-1 text-lg font-black">Durées de conservation</h2>
+        <h2 className="mb-1 text-lg font-semibold">Durées de conservation</h2>
         <p className="mb-4 text-sm text-muted">
           Ces valeurs pilotent la purge réelle <em>et</em> le texte affiché sur la politique de
           confidentialité : les deux lisent la même source, une durée annoncée ne peut donc plus
@@ -177,7 +177,7 @@ export function MaintenancePanel({
         <form onSubmit={saveRetention} className="nb-card space-y-4 p-5">
           {RETENTION_FIELDS.map((field) => (
             <div key={field.key} className="nb-flat space-y-2 p-4">
-              <label htmlFor={`retention-${field.key}`} className="block text-sm font-black">
+              <label htmlFor={`retention-${field.key}`} className="block text-sm font-semibold">
                 {field.label}
               </label>
               <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +194,7 @@ export function MaintenancePanel({
                   }
                   className="nb-input w-28 font-mono"
                 />
-                <span className="shrink-0 text-xs font-bold text-muted">mois</span>
+                <span className="shrink-0 text-xs font-medium text-muted">mois</span>
               </div>
               <p className="text-xs leading-relaxed text-muted">{field.help}</p>
             </div>
@@ -209,7 +209,7 @@ export function MaintenancePanel({
       </section>
 
       <section>
-        <h2 className="mb-1 text-lg font-black">Exécution</h2>
+        <h2 className="mb-1 text-lg font-semibold">Exécution</h2>
         <p className="mb-4 text-sm text-muted">
           Le planificateur externe reste le déclencheur normal (une fois par jour). Ce bouton sert
           à vérifier le comportement ou à rattraper un planificateur en panne.
@@ -218,23 +218,23 @@ export function MaintenancePanel({
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
             <div className="flex justify-between gap-3 border-b border-ink/20 py-1">
               <dt className="text-muted">Comptes à anonymiser</dt>
-              <dd className="font-mono font-bold">{preview.pendingAccountAnonymizations}</dd>
+              <dd className="font-mono font-medium">{preview.pendingAccountAnonymizations}</dd>
             </div>
             <div className="flex justify-between gap-3 border-b border-ink/20 py-1">
               <dt className="text-muted">Conversations hors durée</dt>
-              <dd className="font-mono font-bold">{preview.expiredConversations}</dd>
+              <dd className="font-mono font-medium">{preview.expiredConversations}</dd>
             </div>
             <div className="flex justify-between gap-3 border-b border-ink/20 py-1">
               <dt className="text-muted">Journaux d&apos;usage hors durée</dt>
-              <dd className="font-mono font-bold">{preview.expiredUsageRecords}</dd>
+              <dd className="font-mono font-medium">{preview.expiredUsageRecords}</dd>
             </div>
             <div className="flex justify-between gap-3 border-b border-ink/20 py-1">
               <dt className="text-muted">Sessions expirées</dt>
-              <dd className="font-mono font-bold">{preview.expiredSessions}</dd>
+              <dd className="font-mono font-medium">{preview.expiredSessions}</dd>
             </div>
             <div className="flex justify-between gap-3 border-b border-ink/20 py-1">
               <dt className="text-muted">Compteurs de débit obsolètes</dt>
-              <dd className="font-mono font-bold">{preview.staleRateLimitCounters}</dd>
+              <dd className="font-mono font-medium">{preview.staleRateLimitCounters}</dd>
             </div>
           </dl>
           <div className="flex flex-wrap items-center gap-3">
@@ -257,7 +257,7 @@ export function MaintenancePanel({
 
       {report && (
         <section>
-          <h2 className="mb-4 text-lg font-black">Compte rendu</h2>
+          <h2 className="mb-4 text-lg font-semibold">Compte rendu</h2>
           <ReportSummary report={report} />
         </section>
       )}

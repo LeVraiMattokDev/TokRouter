@@ -79,7 +79,7 @@ export default async function SettingsPage({
     <div className="min-h-screen max-w-3xl mx-auto px-4 py-6 sm:px-6 sm:py-10 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black">{t("title")}</h1>
+          <h1 className="text-3xl font-semibold">{t("title")}</h1>
           <p className="mt-1 text-sm font-medium text-muted">{user?.email}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -93,29 +93,30 @@ export default async function SettingsPage({
       <section className="nb-card bg-yellow p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-black text-lg">{t("balance")}</h2>
+            <h2 className="font-semibold text-lg">{t("balance")}</h2>
             <p className="mt-1 text-sm font-medium">{t("balanceHint")}</p>
           </div>
-          <p className="font-mono text-3xl font-black">
+          <p className="font-mono text-3xl font-semibold">
             {Number(user?.creditBalance ?? 0).toFixed(4)}
           </p>
         </div>
       </section>
 
       <section className="nb-card p-5 sm:p-6">
-        <h2 className="font-black text-lg mb-1">{t("claimCode")}</h2>
+        <h2 className="font-semibold text-lg mb-1">{t("claimCode")}</h2>
         <p className="text-sm font-medium mb-4">{t("claimCodeDesc")}</p>
         <ClaimCodeForm
           labels={{
             codePlaceholder: t("claimCodePlaceholder"),
             claim: t("claimCodeSubmit"),
             success: t("claimCodeSuccess", { credits: "{credits}" }),
+            genericError: t("claimCodeError"),
           }}
         />
       </section>
 
       <section className="nb-card p-5 sm:p-6">
-        <h2 className="font-black text-lg mb-1">{t("buyCredits")}</h2>
+        <h2 className="font-semibold text-lg mb-1">{t("buyCredits")}</h2>
         <p className="text-sm font-medium mb-4">
           {t("buyCreditsDesc", { rate: (centsPerCredit / 100).toFixed(2) })}
         </p>
@@ -146,7 +147,7 @@ export default async function SettingsPage({
       </section>
 
       <section className="nb-card p-5 sm:p-6">
-        <h2 className="font-black text-lg mb-4">{t("subscription")}</h2>
+        <h2 className="font-semibold text-lg mb-4">{t("subscription")}</h2>
         {sub ? (
           <div className="text-sm space-y-2 font-medium">
             <p>
@@ -174,6 +175,9 @@ export default async function SettingsPage({
                 cancelSubscription: t("cancelSubscription"),
                 cancelSubscriptionConfirm: t("cancelSubscriptionConfirm"),
                 cancelSubscriptionExplain: t("cancelSubscriptionExplain"),
+                back: t("cancelSubscriptionBack"),
+                genericError: t("cancelSubscriptionError"),
+                networkError: t("cancelSubscriptionNetworkError"),
               }}
             />
           )}
@@ -193,7 +197,7 @@ export default async function SettingsPage({
       </section>
 
       <section id="api-keys" className="nb-card p-5 sm:p-6 scroll-mt-6">
-        <h2 className="font-black text-lg mb-1">{t("apiKeys")}</h2>
+        <h2 className="font-semibold text-lg mb-1">{t("apiKeys")}</h2>
         {isPaying ? (
           <>
             <p className="text-sm font-medium mb-3">
@@ -201,14 +205,14 @@ export default async function SettingsPage({
             </p>
             <div className="grid gap-3 mb-4">
               <div className="nb-flat p-3 overflow-x-auto">
-                <p className="text-sm font-bold mb-2">{t("openaiSnippet")}</p>
+                <p className="text-sm font-medium mb-2">{t("openaiSnippet")}</p>
                 <pre className="text-xs font-mono leading-relaxed">
                   {`OPENAI_API_KEY=sk-tok-...
 OPENAI_BASE_URL=${appUrl}/api/v1`}
                 </pre>
               </div>
               <div className="nb-flat p-3 overflow-x-auto">
-                <p className="text-sm font-bold mb-2">{t("anthropicSnippet")}</p>
+                <p className="text-sm font-medium mb-2">{t("anthropicSnippet")}</p>
                 <pre className="text-xs font-mono leading-relaxed">
                   {`ANTHROPIC_BASE_URL=${appUrl}/api
 ANTHROPIC_AUTH_TOKEN=sk-ant-tok-...
@@ -251,7 +255,7 @@ claude`}
       </section>
 
       <section className="nb-card p-5 sm:p-6">
-        <h2 className="font-black text-lg mb-1">{t("usage")}</h2>
+        <h2 className="font-semibold text-lg mb-1">{t("usage")}</h2>
         <p className="text-sm text-muted font-medium mb-4">{t("usageDesc")}</p>
         {usage.length === 0 ? (
           <p className="notice">{t("usageEmpty")}</p>
@@ -259,11 +263,11 @@ claude`}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left border-b-2 border-ink">
-                  <th className="py-2 font-black">{t("model")}</th>
-                  <th className="py-2 text-right font-black">{t("requests")}</th>
-                  <th className="py-2 text-right font-black">{t("tokens")}</th>
-                  <th className="py-2 text-right font-black">{t("cost")}</th>
+                <tr className="text-left border-b border-ink">
+                  <th className="py-2 font-semibold">{t("model")}</th>
+                  <th className="py-2 text-right font-semibold">{t("requests")}</th>
+                  <th className="py-2 text-right font-semibold">{t("tokens")}</th>
+                  <th className="py-2 text-right font-semibold">{t("cost")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -276,7 +280,7 @@ claude`}
                         Number(u.promptTokens) + Number(u.completionTokens)
                       ).toLocaleString(locale)}
                     </td>
-                    <td className="py-2 text-right font-bold">
+                    <td className="py-2 text-right font-medium">
                       {Number(u.credits).toFixed(4)}
                     </td>
                   </tr>
@@ -288,7 +292,7 @@ claude`}
       </section>
 
       <section className="nb-card p-5 sm:p-6 border-red/40">
-        <h2 className="font-black text-lg mb-1">{t("dangerZone")}</h2>
+        <h2 className="font-semibold text-lg mb-1">{t("dangerZone")}</h2>
         <p className="text-sm text-muted font-medium mb-4">{t("deleteAccountDesc")}</p>
         <DeleteAccountButton
           labels={{

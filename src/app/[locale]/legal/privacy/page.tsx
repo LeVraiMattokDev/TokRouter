@@ -44,7 +44,7 @@ export default async function PrivacyPage({
 
   return (
     <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16 prose-chat">
-      <h1 className="text-3xl font-black !mb-8">
+      <h1 className="text-3xl font-semibold !mb-8">
         {isFr
           ? "Politique de confidentialité"
           : "Privacy Policy"}
@@ -57,7 +57,7 @@ export default async function PrivacyPage({
 
       {/* 1. Responsable de traitement */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr
             ? "1. Responsable de traitement"
             : "1. Data Controller"}
@@ -76,7 +76,7 @@ export default async function PrivacyPage({
 
       {/* 2. Données collectées */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr
             ? "2. Données collectées"
             : "2. Data Collected"}
@@ -115,19 +115,19 @@ export default async function PrivacyPage({
 
       {/* 3. Finalités et bases légales */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr
             ? "3. Finalités et bases légales"
             : "3. Purposes and Legal Bases"}
         </h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm border-2 border-ink">
+          <table className="w-full text-sm border border-ink">
             <thead>
               <tr className="bg-yellow">
-                <th className="p-2 text-left font-black">
+                <th className="p-2 text-left font-semibold">
                   {isFr ? "Finalité" : "Purpose"}
                 </th>
-                <th className="p-2 text-left font-black">
+                <th className="p-2 text-left font-semibold">
                   {isFr ? "Base légale" : "Legal Basis"}
                 </th>
               </tr>
@@ -188,7 +188,7 @@ export default async function PrivacyPage({
 
       {/* 4. Conservation */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr
             ? "4. Durée de conservation"
             : "4. Data Retention"}
@@ -224,7 +224,7 @@ export default async function PrivacyPage({
 
       {/* 5. Droits */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr
             ? "5. Vos droits (RGPD)"
             : "5. Your Rights (GDPR)"}
@@ -293,7 +293,7 @@ export default async function PrivacyPage({
 
       {/* 6. Cookies */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr ? "6. Cookies" : "6. Cookies"}
         </h2>
         <p>
@@ -305,7 +305,7 @@ export default async function PrivacyPage({
 
       {/* 7. Sous-traitants */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr ? "7. Sous-traitants" : "7. Third-Party Processors"}
         </h2>
         <ul className="list-square pl-5 space-y-2">
@@ -340,7 +340,7 @@ export default async function PrivacyPage({
 
       {/* 8. Sécurité */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr ? "8. Sécurité" : "8. Security"}
         </h2>
         <p>
@@ -352,7 +352,7 @@ export default async function PrivacyPage({
 
       {/* 9. CNIL */}
       <section className="mb-8">
-        <h2 className="text-xl font-black border-b-2 border-ink pb-1 mb-4">
+        <h2 className="text-xl font-semibold border-b border-ink pb-1 mb-4">
           {isFr
             ? "9. Droit de plainte (CNIL)"
             : "9. Right to Complain"}
@@ -365,7 +365,7 @@ export default async function PrivacyPage({
       </section>
 
       <div className="nb-card bg-yellow p-4 mt-10">
-        <p className="text-sm font-bold">
+        <p className="text-sm font-medium">
           {isFr
             ? "PinStudio / TokRouter — Contact : contact@mattok.ch — Route de la Crête Blanche 28A Granges 3977, Suisse"
             : "PinStudio / TokRouter — Contact: contact@mattok.ch — Route de la Crête Blanche 28A Granges 3977, Switzerland"}

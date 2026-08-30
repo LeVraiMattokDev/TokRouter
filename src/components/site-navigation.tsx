@@ -2,35 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { ExternalLinkIcon } from "@/components/external-link-icon";
 
 type ProductLink = readonly [href: string, label: string, description: string];
 type SimpleLink = readonly [href: string, label: string];
 
 export function SiteNavigation({
   productLinks,
-  solutionLinks,
-  developerLinks,
-  pricingLabel,
-  githubUrl,
+  directLinks,
   mobileLabels,
   showAuthLinks,
 }: {
   productLinks: readonly ProductLink[];
-  solutionLinks: readonly SimpleLink[];
-  developerLinks: readonly SimpleLink[];
-  pricingLabel: string;
-  githubUrl: string;
+  directLinks: readonly SimpleLink[];
   mobileLabels: {
     navigation: string;
     products: string;
-    solutions: string;
-    developers: string;
     open: string;
     close: string;
     login: string;
     register: string;
-    external: string;
   };
   showAuthLinks: boolean;
 }) {
@@ -100,21 +90,16 @@ export function SiteNavigation({
 
   const allMobileLinks: readonly SimpleLink[] = [
     ...productLinks.map(([href, label]) => [href, label] as const),
-    ...solutionLinks,
-    ...developerLinks,
-    ["/pricing", pricingLabel],
+    ...directLinks,
   ];
 
   return (
     <div ref={rootRef} className="site-navigation">
       <nav className="desktop-product-nav" aria-label={mobileLabels.navigation}>
         {desktopMenu("products", mobileLabels.products, productLinks, true)}
-        {desktopMenu("solutions", mobileLabels.solutions, solutionLinks)}
-        {desktopMenu("developers", mobileLabels.developers, developerLinks)}
-        <Link href="/pricing" className="nav-direct-link">{pricingLabel}</Link>
-        <a href={githubUrl} target="_blank" rel="noreferrer" className="nav-direct-link external-link">
-          GitHub <ExternalLinkIcon title={mobileLabels.external} />
-        </a>
+        {directLinks.map(([href, label]) => (
+          <Link href={href} key={href} className="nav-direct-link">{label}</Link>
+        ))}
       </nav>
 
       <div className="mobile-nav">
@@ -146,9 +131,6 @@ export function SiteNavigation({
                 {allMobileLinks.map(([href, label]) => (
                   <Link href={href} key={`${href}-${label}`} onClick={() => setMobileOpen(false)}>{label}</Link>
                 ))}
-                <a href={githubUrl} target="_blank" rel="noreferrer" className="external-link">
-                  GitHub <ExternalLinkIcon title={mobileLabels.external} />
-                </a>
                 {showAuthLinks && <Link href="/login" onClick={() => setMobileOpen(false)}>{mobileLabels.login}</Link>}
                 {showAuthLinks && <Link href="/register" className="mobile-register-link" onClick={() => setMobileOpen(false)}>{mobileLabels.register}</Link>}
               </div>

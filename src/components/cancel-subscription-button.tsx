@@ -10,13 +10,20 @@ export function CancelSubscriptionButton({
     cancelSubscription: string;
     cancelSubscriptionConfirm: string;
     cancelSubscriptionExplain: string;
+    back: string;
+    genericError: string;
+    networkError: string;
   };
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"idle" | "confirm" | "loading">("idle");
+  // Les échecs passaient par `alert()` avec un texte français en dur : la page
+  // se bloquait et le site anglais affichait « Erreur de connexion ».
+  const [error, setError] = useState<string | null>(null);
 
   async function cancel() {
     setStep("loading");
+    setError(null);
     try {
       const res = await fetch("/api/stripe/cancel-subscription", {
         method: "POST",
@@ -24,14 +31,13 @@ export function CancelSubscriptionButton({
       const data = await res.json();
       if (data.ok) {
         router.refresh();
-      } else {
-        alert(data.error ?? "Erreur");
-        setStep("idle");
+        return;
       }
+      setError(data.error ?? labels.genericError);
     } catch {
-      alert("Erreur de connexion");
-      setStep("idle");
+      setError(labels.networkError);
     }
+    setStep("idle");
   }
 
   if (step === "confirm") {
@@ -48,20 +54,24 @@ export function CancelSubscriptionButton({
             onClick={() => setStep("idle")}
             className="nb-btn text-sm"
           >
-            ← Retour
+            ← {labels.back}
           </button>
         </div>
+        {error && <p role="alert" className="text-sm font-medium text-red">{error}</p>}
       </div>
     );
   }
 
   return (
-    <button
-      onClick={() => setStep("confirm")}
-      disabled={step === "loading"}
-      className="nb-btn bg-pink disabled:opacity-50 text-sm"
-    >
-      {step === "loading" ? "…" : labels.cancelSubscription}
-    </button>
+    <div className="space-y-2">
+      <button
+        onClick={() => setStep("confirm")}
+        disabled={step === "loading"}
+        className="nb-btn bg-pink disabled:opacity-50 text-sm"
+      >
+        {step === "loading" ? "…" : labels.cancelSubscription}
+      </button>
+      {error && <p role="alert" className="text-sm font-medium text-red">{error}</p>}
+    </div>
   );
 }

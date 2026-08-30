@@ -79,7 +79,7 @@ export function PlansManager({
         className="nb-card p-4 grid gap-3 sm:p-5 md:grid-cols-5"
       >
         <div className="md:col-span-2">
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.planName}
           </label>
           <input
@@ -91,7 +91,7 @@ export function PlansManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.planPrice} (€)
           </label>
           <input
@@ -106,7 +106,7 @@ export function PlansManager({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             {labels.planCredits}
           </label>
           <input
@@ -121,7 +121,7 @@ export function PlansManager({
           />
         </div>
         <div className="md:col-span-5">
-          <label className="block text-xs font-bold uppercase mb-1">
+          <label className="block text-xs font-medium uppercase mb-1">
             Description
           </label>
           <input
@@ -139,7 +139,7 @@ export function PlansManager({
             {busy ? "…" : labels.createPlan}
           </button>
           {error && (
-            <p className="text-sm font-bold text-red">{error}</p>
+            <p className="text-sm font-medium text-red">{error}</p>
           )}
         </div>
       </form>
@@ -148,12 +148,12 @@ export function PlansManager({
       <div className="hidden md:block nb-card p-3 overflow-x-auto sm:p-5">
         <table className="min-w-[760px] w-full text-sm">
           <thead>
-            <tr className="text-left border-b-2 border-ink">
-              <th className="py-2 font-black">{labels.planName}</th>
-              <th className="py-2 text-right font-black">{labels.planPrice}</th>
-              <th className="py-2 text-right font-black">{labels.planCredits}</th>
-              <th className="py-2 text-right font-black">{labels.planActive}</th>
-              <th className="py-2 text-right font-black">Actions</th>
+            <tr className="text-left border-b border-ink">
+              <th className="py-2 font-semibold">{labels.planName}</th>
+              <th className="py-2 text-right font-semibold">{labels.planPrice}</th>
+              <th className="py-2 text-right font-semibold">{labels.planCredits}</th>
+              <th className="py-2 text-right font-semibold">{labels.planActive}</th>
+              <th className="py-2 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -207,7 +207,7 @@ function PlanCard({
     <div className="nb-card p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-bold text-sm">{plan.name}</p>
+          <p className="font-medium text-sm">{plan.name}</p>
           {plan.description && (
             <p className="text-xs text-muted mt-0.5">{plan.description}</p>
           )}
@@ -217,7 +217,7 @@ function PlanCard({
         </span>
       </div>
       <div className="flex items-center gap-4 text-sm">
-        <span className="font-mono font-bold">{plan.price}</span>
+        <span className="font-mono font-medium">{plan.price}</span>
         <span className="text-muted">{plan.credits} crédits</span>
       </div>
       <div className="flex items-center gap-2 text-xs">
@@ -233,15 +233,17 @@ function PlanCard({
               router.refresh();
             }}
           />
-          <span className="font-bold">{labels.planActive}</span>
+          <span className="font-medium">{labels.planActive}</span>
         </label>
         {plan.hasSubscriptions && (
-          <span className="nb-tag bg-yellow text-xs">
+          // L'information est portée par le pictogramme et l'infobulle, pas par
+          // la couleur : l'accent est réservé à l'action principale de l'écran.
+          <span className="nb-tag text-xs" title={labels.deleteBlocked}>
             👥
           </span>
         )}
       </div>
-      {error && <p className="text-xs font-bold text-red">{error}</p>}
+      {error && <p className="text-xs font-medium text-red">{error}</p>}
       <div className="flex gap-2">
         <button
           type="button"
@@ -324,7 +326,7 @@ function PlanTableRow({
           placeholder="Description"
           className="nb-input mt-2 w-full text-sm"
         />
-        {error && <p className="mt-2 text-xs font-bold text-red">{error}</p>}
+        {error && <p className="mt-2 text-xs font-medium text-red">{error}</p>}
       </td>
       <td className="py-2 text-right">
         <input

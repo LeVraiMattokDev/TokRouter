@@ -58,25 +58,25 @@ export default async function ProvidersPage({
                 <span className={`nb-tag ${categoryColor[sub.category]}`}>
                   {t(`category_${sub.category}`)}
                 </span>
-                <h2 className="text-lg font-black">{sub.name}</h2>
+                <h2 className="text-lg font-semibold">{sub.name}</h2>
               </div>
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs font-bold uppercase text-muted">{t("fieldRole")}</dt>
+                  <dt className="text-xs font-medium uppercase text-muted">{t("fieldRole")}</dt>
                   <dd className="mt-1 font-medium">{isEn ? sub.roleEn : sub.roleFr}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-bold uppercase text-muted">{t("fieldData")}</dt>
+                  <dt className="text-xs font-medium uppercase text-muted">{t("fieldData")}</dt>
                   <dd className="mt-1 font-medium">
                     {isEn ? sub.dataSharedEn : sub.dataSharedFr}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-bold uppercase text-muted">{t("fieldRegion")}</dt>
+                  <dt className="text-xs font-medium uppercase text-muted">{t("fieldRegion")}</dt>
                   <dd className="mt-1 font-medium">{renderField(sub.region)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-bold uppercase text-muted">{t("fieldRetention")}</dt>
+                  <dt className="text-xs font-medium uppercase text-muted">{t("fieldRetention")}</dt>
                   <dd className="mt-1 font-medium">{renderField(sub.retentionPolicy)}</dd>
                 </div>
               </dl>
@@ -85,7 +85,7 @@ export default async function ProvidersPage({
                   href={sub.policyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-block text-sm font-bold underline decoration-2"
+                  className="mt-4 inline-block text-sm font-medium underline decoration-2"
                 >
                   {t("readPolicy")} →
                 </a>

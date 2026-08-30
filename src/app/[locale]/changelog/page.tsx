@@ -45,12 +45,12 @@ export default async function ChangelogPage({
           {entries.map((entry) => (
             <article key={entry.id} className="nb-card p-5">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-bold text-muted">{entry.entryDate}</span>
+                <span className="font-mono text-xs font-medium text-muted">{entry.entryDate}</span>
                 <span className={`nb-tag text-xs ${typeColor[entry.type]}`}>
                   {t(`type_${entry.type}`)}
                 </span>
               </div>
-              <h2 className="font-black">{isEn ? entry.titleEn : entry.titleFr}</h2>
+              <h2 className="font-semibold">{isEn ? entry.titleEn : entry.titleFr}</h2>
               <p className="mt-1 text-sm font-medium leading-relaxed text-muted">
                 {isEn ? entry.descriptionEn : entry.descriptionFr}
               </p>

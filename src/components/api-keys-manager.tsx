@@ -69,7 +69,7 @@ export function ApiKeysManager({
             className={`nb-input w-full ${nameError ? "border-red bg-pink/20" : ""}`}
           />
           {nameError && (
-            <p className="text-xs font-bold text-red mt-1">{nameError}</p>
+            <p className="text-xs font-medium text-red mt-1">{nameError}</p>
           )}
         </div>
         <label className="sr-only" htmlFor="api-key-format">
@@ -111,7 +111,7 @@ export function ApiKeysManager({
                 <span className="font-mono text-muted">({k.prefix}…)</span>
               </p>
               <p className="text-xs text-muted">
-                <span className="font-bold">{k.format}</span> ·{" "}
+                <span className="font-medium">{k.format}</span> ·{" "}
                 {labels.lastUsed}:{" "}
                 {k.lastUsedAt
                   ? new Date(k.lastUsedAt).toLocaleString()
@@ -126,7 +126,7 @@ export function ApiKeysManager({
                   await revokeApiKeyAction(k.id);
                   router.refresh();
                 }}
-                className="text-xs font-bold text-red underline decoration-2"
+                className="text-xs font-medium text-red underline decoration-2"
               >
                 {labels.revoke}
               </button>
