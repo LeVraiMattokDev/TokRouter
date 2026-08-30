@@ -94,7 +94,16 @@ export function assertEdition(value: string): asserts value is PinllmEdition {
   }
 }
 
-/** Payload canonique, avec ordre de clés explicite, signé tel quel par Ed25519. */
+/**
+ * Payload canonique, avec ordre de clés explicite, signé tel quel par Ed25519.
+ *
+ * La présence d'un champ optionnel se teste sur `undefined`, jamais sur sa
+ * valeur : `effectiveAt: 0` est falsy, il serait donc omis ici tout en restant
+ * présent dans le JSON réellement renvoyé. PinLLM, qui reconstruit ce payload
+ * à partir de la réponse reçue (`src-tauri/src/tokrouter.rs`), inclurait alors
+ * un champ que nous n'avons pas signé — la vérification échouerait et le
+ * client basculerait en `unavailable`. Même piège avec `reason: ""`.
+ */
 export function canonicalizeEntitlement(payload: PinllmUnsignedEntitlement): string {
   return JSON.stringify({
     contractVersion: payload.contractVersion,
@@ -106,8 +115,8 @@ export function canonicalizeEntitlement(payload: PinllmUnsignedEntitlement): str
     subjectId: payload.subjectId,
     keyId: payload.keyId,
     signingKeyId: payload.signingKeyId,
-    ...(payload.reason ? { reason: payload.reason } : {}),
-    ...(payload.effectiveAt ? { effectiveAt: payload.effectiveAt } : {}),
+    ...(payload.reason !== undefined ? { reason: payload.reason } : {}),
+    ...(payload.effectiveAt !== undefined ? { effectiveAt: payload.effectiveAt } : {}),
   });
 }
 

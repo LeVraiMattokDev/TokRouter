@@ -30,10 +30,11 @@
 
 import { getTableColumns, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { account, changelogEntries, subprocessors, user } from "@/db/schema";
+import { account, changelogEntries, pinllmReleases, subprocessors, user } from "@/db/schema";
 
 const CONTENT_MIGRATION = "migrations/20260830_content_and_anonymization.sql";
 const ISSUER_MIGRATION = "migrations/20260830_better_auth_issuer.sql";
+const PINLLM_RELEASES_MIGRATION = "migrations/20260830_pinllm_releases.sql";
 
 /**
  * Tables dont **toutes** les colonnes sont contrôlées.
@@ -69,6 +70,17 @@ const REQUIRED_TABLES = [
     table: "subprocessors",
     impact: "/providers et Admin → Sous-traitants échouent en 500",
     migration: CONTENT_MIGRATION,
+  },
+  {
+    name: pinllmReleases,
+    table: "pinllm_releases",
+    // Panne silencieuse côté client : l'endpoint de mise à jour est interrogé
+    // par chaque installation de PinLLM, jamais par un humain qui verrait
+    // l'erreur. Sans cette table, tout le parc cesse de recevoir les mises à
+    // jour sans que rien ne le signale ici.
+    impact:
+      "/api/v1/pinllm/updates/latest.json et Admin → PinLLM · Updates échouent en 500 (plus aucune mise à jour distribuée)",
+    migration: PINLLM_RELEASES_MIGRATION,
   },
 ] as const;
 

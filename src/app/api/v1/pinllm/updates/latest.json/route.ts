@@ -55,7 +55,15 @@ export async function GET(req: NextRequest) {
       version: release.version,
       notes: release.notes,
       pub_date: release.createdAt.toISOString(),
-      url: new URL(`/api/v1/pinllm/updates/download/${release.id}`, req.nextUrl.origin).toString(),
+      // Origine tirée de la configuration, jamais de la requête : derrière le
+      // reverse proxy, `req.nextUrl.origin` vaut l'hôte interne (PinLLM
+      // téléchargerait depuis `localhost`), et l'en-tête `Host` est fourni par
+      // l'appelant — un manifeste renverrait alors une URL de téléchargement
+      // choisie par lui. Même source que les redirections Stripe.
+      url: new URL(
+        `/api/v1/pinllm/updates/download/${release.id}`,
+        process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+      ).toString(),
       signature: release.signature,
     },
     { headers: { ...rateLimitHeaders(rateLimit), "Cache-Control": "public, max-age=60" } },
