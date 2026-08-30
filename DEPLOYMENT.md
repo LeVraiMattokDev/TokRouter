@@ -59,11 +59,29 @@ particulier :
 ### Validation au démarrage
 
 `src/instrumentation.ts` appelle `assertProductionEnv()` avant le premier
-traitement de requête. En production, un secret manquant, trop court ou resté
-à sa valeur d'exemple, une clé Stripe `sk_test_`, ou une URL publique en
-`http://` arrêtent le processus avec la liste complète des problèmes. Une
-variable seulement optionnelle (SMTP, `CRON_SECRET`, clés PinLLM) produit un
-avertissement dans les logs, pas un arrêt.
+traitement de requête, avec deux niveaux :
+
+**Bloquant** — uniquement ce sans quoi aucune page ne peut être servie :
+`DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`
+(manquant, plus court que 32 caractères ou resté à sa valeur d'exemple), et
+les URL publiques qui ne seraient pas en `https://` — un cookie de session
+`Secure` n'est pas renvoyé sur une origine `http://`, donc personne ne peut
+rester connecté.
+
+**Avertissement** — tout le reste : Stripe, `OPENROUTER_API_KEY`,
+`ADMIN_EMAIL`, SMTP, `CRON_SECRET`, `PROVIDER_KEY_ENCRYPTION_SECRET`, secrets
+PinLLM, `DEV_MODE` resté à `true`. Ces variables dégradent une fonctionnalité
+sans empêcher le site de fonctionner ; elles sont journalisées, jamais
+bloquantes.
+
+Cette frontière a été apprise en production : une première version rangeait
+`PINLLM_ENTITLEMENT_SUBJECT_SECRET` — une intégration entièrement optionnelle,
+utilisée seulement par `/api/v1/pinllm/*` — parmi les variables obligatoires.
+Le processus s'est arrêté, PM2 l'a relancé en boucle, et le site entier est
+tombé alors que seules trois routes étaient concernées. **Une fonctionnalité
+manquante ne doit jamais devenir une panne totale** : n'ajoutez une variable à
+la liste bloquante que si son absence rend réellement toute page impossible à
+servir.
 
 Rien de tout cela ne s'applique hors production : le développement reste
 démarrable avec un `.env` minimal.
@@ -74,10 +92,50 @@ démarrable avec un `.env` minimal.
 CPU, zero-downtime reload) :
 
 ```bash
+npm ci --include=dev    # voir « Installation des dépendances » ci-dessous
 npm run build
 pm2 start ecosystem.config.js
 pm2 reload tokrouter   # déploiement sans coupure
 ```
+
+`restart_delay`, `max_restarts` et `min_uptime` sont réglés pour qu'une erreur
+au démarrage ne parte pas en boucle serrée : après 10 échecs rapprochés, PM2
+passe l'application en `errored` et s'arrête. La trace reste lisible en tête
+de log au lieu d'être noyée sous des centaines de répétitions, et `pm2 list`
+montre l'état réel plutôt qu'un « online » trompeur.
+
+### Installation des dépendances
+
+Utilisez **`npm ci --include=dev`**, pas `npm ci` seul.
+
+Le build a besoin de `@tailwindcss/postcss` et `tailwindcss`, qui sont des
+`devDependencies`. Si l'environnement du shell porte `NODE_ENV=production`, ou
+si un `.npmrc` contient `omit=dev` / `production=true`, `npm ci` les omet et le
+build échoue sur :
+
+```
+Error: Cannot find module '@tailwindcss/postcss'
+```
+
+Pour vérifier la configuration du serveur :
+
+```bash
+echo "NODE_ENV=$NODE_ENV"
+npm config get omit
+npm config get production
+```
+
+Le drapeau `--include=dev` rend l'installation correcte quelle que soit cette
+configuration.
+
+### Symptôme d'un process arrêté
+
+Si le proxy renvoie des `500` au corps vide et **sans en-tête
+`Content-Type`** sur toutes les routes dynamiques, alors que les fichiers de
+`public/` répondent `200`, c'est que le process Next ne répond pas : le proxy
+renvoie sa propre erreur. Les navigateurs mobiles proposent alors de
+« télécharger » la page, faute de type de contenu à afficher. Regardez
+`pm2 logs tokrouter --err --lines 30`, la cause est en tête de trace.
 
 Le rate limiting et les compteurs associés sont stockés en base
 (`rate_limit_counters`) précisément pour rester corrects en cluster
