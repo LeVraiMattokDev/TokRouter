@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { estimateDisplayRates, supportsImageInput, supportsToolCalling } from "./openrouter";
+import {
+  estimateDisplayRates,
+  supportsImageInput,
+  supportsReasoning,
+  supportsToolCalling,
+} from "./openrouter";
 
 describe("estimateDisplayRates", () => {
   it("applies the margin on the catalog price when no custom price is set", () => {
@@ -90,5 +95,14 @@ describe("supportsToolCalling", () => {
   it("defaults to false when supported_parameters data is missing", () => {
     expect(supportsToolCalling({})).toBe(false);
     expect(supportsToolCalling({ supported_parameters: [] })).toBe(false);
+  });
+});
+
+describe("supportsReasoning", () => {
+  it("exposes only explicit reasoning capabilities from the provider catalog", () => {
+    expect(supportsReasoning({ supported_parameters: ["reasoning"] })).toBe(true);
+    expect(supportsReasoning({ supported_parameters: ["include_reasoning"] })).toBe(true);
+    expect(supportsReasoning({ supported_parameters: ["temperature"] })).toBe(false);
+    expect(supportsReasoning({})).toBe(false);
   });
 });

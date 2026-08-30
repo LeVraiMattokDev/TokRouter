@@ -42,6 +42,14 @@ particulier :
   de ces fournisseurs en base). La générer avant le premier fournisseur créé
   et ne plus la changer ensuite : elle casserait le déchiffrement des clés
   déjà stockées.
+- `PINLLM_ENTITLEMENT_SUBJECT_SECRET` : secret HMAC distinct, utilisé pour
+  dériver les identifiants opaques renvoyés à PinLLM.
+- `PINLLM_ENTITLEMENT_KEYS_JSON` : tableau JSON de clés privées Ed25519
+  `{keyId, privateKey}` encodées en PEM ou PEM base64url. Une clé de secours
+  peut rester dans le tableau pendant sa période de rotation.
+- `PINLLM_ENTITLEMENT_ACTIVE_KEY_ID` : identifiant de la clé qui signe les
+  nouveaux droits. Pour une configuration à une seule clé, utilisez à la
+  place `PINLLM_ENTITLEMENT_PRIVATE_KEY` et `PINLLM_ENTITLEMENT_KEY_ID`.
 
 ## Processus (PM2)
 
@@ -84,3 +92,11 @@ table existante, renommage), générez d'abord une migration explicite
 
 **Ne jamais** exécuter `db:push` directement contre la base de production
 sans une sauvegarde récente.
+
+## Contrat PinLLM
+
+Avant d'activer l'intégration PinLLM, appliquez
+`migrations/20260829_pinllm_entitlements.sql` ou contrôlez son équivalent via
+`npm run db:push`. Configurez ensuite au moins une clé Ed25519 et créez un
+mapping explicite dans **Admin → PinLLM**. Un plan TokRouter sans mapping ne
+donne aucun droit PinLLM.

@@ -59,6 +59,8 @@ export async function GET(req: NextRequest) {
       completionCreditPrice: models.completionCreditPrice,
       supportsImages: models.supportsImages,
       supportsTools: models.supportsTools,
+      supportsReasoning: models.supportsReasoning,
+      chatBaseCredits: models.chatBaseCredits,
       freeTierAccess: models.freeTierAccess,
     })
     .from(models)
@@ -81,6 +83,8 @@ export async function GET(req: NextRequest) {
           completion_credit_price_per_million: completionRate,
           supports_images: m.supportsImages,
           supports_tools: m.supportsTools,
+          supports_reasoning: m.supportsReasoning,
+          chat_base_credits: m.chatBaseCredits === null ? null : Number(m.chatBaseCredits),
           free_tier_access: m.freeTierAccess,
         };
       }),

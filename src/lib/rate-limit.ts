@@ -1,7 +1,10 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { rateLimitCounters } from "@/db/schema";
-import { getApiRateLimitPerMinute } from "./settings";
+import {
+  getApiRateLimitPerMinute,
+  getPinllmEntitlementRateLimitPerMinute,
+} from "./settings";
 
 const WINDOW_MS = 60_000;
 
@@ -16,8 +19,7 @@ export type RateLimitResult = {
  * Fenêtre fixe d'une minute, compteur en base (pas en mémoire) pour rester
  * correct avec PM2 en mode cluster (plusieurs process Node).
  */
-export async function checkApiRateLimit(key: string): Promise<RateLimitResult> {
-  const limit = await getApiRateLimitPerMinute();
+async function checkRateLimit(key: string, limit: number): Promise<RateLimitResult> {
   const windowStart = new Date(Math.floor(Date.now() / WINDOW_MS) * WINDOW_MS);
   const resetAt = new Date(windowStart.getTime() + WINDOW_MS);
 
@@ -46,6 +48,18 @@ export async function checkApiRateLimit(key: string): Promise<RateLimitResult> {
     remaining: Math.max(0, limit - count),
     resetAt,
   };
+}
+
+export async function checkApiRateLimit(key: string): Promise<RateLimitResult> {
+  return checkRateLimit(key, await getApiRateLimitPerMinute());
+}
+
+/** Namespace distinct de l'API conversationnelle, mêmes en-têtes HTTP. */
+export async function checkPinllmEntitlementRateLimit(key: string): Promise<RateLimitResult> {
+  return checkRateLimit(
+    key,
+    await getPinllmEntitlementRateLimitPerMinute(),
+  );
 }
 
 export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {

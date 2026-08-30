@@ -40,6 +40,7 @@ export default async function DocumentationIndexPage() {
     { title: "Teams", href: "/teams", description: fr ? "Workspaces, rôles, permissions et audits." : "Workspaces, roles, permissions, and audits.", status: "coming-soon" },
     { title: "Privacy", href: "/legal/privacy", description: fr ? "Flux des données, conservation et sous-traitants." : "Data flows, retention, and subprocessors.", status: "available" },
     { title: "API", href: "/developers#api", description: fr ? "Endpoints OpenAI et Anthropic réellement disponibles." : "Currently available OpenAI and Anthropic endpoints.", status: "available" },
+    { title: fr ? "Droits PinLLM" : "PinLLM Entitlements", href: fr ? "/docs/droits-pinllm" : "/docs/pinllm-entitlements", description: fr ? "Contrat signé Ed25519, mapping commercial, cache hors ligne et rotation des clés." : "Ed25519-signed contract, commercial mapping, offline cache, and key rotation.", status: "available" },
     { title: "FAQ", href: "/pricing", description: fr ? "Tarifs, crédits, disponibilité et limites." : "Pricing, credits, availability, and limitations.", status: "available" },
   ];
 

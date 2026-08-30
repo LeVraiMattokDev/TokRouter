@@ -15,6 +15,9 @@ const DEFAULTS: Record<string, string> = {
   free_tier_msg_limit: "5",
   // Nombre max de requêtes API par minute et par clé API
   api_rate_limit_per_minute: "60",
+  // Contrat PinLLM : TTL court de cache signé et limite indépendante.
+  pinllm_entitlement_ttl_seconds: "900",
+  pinllm_entitlement_rate_limit_per_minute: "30",
   // Message d'incident affiché sur /status. Vide = aucun incident en cours.
   status_incident_message: "",
 };
@@ -69,6 +72,19 @@ export async function getApiRateLimitPerMinute(): Promise<number> {
   const raw = await getSetting("api_rate_limit_per_minute");
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : 60;
+}
+
+export async function getPinllmEntitlementTtlSeconds(): Promise<number> {
+  const raw = await getSetting("pinllm_entitlement_ttl_seconds");
+  const n = Number(raw);
+  // 60 s à 1 h : assez court pour une révocation, assez long pour l'offline.
+  return Number.isFinite(n) && n >= 60 && n <= 3600 ? Math.round(n) : 900;
+}
+
+export async function getPinllmEntitlementRateLimitPerMinute(): Promise<number> {
+  const raw = await getSetting("pinllm_entitlement_rate_limit_per_minute");
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1 && n <= 600 ? Math.round(n) : 30;
 }
 
 /** Message d'incident affiché sur /status. Chaîne vide = aucun incident. */
