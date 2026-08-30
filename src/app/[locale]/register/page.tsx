@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PasswordField } from "@/components/password-field";
+import { VerifyEmailNotice } from "@/components/verify-email-notice";
 
 type FieldErrors = { name?: string; email?: string; password?: string };
 
@@ -31,6 +32,7 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   function handleBlur() {
     setErrors(validate(name, email, password, t));
@@ -68,9 +70,20 @@ export default function RegisterPage() {
       email: email.trim(),
       password,
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       setServerError(error.message ?? t("registerError"));
+      return;
+    }
+
+    // Quand la confirmation d'adresse est exigée, l'inscription réussit mais
+    // n'ouvre pas de session. Interroger la session plutôt qu'un drapeau
+    // d'environnement garde ce code juste dans les deux configurations, avec
+    // ou sans SMTP.
+    const { data: session } = await authClient.getSession();
+    setLoading(false);
+    if (!session) {
+      setAwaitingVerification(true);
       return;
     }
     router.push("/pricing");
@@ -78,6 +91,8 @@ export default function RegisterPage() {
   }
 
   const hasErrors = Object.keys(errors).length > 0;
+
+  if (awaitingVerification) return <VerifyEmailNotice email={email.trim()} />;
 
   return (
     <div className="auth-shell flex items-center justify-center px-4">

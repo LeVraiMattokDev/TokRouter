@@ -3,8 +3,18 @@
  * fournie (SMTP_HOST manquant), l'e-mail est simplement journalisé en
  * console — utile en développement, comme le DEV_MODE de Stripe.
  */
-function isSmtpConfigured(): boolean {
+export function isSmtpConfigured(): boolean {
   return !!process.env.SMTP_HOST;
+}
+
+/**
+ * La vérification d'adresse n'est exigée que si les e-mails partent
+ * réellement. L'activer sans SMTP rendrait toute inscription définitivement
+ * bloquée : le compte serait créé, mais le lien de confirmation n'arriverait
+ * jamais.
+ */
+export function isEmailVerificationEnabled(): boolean {
+  return isSmtpConfigured();
 }
 
 let transporter: import("nodemailer").Transporter | null = null;

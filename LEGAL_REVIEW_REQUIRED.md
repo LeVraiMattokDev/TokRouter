@@ -3,6 +3,11 @@
 Ce fichier liste les incohérences ou zones d'ombre trouvées dans les pages
 légales existantes qui nécessitent une décision humaine (avocat, comptable,
 ou décision produit de l'administrateur) plutôt qu'une correction de code.
+
+Les points 4 et 7 étaient des écarts entre ce que le site annonçait et ce que
+le code faisait : ils sont désormais corrigés côté technique et ne demandent
+plus qu'une validation de fond.
+
 Aucune de ces clauses n'a été réécrite en profondeur : seules les erreurs
 factuelles évidentes (adresse email invalide) ont été corrigées directement.
 
@@ -40,17 +45,23 @@ factuelles évidentes (adresse email invalide) ont été corrigées directement.
   droit suisse pour les CGU/CGV et la référence au RGPD/CNIL pour la vie
   privée sont bien compatibles pour la clientèle réellement visée.
 
-## 4. Durées de conservation annoncées vs réalité technique
+## 4. Durées de conservation — RÉSOLU (technique)
 
-- **Clause** : `legal/privacy`, section 4 (« Durée de conservation ») annonce
-  12 mois pour les conversations/logs API, 10 ans pour la facturation, 6 mois
-  pour les logs techniques.
-- **Problème** : aucun job de purge automatique de `messages`,
-  `usageRecords` ou `session` n'existe dans le code actuel. Les données sont
-  conservées indéfiniment tant qu'aucune purge n'est implémentée.
-- **Décision nécessaire** : soit implémenter une purge automatique
-  correspondant aux durées annoncées, soit ajuster le texte pour refléter la
-  pratique réelle actuelle.
+- **État** : la purge existe (`src/lib/maintenance.ts`), déclenchée par
+  `/api/cron/maintenance` et pilotée depuis Admin → Maintenance. Les comptes
+  supprimés sont anonymisés après les 14 jours de restauration, ce qui
+  n'arrivait jamais auparavant.
+- **La politique de confidentialité lit les mêmes réglages que la purge** :
+  une durée annoncée ne peut plus diverger de la durée appliquée.
+- **Reste à faire côté exploitation** : configurer `CRON_SECRET` et le
+  planificateur quotidien. Sans lui, la purge n'est jamais exécutée et le
+  problème d'origine revient à l'identique — voir DEPLOYMENT.md, « Travaux
+  planifiés ».
+- **Décision encore nécessaire** : faire valider les durées retenues (12 mois
+  conversations et usage, 6 mois journaux techniques, 10 ans comptabilité) par
+  un conseil, et vérifier que la conservation de la ligne `user` anonymisée
+  (nécessaire au grand livre comptable) est jugée suffisante au titre du droit
+  à l'effacement.
 
 ## 5. Politique d'entraînement IA des fournisseurs
 
@@ -67,15 +78,17 @@ factuelles évidentes (adresse email invalide) ont été corrigées directement.
 - **Clause** : `legal/privacy` affirme un hébergement « situé dans l'Union
   européenne » ; la nouvelle page `/providers` (`src/lib/subprocessors.ts`)
   marque le nom de l'hébergeur comme `TO_CONFIRM`.
-- **Décision nécessaire** : l'administrateur doit renseigner le nom réel de
-  l'hébergeur et sa politique de rétention dans `src/lib/subprocessors.ts`
-  avant que `/providers` puisse afficher une information complète en
-  production (actuellement affiché comme « non communiqué publiquement »).
+- **Décision nécessaire** : renseigner le nom réel de l'hébergeur, sa région
+  et sa politique de rétention depuis **Admin → Sous-traitants** — le registre
+  n'est plus un fichier TypeScript, il ne demande donc plus de redéploiement.
+  Un champ laissé vide continue de s'afficher « non communiqué » plutôt que de
+  produire une affirmation invérifiable.
 
-## 7. Cadence de synchronisation du catalogue de modèles
+## 7. Cadence de synchronisation du catalogue — RÉSOLU (technique)
 
-- **Constat** (pas une clause légale, mais lié à la promesse de prix à jour) :
-  `syncModelsAction` (`src/lib/actions.ts`) n'est déclenché que manuellement
-  par un admin depuis Admin → Modèles. Si un changement de prix fournisseur
-  doit se répercuter plus vite pour rester conforme aux CGV (section 7,
-  « Modification des prix »), envisager une synchronisation planifiée.
+- **État** : la synchronisation fait partie des travaux quotidiens de
+  `/api/cron/maintenance`. Le tarif affiché sur /models suit donc le
+  fournisseur sans intervention manuelle, comme le suppose la section 7 des
+  CGV.
+- **Reste à faire côté exploitation** : le planificateur doit être configuré
+  (`CRON_SECRET`), sinon la synchronisation reste manuelle comme avant.

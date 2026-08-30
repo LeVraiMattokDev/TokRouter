@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, sql, desc, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  changelogEntries,
   conversations,
   models,
   plans,
@@ -18,6 +19,7 @@ import {
   apiKeys,
   creditClaimCodes,
   pinllmPlanEntitlements,
+  subprocessors as subprocessorsTable,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import {
@@ -32,6 +34,10 @@ import { syncModels } from "./openrouter";
 import { isDevMode } from "./dev-mode";
 import { getSession, isAdmin, requireUser } from "./session";
 import { setSetting } from "./settings";
+import { runMaintenance } from "./maintenance";
+import { isChangelogType } from "./changelog";
+import { isSubprocessorCategory } from "./subprocessors";
+import { setLastMaintenanceReport } from "./settings";
 import {
   ADMIN_FORCED_PREFIX,
   getStripe,
@@ -548,6 +554,183 @@ export async function setStatusIncidentAction(message: string) {
   await setSetting("status_incident_message", message.trim().slice(0, 500));
   revalidatePath("/admin/settings");
   revalidatePath("/status");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — changelog public
+// ---------------------------------------------------------------------------
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function requireText(value: string, label: string, max = 2000): string {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) throw new Error(`${label} est obligatoire.`);
+  return trimmed.slice(0, max);
+}
+
+export type ChangelogInput = {
+  entryDate: string;
+  type: string;
+  titleFr: string;
+  titleEn: string;
+  descriptionFr: string;
+  descriptionEn: string;
+  published: boolean;
+};
+
+function normalizeChangelogInput(input: ChangelogInput) {
+  if (!ISO_DATE.test(input.entryDate)) {
+    throw new Error("Date invalide : attendu AAAA-MM-JJ.");
+  }
+  if (!isChangelogType(input.type)) {
+    throw new Error("Type invalide : feature, fix ou breaking.");
+  }
+  return {
+    entryDate: input.entryDate,
+    type: input.type,
+    titleFr: requireText(input.titleFr, "Le titre français", 200),
+    titleEn: requireText(input.titleEn, "Le titre anglais", 200),
+    descriptionFr: requireText(input.descriptionFr, "La description française"),
+    descriptionEn: requireText(input.descriptionEn, "La description anglaise"),
+    published: input.published,
+    updatedAt: new Date(),
+  };
+}
+
+export async function createChangelogEntryAction(input: ChangelogInput) {
+  await requireAdmin();
+  await db.insert(changelogEntries).values(normalizeChangelogInput(input));
+  revalidatePath("/admin/changelog");
+  revalidatePath("/changelog");
+}
+
+export async function updateChangelogEntryAction(id: string, input: ChangelogInput) {
+  await requireAdmin();
+  await db
+    .update(changelogEntries)
+    .set(normalizeChangelogInput(input))
+    .where(eq(changelogEntries.id, id));
+  revalidatePath("/admin/changelog");
+  revalidatePath("/changelog");
+}
+
+export async function deleteChangelogEntryAction(id: string) {
+  await requireAdmin();
+  await db.delete(changelogEntries).where(eq(changelogEntries.id, id));
+  revalidatePath("/admin/changelog");
+  revalidatePath("/changelog");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — registre des sous-traitants (/providers)
+// ---------------------------------------------------------------------------
+
+export type SubprocessorInput = {
+  name: string;
+  category: string;
+  roleFr: string;
+  roleEn: string;
+  dataSharedFr: string;
+  dataSharedEn: string;
+  /** Vide = information non confirmée, affichée « non communiqué ». */
+  region: string;
+  retentionPolicy: string;
+  policyUrl: string;
+  sortOrder: number;
+};
+
+function normalizeSubprocessorInput(input: SubprocessorInput) {
+  if (!isSubprocessorCategory(input.category)) {
+    throw new Error("Catégorie invalide : payment, ai-inference, hosting ou email.");
+  }
+  const policyUrl = input.policyUrl.trim();
+  if (policyUrl && !/^https:\/\//.test(policyUrl)) {
+    throw new Error("L'URL de la politique doit commencer par https://.");
+  }
+  return {
+    name: requireText(input.name, "Le nom", 200),
+    category: input.category,
+    roleFr: requireText(input.roleFr, "Le rôle en français", 500),
+    roleEn: requireText(input.roleEn, "Le rôle en anglais", 500),
+    dataSharedFr: requireText(input.dataSharedFr, "Les données partagées (français)"),
+    dataSharedEn: requireText(input.dataSharedEn, "Les données partagées (anglais)"),
+    region: input.region.trim().slice(0, 500),
+    retentionPolicy: input.retentionPolicy.trim().slice(0, 500),
+    policyUrl: policyUrl || null,
+    sortOrder: Number.isFinite(input.sortOrder) ? Math.round(input.sortOrder) : 0,
+    updatedAt: new Date(),
+  };
+}
+
+export async function createSubprocessorAction(input: SubprocessorInput) {
+  await requireAdmin();
+  await db.insert(subprocessorsTable).values(normalizeSubprocessorInput(input));
+  revalidatePath("/admin/subprocessors");
+  revalidatePath("/providers");
+}
+
+export async function updateSubprocessorAction(id: string, input: SubprocessorInput) {
+  await requireAdmin();
+  await db
+    .update(subprocessorsTable)
+    .set(normalizeSubprocessorInput(input))
+    .where(eq(subprocessorsTable.id, id));
+  revalidatePath("/admin/subprocessors");
+  revalidatePath("/providers");
+}
+
+export async function deleteSubprocessorAction(id: string) {
+  await requireAdmin();
+  await db.delete(subprocessorsTable).where(eq(subprocessorsTable.id, id));
+  revalidatePath("/admin/subprocessors");
+  revalidatePath("/providers");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — conservation des données et maintenance
+// ---------------------------------------------------------------------------
+
+/**
+ * Durées de conservation. La politique de confidentialité publique lit les
+ * mêmes réglages : modifier une durée ici change à la fois ce qui est annoncé
+ * et ce qui est réellement purgé.
+ */
+export async function setRetentionMonthsAction(input: {
+  conversationMonths: number;
+  usageMonths: number;
+  technicalMonths: number;
+  billingMonths: number;
+}) {
+  await requireAdmin();
+  const entries: [string, number][] = [
+    ["retention_conversation_months", input.conversationMonths],
+    ["retention_usage_months", input.usageMonths],
+    ["retention_technical_months", input.technicalMonths],
+    ["retention_billing_months", input.billingMonths],
+  ];
+  for (const [key, value] of entries) {
+    if (!Number.isFinite(value) || value < 1 || value > 600) {
+      throw new Error("Durée invalide : indiquez un nombre de mois entre 1 et 600.");
+    }
+    await setSetting(key, String(Math.round(value)));
+  }
+  revalidatePath("/admin/maintenance");
+  revalidatePath("/legal/privacy");
+}
+
+/**
+ * Lance immédiatement les travaux de maintenance. Le planificateur externe
+ * (`/api/cron/maintenance`) reste le déclencheur normal ; ce bouton sert à
+ * vérifier le comportement et à rattraper un planificateur en panne.
+ */
+export async function runMaintenanceAction() {
+  await requireAdmin();
+  const report = await runMaintenance();
+  await setLastMaintenanceReport(report);
+  revalidatePath("/admin/maintenance");
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/models");
+  return report;
 }
 
 // ---------------------------------------------------------------------------

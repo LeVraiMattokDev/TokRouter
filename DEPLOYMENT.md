@@ -7,6 +7,7 @@ docker compose up -d          # PostgreSQL (docker-compose.yml)
 cp .env.example .env          # puis renseigner les valeurs (voir commentaires)
 npm install
 npm run db:push                # applique le schéma Drizzle (pas de fichiers de migration)
+npm run db:seed-content        # amorce /changelog et /providers sur une base neuve
 npm run dev
 ```
 
@@ -50,6 +51,22 @@ particulier :
 - `PINLLM_ENTITLEMENT_ACTIVE_KEY_ID` : identifiant de la clé qui signe les
   nouveaux droits. Pour une configuration à une seule clé, utilisez à la
   place `PINLLM_ENTITLEMENT_PRIVATE_KEY` et `PINLLM_ENTITLEMENT_KEY_ID`.
+- `CRON_SECRET` — secret partagé avec le planificateur qui appelle
+  `/api/cron/maintenance` (voir « Travaux planifiés » plus bas). Sans lui, la
+  route refuse tous les appels : aucun compte supprimé n'est anonymisé et
+  aucune donnée n'est purgée.
+
+### Validation au démarrage
+
+`src/instrumentation.ts` appelle `assertProductionEnv()` avant le premier
+traitement de requête. En production, un secret manquant, trop court ou resté
+à sa valeur d'exemple, une clé Stripe `sk_test_`, ou une URL publique en
+`http://` arrêtent le processus avec la liste complète des problèmes. Une
+variable seulement optionnelle (SMTP, `CRON_SECRET`, clés PinLLM) produit un
+avertissement dans les logs, pas un arrêt.
+
+Rien de tout cela ne s'applique hors production : le développement reste
+démarrable avec un `.env` minimal.
 
 ## Processus (PM2)
 
@@ -66,6 +83,42 @@ Le rate limiting et les compteurs associés sont stockés en base
 (`rate_limit_counters`) précisément pour rester corrects en cluster
 multi-process — ne pas passer en mode single-instance sans en tenir compte
 si vous changez cette architecture.
+
+## Travaux planifiés
+
+`/api/cron/maintenance` (POST, `Authorization: Bearer $CRON_SECRET`) enchaîne :
+
+- l'anonymisation des comptes dont le délai de restauration de 14 jours est
+  écoulé — sans ce passage, un compte « supprimé » reste indéfiniment en base
+  avec son e-mail et son IP ;
+- la purge des conversations, journaux d'usage, journaux techniques et
+  écritures comptables au-delà des durées configurées dans
+  Admin → Maintenance, qui sont aussi celles affichées sur la politique de
+  confidentialité ;
+- la suppression des sessions et jetons expirés et des compteurs de débit
+  obsolètes ;
+- la synchronisation du catalogue de modèles depuis OpenRouter, pour que le
+  tarif affiché sur /models reste celui appliqué (CGV, section 7).
+
+Une fois par jour suffit :
+
+```cron
+0 4 * * * curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" \
+  https://tokrouter.mattok.ch/api/cron/maintenance
+```
+
+La route renvoie `207` si une étape a échoué, avec le détail par étape, pour
+qu'un planificateur puisse alerter sans masquer ce qui a fonctionné. Le même
+traitement est déclenchable manuellement depuis Admin → Maintenance.
+
+## Sonde de santé
+
+`GET /api/health` renvoie `200` si l'instance répond et que sa base est
+joignable, `503` sinon. Non authentifiée et sans détail de configuration :
+utilisable directement comme *health check* d'équilibreur de charge ou de
+supervision. Les dépendances externes (OpenRouter, Stripe) n'y sont
+volontairement pas testées — leur panne ne justifie pas de retirer l'instance
+du pool, et /status les expose déjà pour les visiteurs.
 
 ## Webhooks Stripe
 
@@ -92,6 +145,19 @@ table existante, renommage), générez d'abord une migration explicite
 
 **Ne jamais** exécuter `db:push` directement contre la base de production
 sans une sauvegarde récente.
+
+## Migrations à appliquer avant déploiement
+
+`migrations/20260830_better_auth_issuer.sql` — Better Auth 1.7 rattache
+l'identité d'un compte à son émetteur et exige une colonne `issuer` sur
+`account`. Sans elle, **toute inscription échoue en 500**. `db:push` ne peut
+pas l'ajouter seul sur une base peuplée (colonne NOT NULL sans valeur par
+défaut) : appliquez le fichier SQL, qui ajoute la colonne, remplit les lignes
+existantes puis pose la contrainte et l'index unique.
+
+La version de `better-auth` est épinglée exactement dans `package.json`
+(pas de `^`) : c'est précisément une plage permissive qui a laissé une montée
+de version majeure casser l'inscription sans changement de code.
 
 ## Contrat PinLLM
 

@@ -4,7 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
-import { sendEmail } from "./mailer";
+import { isEmailVerificationEnabled, sendEmail } from "./mailer";
 
 const authBaseUrl =
   process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
@@ -23,12 +23,33 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     revokeSessionsOnPasswordReset: true,
+    // Sans vérification, n'importe qui peut créer un compte au nom de
+    // l'adresse d'un tiers, recevoir des crédits d'essai et laisser l'adresse
+    // inutilisable pour son propriétaire réel. Conditionné à la présence de
+    // SMTP : sans envoi d'e-mail, exiger une confirmation rendrait toute
+    // inscription définitivement bloquée.
+    requireEmailVerification: isEmailVerificationEnabled(),
     sendResetPassword: async ({ user, url }) => {
       await sendEmail({
         to: user.email,
         subject: "Réinitialisation de votre mot de passe TokRouter",
         text: `Bonjour,\n\nUne réinitialisation de mot de passe a été demandée pour votre compte TokRouter. Cliquez sur le lien suivant pour choisir un nouveau mot de passe (valable 1 heure) :\n\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
         html: `<p>Bonjour,</p><p>Une réinitialisation de mot de passe a été demandée pour votre compte TokRouter. Cliquez sur le lien suivant pour choisir un nouveau mot de passe (valable 1 heure) :</p><p><a href="${url}">${url}</a></p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>`,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: isEmailVerificationEnabled(),
+    // Le lien de confirmation ouvre directement une session : sans cela,
+    // l'utilisateur devrait ressaisir son mot de passe juste après avoir
+    // cliqué, sans raison.
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendEmail({
+        to: user.email,
+        subject: "Confirmez votre adresse e-mail TokRouter",
+        text: `Bonjour,\n\nConfirmez votre adresse e-mail pour activer votre compte TokRouter :\n\n${url}\n\nSi vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail : le compte restera inactif.`,
+        html: `<p>Bonjour,</p><p>Confirmez votre adresse e-mail pour activer votre compte TokRouter :</p><p><a href="${url}">${url}</a></p><p>Si vous n'êtes pas à l'origine de cette inscription, ignorez cet e-mail : le compte restera inactif.</p>`,
       });
     },
   },

@@ -1,5 +1,22 @@
 import { setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { getRetentionMonths } from "@/lib/settings";
+
+/**
+ * Les durées annoncées ici sont celles réellement appliquées par la purge
+ * (`src/lib/maintenance.ts`), lues depuis les réglages d'administration.
+ * Elles étaient auparavant écrites en dur dans cette page alors qu'aucune
+ * purge n'existait : le texte pouvait donc affirmer une durée que rien ne
+ * faisait respecter.
+ */
+function formatMonths(months: number, isFr: boolean): string {
+  if (months % 12 === 0) {
+    const years = months / 12;
+    if (isFr) return years === 1 ? "1 an" : `${years} ans`;
+    return years === 1 ? "1 year" : `${years} years`;
+  }
+  return isFr ? `${months} mois` : `${months} months`;
+}
 
 export async function generateMetadata({
   params,
@@ -23,6 +40,7 @@ export default async function PrivacyPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const isFr = locale === "fr";
+  const retention = await getRetentionMonths();
 
   return (
     <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16 prose-chat">
@@ -183,18 +201,23 @@ export default async function PrivacyPage({
           </li>
           <li>
             {isFr
-              ? "Conversations et logs API : 12 mois après la dernière activité."
-              : "Conversations and API logs: 12 months after last activity."}
+              ? `Conversations : ${formatMonths(retention.conversationMonths, true)} après la dernière activité.`
+              : `Conversations: ${formatMonths(retention.conversationMonths, false)} after last activity.`}
           </li>
           <li>
             {isFr
-              ? "Données de facturation : 10 ans (obligation légale)."
-              : "Billing data: 10 years (legal obligation)."}
+              ? `Journaux d\u2019usage de l\u2019API (volumes et coûts, sans contenu de message) : ${formatMonths(retention.usageMonths, true)}.`
+              : `API usage logs (volumes and costs, no message content): ${formatMonths(retention.usageMonths, false)}.`}
           </li>
           <li>
             {isFr
-              ? "Logs techniques : 6 mois."
-              : "Technical logs: 6 months."}
+              ? `Données de facturation : ${formatMonths(retention.billingMonths, true)} (obligation légale).`
+              : `Billing data: ${formatMonths(retention.billingMonths, false)} (legal obligation).`}
+          </li>
+          <li>
+            {isFr
+              ? `Logs techniques : ${formatMonths(retention.technicalMonths, true)}. Les sessions et jetons expirés sont supprimés dès leur expiration.`
+              : `Technical logs: ${formatMonths(retention.technicalMonths, false)}. Expired sessions and tokens are deleted as soon as they expire.`}
           </li>
         </ul>
       </section>

@@ -20,6 +20,17 @@ const DEFAULTS: Record<string, string> = {
   pinllm_entitlement_rate_limit_per_minute: "30",
   // Message d'incident affiché sur /status. Vide = aucun incident en cours.
   status_incident_message: "",
+  // Durées de conservation, en mois. Elles pilotent la purge réelle
+  // (`src/lib/maintenance.ts`) ET le texte affiché sur la politique de
+  // confidentialité : les deux lisent cette même source, pour qu'une durée
+  // annoncée ne puisse plus diverger de la purge appliquée.
+  retention_conversation_months: "12",
+  retention_usage_months: "12",
+  retention_technical_months: "6",
+  // Pièces comptables : 10 ans (obligation de conservation).
+  retention_billing_months: "120",
+  // Compte rendu JSON du dernier passage de maintenance, affiché dans l'admin.
+  last_maintenance_report: "",
 };
 
 export async function getSetting(key: string): Promise<string> {
@@ -90,4 +101,54 @@ export async function getPinllmEntitlementRateLimitPerMinute(): Promise<number> 
 /** Message d'incident affiché sur /status. Chaîne vide = aucun incident. */
 export async function getStatusIncidentMessage(): Promise<string> {
   return getSetting("status_incident_message");
+}
+
+/**
+ * Durées de conservation, en mois.
+ *
+ * Source unique : la purge (`src/lib/maintenance.ts`) et le texte public de la
+ * politique de confidentialité lisent ces mêmes valeurs. Avant, la politique
+ * annonçait des durées écrites en dur dans une page tandis qu'aucune purge
+ * n'existait — l'écart n'était détectable qu'en lisant les deux fichiers.
+ */
+export type RetentionMonths = {
+  conversationMonths: number;
+  usageMonths: number;
+  technicalMonths: number;
+  billingMonths: number;
+};
+
+function positiveMonths(raw: string, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1 && n <= 600 ? Math.round(n) : fallback;
+}
+
+export async function getRetentionMonths(): Promise<RetentionMonths> {
+  const [conversation, usage, technical, billing] = await Promise.all([
+    getSetting("retention_conversation_months"),
+    getSetting("retention_usage_months"),
+    getSetting("retention_technical_months"),
+    getSetting("retention_billing_months"),
+  ]);
+  return {
+    conversationMonths: positiveMonths(conversation, 12),
+    usageMonths: positiveMonths(usage, 12),
+    technicalMonths: positiveMonths(technical, 6),
+    billingMonths: positiveMonths(billing, 120),
+  };
+}
+
+/** Dernier compte rendu de maintenance, ou null si aucun passage enregistré. */
+export async function getLastMaintenanceReport(): Promise<unknown | null> {
+  const raw = await getSetting("last_maintenance_report");
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export async function setLastMaintenanceReport(report: unknown): Promise<void> {
+  await setSetting("last_maintenance_report", JSON.stringify(report));
 }

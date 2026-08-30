@@ -6,6 +6,9 @@
  *
  * Usage : npx tsx scripts/fix-plan-stripe-ids.ts
  */
+export {}; // module, et non script en portée globale : `main` serait sinon en
+           // collision avec celui des autres scripts.
+
 process.loadEnvFile(".env");
 
 async function main() {
