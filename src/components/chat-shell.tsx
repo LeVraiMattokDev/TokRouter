@@ -327,34 +327,42 @@ export function ChatShell({
         aria-busy={streaming}
       >
         {messages.length === 0 ? (
-          <div className="app-chat-empty h-full flex flex-col items-center justify-center px-4 py-8 text-center">
-            <div className="w-full max-w-xl">
+          // `h-full` + `justify-center` centrait l'accueil mais, dès que son
+          // contenu dépassait la hauteur disponible (mobile), il débordait des
+          // deux côtés : le titre passait sous l'en-tête, hors d'atteinte du
+          // défilement. `min-h-full` + marges automatiques centrent quand il y
+          // a la place et laissent défiler normalement sinon.
+          <div className="app-chat-empty flex min-h-full flex-col items-center px-4 py-8 text-center">
+            <div className="my-auto w-full max-w-xl">
               <h2 className="text-3xl font-black">{t("emptyTitle")}</h2>
               <p className="mx-auto mt-3 max-w-md font-medium text-muted">{t("emptySubtitle")}</p>
-              <div className="mt-6 grid gap-2 text-left sm:grid-cols-3">
+              <div className="app-start-steps mt-6 grid gap-2 text-left sm:grid-cols-3">
                 {(["startStepAsk", "startStepAttach", "startStepUse"] as const).map((key, index) => (
-                  <div key={key} className="nb-flat bg-card p-3 text-sm">
-                    <span className="nb-tag mb-2 bg-yellow text-[10px]">{index + 1}</span>
+                  <div key={key} className="nb-flat p-3 text-sm">
+                    <span className="app-step-number" aria-hidden="true">{index + 1}</span>
                     <p className="font-bold">{t(key)}</p>
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="mt-7 flex max-w-xl flex-wrap justify-center gap-2">
-              {(t.raw("suggestions") as unknown as string[]).map((s: string) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setInput(s);
-                    // focus the textarea
-                    textareaRef.current?.focus();
-                  }}
-                  className="nb-tag bg-card px-3 py-1.5 text-sm hover:bg-yellow focus-visible:outline-3 focus-visible:outline-blue focus-visible:outline-offset-2"
-                >
-                  {s}
-                </button>
-              ))}
+              {/* Une simple pile `flex-wrap` centrée produisait des lignes de
+                  largeurs très inégales : la grille garde des propositions
+                  alignées et cliquables sur toute leur largeur. */}
+              <div className="app-suggestions mt-7 grid w-full gap-2 text-left sm:grid-cols-2">
+                {(t.raw("suggestions") as unknown as string[]).map((s: string) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => {
+                      setInput(s);
+                      // focus the textarea
+                      textareaRef.current?.focus();
+                    }}
+                    className="app-suggestion"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         ) : (
@@ -385,7 +393,7 @@ export function ChatShell({
                   </div>
                 ) : (
                   <div className="app-message-assistant">
-                    {m.model && <span className="nb-tag mb-2 bg-blue text-[10px]">{modelName(m.model, models)}</span>}
+                    {m.model && <span className="nb-tag mb-2 text-[10px]">{modelName(m.model, models)}</span>}
                     <div className="prose-chat text-[15px]">
                     {renderedContent ? (
                       <>
@@ -510,7 +518,11 @@ export function ChatShell({
               ) : (
                 <button
                   type="submit"
-                  disabled={(!input.trim() && files.length === 0) || (!isPaying && input.length > freeTierCharLimit)}
+                  disabled={
+                    models.length === 0 ||
+                    (!input.trim() && files.length === 0) ||
+                    (!isPaying && input.length > freeTierCharLimit)
+                  }
                   className="nb-btn bg-blue px-5 disabled:opacity-40 shrink-0"
                 >
                   {t("send")}
@@ -518,26 +530,32 @@ export function ChatShell({
               )}
             </div>
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="min-w-0">
-                <label htmlFor="chat-model" className="sr-only">{t("model")}</label>
-                <select
-                  id="chat-model"
-                  value={model}
-                  onChange={(e) => handleModelChange(e.target.value)}
-                  disabled={streaming || models.length === 0}
-                  className="app-model-select min-w-0 max-w-[60vw] rounded-md border-2 border-ink bg-paper px-2 py-1 text-xs font-bold sm:max-w-xs"
-                >
-                  {Object.entries(modelGroups).map(([category, options]) => (
-                    <optgroup key={category} label={category}>
-                      {options.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.name} — {option.apiId}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
+              {/* Sans modèle activé, le `select` était une pastille vide de
+                  20 px, sans indication de ce qui manquait. */}
+              {models.length === 0 ? (
+                <p className="app-model-missing">{t("noModelsAvailable")}</p>
+              ) : (
+                <div className="app-model-field min-w-0">
+                  <label htmlFor="chat-model">{t("model")}</label>
+                  <select
+                    id="chat-model"
+                    value={model}
+                    onChange={(e) => handleModelChange(e.target.value)}
+                    disabled={streaming}
+                    className="app-model-select"
+                  >
+                    {Object.entries(modelGroups).map(([category, options]) => (
+                      <optgroup key={category} label={category}>
+                        {options.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.name} — {option.apiId}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+              )}
               {!isPaying && (
                 <span
                   className={`shrink-0 text-xs font-bold font-mono ${
@@ -556,12 +574,14 @@ export function ChatShell({
                 type="button"
                 disabled={!canGenerateImages || streaming}
                 onClick={() => setImageGeneration((value) => !value)}
-                className={`nb-tag text-xs disabled:cursor-not-allowed disabled:opacity-40 ${imageGeneration ? "bg-pink" : "bg-paper"}`}
+                aria-pressed={imageGeneration}
+                className={`nb-tag text-xs disabled:cursor-not-allowed disabled:opacity-40 ${imageGeneration ? "bg-yellow" : "bg-paper"}`}
                 title={canGenerateImages ? t("imageModeHelp") : t("imageModeUnavailable")}
               >
                 {imageGeneration ? t("imageModeOn") : t("imageMode")}
               </button>
-              <span className="text-xs text-muted">{t("dropFilesHint")}</span>
+              {/* Glisser-déposer : sans objet sur un écran tactile. */}
+              <span className="hidden text-xs text-muted sm:inline">{t("dropFilesHint")}</span>
             </div>
           </div>
         </form>

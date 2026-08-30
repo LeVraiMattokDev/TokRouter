@@ -126,37 +126,16 @@ export default async function AdminDashboardPage() {
       .limit(5),
   ]);
 
+  // Cinq mesures de même nature : les fonds alternés (bleu, vert, jaune, rose)
+  // et les abréviations « US », « SUB », « COST » ne portaient aucune
+  // information et rendaient la rangée illisible. Une seule carte neutre, la
+  // valeur en évidence.
   const stats = [
-    {
-      label: t("totalUsers"),
-      value: String(userCount.n),
-      color: "bg-blue",
-      icon: "US",
-    },
-    {
-      label: t("activeSubscriptions"),
-      value: String(subCount.n),
-      color: "bg-green",
-      icon: "SUB",
-    },
-    {
-      label: t("creditsConsumed30d"),
-      value: Number(totals.credits).toFixed(2),
-      color: "bg-yellow",
-      icon: "CR",
-    },
-    {
-      label: t("providerCost30d"),
-      value: `$${Number(totals.costUsd).toFixed(2)}`,
-      color: "bg-pink",
-      icon: "COST",
-    },
-    {
-      label: t("revenueEstimate"),
-      value: `€${Number(revenue.revenue).toFixed(2)}`,
-      color: "bg-green",
-      icon: "REV",
-    },
+    { label: t("totalUsers"), value: String(userCount.n) },
+    { label: t("activeSubscriptions"), value: String(subCount.n) },
+    { label: t("creditsConsumed30d"), value: Number(totals.credits).toFixed(2) },
+    { label: t("providerCost30d"), value: `$${Number(totals.costUsd).toFixed(2)}` },
+    { label: t("revenueEstimate"), value: `€${Number(revenue.revenue).toFixed(2)}` },
   ];
 
   return (
@@ -164,16 +143,9 @@ export default async function AdminDashboardPage() {
       {/* Metric cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {stats.map((s) => (
-          <div key={s.label} className={`nb-card p-4 ${s.color}`}>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[10px] font-black tracking-wide text-muted" aria-hidden>
-                {s.icon}
-              </span>
-              <p className="text-xs font-bold uppercase leading-tight">
-                {s.label}
-              </p>
-            </div>
-            <p className="mt-2 text-xl font-black truncate" title={s.value}>
+          <div key={s.label} className="admin-stat nb-card p-4">
+            <p className="admin-stat-label">{s.label}</p>
+            <p className="admin-stat-value" title={s.value}>
               {s.value}
             </p>
           </div>
@@ -184,16 +156,16 @@ export default async function AdminDashboardPage() {
       <section>
         <h2 className="font-black text-lg mb-4">{t("quickActions")}</h2>
         <div className="flex flex-wrap gap-3">
-          <Link href="/admin/models" className="nb-btn bg-blue">
+          <Link href="/admin/models" className="nb-btn">
             {t("manageModels")}
           </Link>
-          <Link href="/admin/plans" className="nb-btn bg-green">
+          <Link href="/admin/plans" className="nb-btn">
             {t("managePlans")}
           </Link>
-          <Link href="/admin/users" className="nb-btn bg-yellow">
+          <Link href="/admin/users" className="nb-btn">
             {t("manageUsers")}
           </Link>
-          <Link href="/admin/claim-codes" className="nb-btn bg-pink">
+          <Link href="/admin/claim-codes" className="nb-btn">
             {t("claimCodes")}
           </Link>
           <Link href="/admin/docs" className="nb-btn">
@@ -250,7 +222,7 @@ export default async function AdminDashboardPage() {
           <div className="admin-activity-card nb-card p-4">
             <h3 className="font-black text-sm mb-2">{t("recentSignups")}</h3>
             {recentUsers.length === 0 ? (
-              <p className="text-sm text-muted font-medium">—</p>
+              <p className="admin-empty">{t("noData")}</p>
             ) : (
               <ul className="space-y-1.5 text-sm">
                 {recentUsers.map((u) => (
@@ -267,7 +239,7 @@ export default async function AdminDashboardPage() {
           <div className="admin-activity-card nb-card p-4">
             <h3 className="font-black text-sm mb-2">{t("recentRedemptions")}</h3>
             {recentRedemptions.length === 0 ? (
-              <p className="text-sm text-muted font-medium">—</p>
+              <p className="admin-empty">{t("noData")}</p>
             ) : (
               <ul className="space-y-1.5 text-sm">
                 {recentRedemptions.map((r) => (
@@ -289,7 +261,7 @@ export default async function AdminDashboardPage() {
         <h2 className="font-black text-lg mb-4">{t("usageByModel")}</h2>
         <div className="nb-card p-5 overflow-x-auto">
           {byModel.length === 0 ? (
-            <p className="text-sm text-muted font-medium">—</p>
+            <p className="admin-empty">{t("noData")}</p>
           ) : (
             <>
               {/* Responsive: table on desktop */}

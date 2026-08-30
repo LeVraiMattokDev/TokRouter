@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
               {t("forgotPasswordDesc")}
             </p>
             <div>
-              <label htmlFor="forgot-email" className="block text-xs font-bold uppercase mb-1">
+              <label htmlFor="forgot-email" className="auth-label">
                 {t("email")}
               </label>
               <input
