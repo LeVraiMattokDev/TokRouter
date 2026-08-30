@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
 import { models } from "@/db/schema";
 import { estimateDisplayRates } from "@/lib/openrouter";
+import { formatNumber, numberLocale } from "@/lib/numbers";
 import {
   getApiRateLimitPerMinute,
   getChatBaseCredits,
@@ -26,7 +27,7 @@ export async function generateMetadata({
 
 function formatRate(rate: number | null, locale: string) {
   if (rate === null) return "—";
-  return rate.toLocaleString(locale, {
+  return rate.toLocaleString(numberLocale(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
   });
@@ -161,7 +162,7 @@ export default async function ModelsPage({
                 <td className="py-3 px-4"><span className="nb-tag text-xs">{m.category ?? t("otherModels")}</span></td>
                 <td className="py-3 px-4 text-right font-medium">
                   {m.contextLength
-                    ? m.contextLength.toLocaleString(locale)
+                    ? m.contextLength.toLocaleString(numberLocale(locale))
                     : "—"}
                 </td>
                 <td className="py-3 px-4 text-right font-mono">
@@ -171,7 +172,9 @@ export default async function ModelsPage({
                   {formatRate(m.completionRate, locale)}
                 </td>
                 <td className="py-3 px-4 text-right font-mono">
-                  {m.baseCredits > 0 ? m.baseCredits.toFixed(4) : "—"}
+                  {/* `toFixed` ignore la locale : cette colonne restait en
+                      notation brute à côté des autres, formatées. */}
+                  {m.baseCredits > 0 ? formatNumber(m.baseCredits, locale, 4) : "—"}
                 </td>
                 <td className="py-3 px-4 text-center">
                   {m.freeTierAccess ? (

@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/numbers";
 import type { Metadata } from "next";
 import { desc, eq, and, gt, sql } from "drizzle-orm";
 import {
@@ -144,7 +145,7 @@ export default async function ChatLayout({
               title={tSettings("buyCredits")}
             >
               <span>
-                {t("balance")} : {Number(user?.creditBalance ?? 0).toFixed(2)}
+                {t("balance")} : {formatNumber(Number(user?.creditBalance ?? 0), locale, 2)}
               </span>
               <span aria-hidden="true">+</span>
             </Link>

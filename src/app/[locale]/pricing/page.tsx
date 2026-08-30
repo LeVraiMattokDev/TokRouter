@@ -1,3 +1,4 @@
+import { numberLocale as sharedNumberLocale } from "@/lib/numbers";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -43,7 +44,10 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   setRequestLocale(locale);
   const fr = locale === "fr";
-  const numberLocale = fr ? "fr-CH" : "en-CH";
+  // Convention partagée avec le reste du site (voir src/lib/numbers.ts) :
+  // cette page la définissait pour elle seule, d'où le « 1.99 € » ici et le
+  // « 0,18 » sur /models.
+  const numberLocale = sharedNumberLocale(locale);
   // Une panne de base rendait exactement le même écran qu'un catalogue vide :
   // le visiteur lisait « aucune offre n'est configurée », ce qui est faux et
   // le décourage définitivement. On distingue les deux cas.
@@ -58,16 +62,45 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   const subscription = session ? await getUserSubscription(session.user.id).catch(() => null) : null;
   const { plans: activePlans, config } = pricingResult.data;
 
+  // Les libellés descriptifs se traduisent ; les noms de produit et les
+  // acronymes (TokRouter Auto, PinCode, MCP, BYOK) restent tels quels. Le
+  // vocabulaire français suit celui de l'application PinLLM — « Compétences »,
+  // « Espaces de travail », « Conseil » — pour qu'un même terme ne change pas
+  // de nom entre le site et le produit.
+  //
+  // Le statut ne se déduit plus du libellé : `label === "Skills"` cassait dès
+  // qu'on traduisait, en repassant silencieusement la ligne en « à venir ».
   const freeFeatures: Feature[] = [
-    { label: "Multi-provider chat", status: "available" },
+    { label: fr ? "Chat multi-fournisseur" : "Multi-provider chat", status: "available" },
     { label: fr ? "Sélection manuelle du modèle" : "Manual model selection", status: "available" },
     { label: fr ? "Fichiers" : "Files", status: "available" },
     { label: fr ? "Historique synchronisé côté serveur" : "Server-synced history", status: "available" },
     { label: fr ? "Analytics d’usage de base" : "Basic usage analytics", status: "available" },
     { label: "BYOK", status: "coming-soon" },
   ];
-  const proFeatures: Feature[] = ["TokRouter Auto", "PinCode", "Council Mode", "Advanced Context Vault", "Smart Context Compression", "Context Debugger", "Compare & Merge", "MCP", "Skills", "Advanced analytics", "Local model routing"].map((label) => ({ label, status: label === "PinCode" || label === "MCP" || label === "Skills" ? "beta" : "coming-soon" }));
-  const teamFeatures: Feature[] = ["Shared workspaces", "Roles", "Centralized budgets", "Model permissions", "Shared MCP", "Shared Skills", "Team analytics", "Audit logs"].map((label) => ({ label, status: "coming-soon" }));
+  const proFeatures: Feature[] = [
+    { label: "TokRouter Auto", status: "coming-soon" },
+    { label: "PinCode", status: "beta" },
+    { label: fr ? "Mode Conseil" : "Council Mode", status: "coming-soon" },
+    { label: fr ? "Contexte avancé" : "Advanced Context Vault", status: "coming-soon" },
+    { label: fr ? "Compression intelligente du contexte" : "Smart Context Compression", status: "coming-soon" },
+    { label: fr ? "Inspecteur de contexte" : "Context Debugger", status: "coming-soon" },
+    { label: fr ? "Comparer et fusionner" : "Compare & Merge", status: "coming-soon" },
+    { label: "MCP", status: "beta" },
+    { label: fr ? "Compétences" : "Skills", status: "beta" },
+    { label: fr ? "Analytics avancés" : "Advanced analytics", status: "coming-soon" },
+    { label: fr ? "Routage de modèles locaux" : "Local model routing", status: "coming-soon" },
+  ];
+  const teamFeatures: Feature[] = [
+    { label: fr ? "Espaces de travail partagés" : "Shared workspaces", status: "coming-soon" },
+    { label: fr ? "Rôles" : "Roles", status: "coming-soon" },
+    { label: fr ? "Budgets centralisés" : "Centralized budgets", status: "coming-soon" },
+    { label: fr ? "Permissions par modèle" : "Model permissions", status: "coming-soon" },
+    { label: fr ? "MCP partagé" : "Shared MCP", status: "coming-soon" },
+    { label: fr ? "Compétences partagées" : "Shared Skills", status: "coming-soon" },
+    { label: fr ? "Analytics d’équipe" : "Team analytics", status: "coming-soon" },
+    { label: fr ? "Journaux d’audit" : "Audit logs", status: "coming-soon" },
+  ];
 
   return (
     <main className="marketing-page pricing-page-new">
