@@ -23,7 +23,7 @@ export default async function AdminProvidersPage() {
   return (
     <div className="space-y-6">
       <div className="nb-card p-4 bg-blue">
-        <p className="text-sm font-bold">{t("providersIntro")}</p>
+        <p className="text-sm font-medium">{t("providersIntro")}</p>
       </div>
       <ProvidersManager
         providers={rows}

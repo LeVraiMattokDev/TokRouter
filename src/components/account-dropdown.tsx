@@ -70,7 +70,7 @@ export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps)
           <Link
             href="/settings"
             onClick={() => setIsOpen(false)}
-            className="px-4 py-2 text-sm text-ink font-bold hover:bg-pink text-left border-b-2 border-ink last:border-0"
+            className="px-4 py-2 text-sm text-ink font-medium hover:bg-pink text-left border-b border-ink last:border-0"
           >
             {translations.settings}
           </Link>
@@ -78,14 +78,14 @@ export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps)
             <Link
               href="/admin"
               onClick={() => setIsOpen(false)}
-              className="px-4 py-2 text-sm text-ink font-bold hover:bg-green text-left border-b-2 border-ink last:border-0"
+              className="px-4 py-2 text-sm text-ink font-medium hover:bg-green text-left border-b border-ink last:border-0"
             >
               {translations.admin}
             </Link>
           )}
           <button
             onClick={handleLogout}
-            className="px-4 py-2 text-sm text-ink font-bold hover:bg-red hover:text-card text-left cursor-pointer border-b-2 border-ink last:border-0"
+            className="px-4 py-2 text-sm text-ink font-medium hover:bg-red hover:text-card text-left cursor-pointer border-b border-ink last:border-0"
           >
             {translations.logout}
           </button>

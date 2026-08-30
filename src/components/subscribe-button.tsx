@@ -79,7 +79,7 @@ export function SubscribeButton({
       >
         {loading ? "…" : label}
       </button>
-      {error && <p className="text-sm font-bold text-red mt-2">{error}</p>}
+      {error && <p className="text-sm font-medium text-red mt-2">{error}</p>}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export default async function TermsPage({
 
   return (
     <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16">
-      <h1 className="text-3xl font-black mb-2">
+      <h1 className="text-3xl font-semibold mb-2">
         {isFr
           ? "Conditions Générales d'Utilisation"
           : "Terms of Use"}
@@ -39,7 +39,7 @@ export default async function TermsPage({
 
       {/* 1. Scope */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-yellow px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-yellow px-2 inline-block border border-ink rounded-md">
           {isFr ? "1. Objet et champ d'application" : "1. Scope"}
         </h2>
         {isFr ? (
@@ -88,7 +88,7 @@ export default async function TermsPage({
 
       {/* 2. Account Creation */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-blue px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-blue px-2 inline-block border border-ink rounded-md">
           {isFr ? "2. Création de compte" : "2. Account Creation"}
         </h2>
         {isFr ? (
@@ -138,7 +138,7 @@ export default async function TermsPage({
 
       {/* 3. User Obligations */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-pink px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-pink px-2 inline-block border border-ink rounded-md">
           {isFr ? "3. Obligations de l'Utilisateur" : "3. User Obligations"}
         </h2>
         {isFr ? (
@@ -196,7 +196,7 @@ export default async function TermsPage({
 
       {/* 4. Prohibited Uses */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-green px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-green px-2 inline-block border border-ink rounded-md">
           {isFr ? "4. Utilisations interdites" : "4. Prohibited Uses"}
         </h2>
         {isFr ? (
@@ -231,7 +231,7 @@ export default async function TermsPage({
               </li>
             </ul>
             <div className="nb-card p-4 bg-yellow mt-4">
-              <p className="font-bold text-sm">
+              <p className="font-medium text-sm">
                 {isFr
                   ? "TokRouter se réserve le droit de suspendre ou de résilier immédiatement tout compte ne respectant pas ces interdictions, sans préavis ni remboursement."
                   : "TokRouter reserves the right to immediately suspend or terminate any account that fails to comply with these prohibitions, without notice or refund."}
@@ -268,7 +268,7 @@ export default async function TermsPage({
               </li>
             </ul>
             <div className="nb-card p-4 bg-yellow mt-4">
-              <p className="font-bold text-sm">
+              <p className="font-medium text-sm">
                 {isFr
                   ? "TokRouter se réserve le droit de suspendre ou de résilier immédiatement tout compte ne respectant pas ces interdictions, sans préavis ni remboursement."
                   : "TokRouter reserves the right to immediately suspend or terminate any account that fails to comply with these prohibitions, without notice or refund."}
@@ -280,7 +280,7 @@ export default async function TermsPage({
 
       {/* 5. Intellectual Property */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-blue px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-blue px-2 inline-block border border-ink rounded-md">
           {isFr ? "5. Propriété intellectuelle" : "5. Intellectual Property"}
         </h2>
         {isFr ? (
@@ -332,7 +332,7 @@ export default async function TermsPage({
 
       {/* 6. Service Availability */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-pink px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-pink px-2 inline-block border border-ink rounded-md">
           {isFr ? "6. Disponibilité du Service" : "6. Service Availability"}
         </h2>
         {isFr ? (
@@ -371,7 +371,7 @@ export default async function TermsPage({
 
       {/* 7. Limitation of Liability (CRUCIAL) */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-yellow px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-yellow px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "7. Limitation de responsabilité"
             : "7. Limitation of Liability"}
@@ -473,7 +473,7 @@ export default async function TermsPage({
 
       {/* 8. Third-Party Services */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-green px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-green px-2 inline-block border border-ink rounded-md">
           {isFr ? "8. Services tiers" : "8. Third-Party Services"}
         </h2>
         {isFr ? (
@@ -538,7 +538,7 @@ export default async function TermsPage({
 
       {/* 9. Termination */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-blue px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-blue px-2 inline-block border border-ink rounded-md">
           {isFr ? "9. Résiliation" : "9. Termination"}
         </h2>
         {isFr ? (
@@ -575,7 +575,7 @@ export default async function TermsPage({
 
       {/* 10. Applicable Law */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-pink px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-pink px-2 inline-block border border-ink rounded-md">
           {isFr ? "10. Droit applicable" : "10. Applicable Law"}
         </h2>
         {isFr ? (
@@ -595,7 +595,7 @@ export default async function TermsPage({
 
       {/* 11. Dispute Resolution */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-yellow px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-yellow px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "11. Règlement des litiges"
             : "11. Dispute Resolution"}
@@ -613,7 +613,7 @@ export default async function TermsPage({
               des litiges accessible à l&apos;adresse suivante :{" "}
               <a
                 href="https://ec.europa.eu/consumers/odr/"
-                className="underline font-bold hover:bg-yellow"
+                className="underline font-medium hover:bg-yellow"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -641,7 +641,7 @@ export default async function TermsPage({
               accessible at:{" "}
               <a
                 href="https://ec.europa.eu/consumers/odr/"
-                className="underline font-bold hover:bg-yellow"
+                className="underline font-medium hover:bg-yellow"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -660,7 +660,7 @@ export default async function TermsPage({
 
       {/* 12. Contact */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-green px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-green px-2 inline-block border border-ink rounded-md">
           {isFr ? "12. Contact" : "12. Contact"}
         </h2>
         {isFr ? (

@@ -38,7 +38,7 @@ export function StatusIncidentForm({
       }}
       className="nb-flat p-4 space-y-3"
     >
-      <label className="block text-sm font-black">{labels.label}</label>
+      <label className="block text-sm font-semibold">{labels.label}</label>
       <textarea
         value={message}
         onChange={(e) => setMessage(e.target.value)}

@@ -31,16 +31,16 @@ export default async function AboutPage({
   return (
     <div className="min-h-screen max-w-2xl mx-auto px-4 py-16 sm:px-6">
       <span className="nb-tag bg-green mb-4 inline-block">{t("badge")}</span>
-      <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">{t("title")}</h1>
 
       <div className="nb-card p-6 mt-8 bg-yellow">
-        <p className="font-black text-lg">{t("mission")}</p>
+        <p className="font-semibold text-lg">{t("mission")}</p>
       </div>
 
       <div className="nb-card mt-6 divide-y-2 divide-ink/10">
         {facts.map(([labelKey, valueKey]) => (
           <div key={labelKey} className="p-4 flex flex-wrap items-baseline gap-2 justify-between">
-            <span className="font-bold text-sm text-muted">{t(labelKey)}</span>
+            <span className="font-medium text-sm text-muted">{t(labelKey)}</span>
             <span className="font-medium">
               {valueKey === "contact" ? (
                 <a href="mailto:contact@mattok.ch" className="underline decoration-2 hover:bg-yellow">
@@ -56,21 +56,21 @@ export default async function AboutPage({
 
       <div className="mt-8 space-y-2 text-sm font-medium">
         <p>
-          <Link href="/discord" className="font-bold underline decoration-2">
+          <Link href="/discord" className="font-medium underline decoration-2">
             {t("discordLink")}
           </Link>
         </p>
         <p>
           {t("transparencyIntro")}{" "}
-          <Link href="/pricing" className="font-bold underline decoration-2">
+          <Link href="/pricing" className="font-medium underline decoration-2">
             {t("transparencyPricing")}
           </Link>
           {" · "}
-          <Link href="/providers" className="font-bold underline decoration-2">
+          <Link href="/providers" className="font-medium underline decoration-2">
             {t("transparencyProviders")}
           </Link>
           {" · "}
-          <Link href="/status" className="font-bold underline decoration-2">
+          <Link href="/status" className="font-medium underline decoration-2">
             {t("transparencyStatus")}
           </Link>
         </p>

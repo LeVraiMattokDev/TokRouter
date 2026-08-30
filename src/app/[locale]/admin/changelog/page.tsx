@@ -13,7 +13,7 @@ export default async function AdminChangelogPage() {
 
   return (
     <div className="max-w-4xl">
-      <h2 className="mb-2 text-xl font-black">Changelog public</h2>
+      <h2 className="mb-2 text-xl font-semibold">Changelog public</h2>
       <p className="mb-8 text-sm leading-relaxed text-muted">
         Contenu de la page /changelog. Une entrée non publiée reste visible ici seulement, ce qui
         permet de préparer une annonce avant sa mise en ligne.

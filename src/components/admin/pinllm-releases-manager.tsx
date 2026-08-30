@@ -63,9 +63,9 @@ export function PinllmReleasesManager({
   return (
     <div className="space-y-6">
       <form ref={formRef} action={submit} className="nb-card space-y-4 p-5">
-        <h3 className="font-black">Publier une nouvelle version</h3>
+        <h3 className="font-semibold">Publier une nouvelle version</h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-bold">
+          <label className="text-sm font-medium">
             Plateforme
             <select name="platform" className="nb-input mt-1 w-full" defaultValue={platforms[0]}>
               {platforms.map((platform) => (
@@ -75,16 +75,16 @@ export function PinllmReleasesManager({
               ))}
             </select>
           </label>
-          <label className="text-sm font-bold">
+          <label className="text-sm font-medium">
             Version
             <input name="version" type="text" placeholder="0.2.0" required className="nb-input mt-1 w-full" />
           </label>
         </div>
-        <label className="block text-sm font-bold">
+        <label className="block text-sm font-medium">
           Notes de version
           <textarea name="notes" rows={3} className="nb-input mt-1 w-full" placeholder="Correctifs, nouveautés…" />
         </label>
-        <label className="block text-sm font-bold">
+        <label className="block text-sm font-medium">
           Installeur (.exe / .msi)
           <input
             name="file"
@@ -94,7 +94,7 @@ export function PinllmReleasesManager({
             className="nb-input mt-1 w-full"
           />
         </label>
-        <label className="block text-sm font-bold">
+        <label className="block text-sm font-medium">
           Contenu du fichier de signature (.sig)
           <textarea
             name="signature"
@@ -104,7 +104,7 @@ export function PinllmReleasesManager({
             placeholder="untrusted comment: signature from tauri secret key…"
           />
         </label>
-        {error && <p className="text-sm font-bold text-red">{error}</p>}
+        {error && <p className="text-sm font-medium text-red">{error}</p>}
         <button type="submit" className="nb-btn bg-blue" disabled={uploading}>
           {uploading ? "Publication…" : "Publier"}
         </button>
@@ -114,7 +114,7 @@ export function PinllmReleasesManager({
         {releases.map((release) => (
           <div key={release.id} className="nb-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
-              <p className="font-black">
+              <p className="font-semibold">
                 {release.platform} · v{release.version}{" "}
                 {release.active && <span className="nb-tag bg-green ml-1 px-1.5 py-0 text-[10px]">active</span>}
               </p>

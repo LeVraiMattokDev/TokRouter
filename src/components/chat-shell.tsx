@@ -302,11 +302,11 @@ export function ChatShell({
 
   return (
     <div className="app-chat-shell h-full flex flex-col">
-      <header className="app-chat-header flex items-center gap-3 border-b-2 border-ink bg-card px-3 py-2.5 sm:px-4 sm:py-3">
+      <header className="app-chat-header flex items-center gap-3 border-b border-ink bg-card px-3 py-2.5 sm:px-4 sm:py-3">
         <button
           type="button"
           aria-label={t("openMenu")}
-          className="lg:!hidden nb-btn bg-yellow px-3 py-1.5 cursor-pointer font-bold shrink-0"
+          className="lg:!hidden nb-btn bg-yellow px-3 py-1.5 cursor-pointer font-medium shrink-0"
           onClick={() => {
             const toggle = document.getElementById("sidebar-toggle") as HTMLInputElement | null;
             if (toggle) toggle.checked = !toggle.checked;
@@ -314,7 +314,7 @@ export function ChatShell({
         >
           ☰
         </button>
-        <p className="min-w-0 flex-1 truncate text-sm font-black sm:text-base">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">
           {title || t("newChat")}
         </p>
       </header>
@@ -334,13 +334,13 @@ export function ChatShell({
           // a la place et laissent défiler normalement sinon.
           <div className="app-chat-empty flex min-h-full flex-col items-center px-4 py-8 text-center">
             <div className="my-auto w-full max-w-xl">
-              <h2 className="text-3xl font-black">{t("emptyTitle")}</h2>
+              <h2 className="text-3xl font-semibold">{t("emptyTitle")}</h2>
               <p className="mx-auto mt-3 max-w-md font-medium text-muted">{t("emptySubtitle")}</p>
               <div className="app-start-steps mt-6 grid gap-2 text-left sm:grid-cols-3">
                 {(["startStepAsk", "startStepAttach", "startStepUse"] as const).map((key, index) => (
                   <div key={key} className="nb-flat p-3 text-sm">
                     <span className="app-step-number" aria-hidden="true">{index + 1}</span>
-                    <p className="font-bold">{t(key)}</p>
+                    <p className="font-medium">{t(key)}</p>
                   </div>
                 ))}
               </div>
@@ -422,7 +422,7 @@ export function ChatShell({
 
       <footer className="app-chat-composer-region bg-paper px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
         {error && (
-          <div role="alert" className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-bold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div role="alert" className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span>{error}</span>
             {(errorCode === "daily_limit_reached" || errorCode === "insufficient_credits" || errorCode === "subscription_required" || errorCode === "message_too_long") && (
               <Link
@@ -558,7 +558,7 @@ export function ChatShell({
               )}
               {!isPaying && (
                 <span
-                  className={`shrink-0 text-xs font-bold font-mono ${
+                  className={`shrink-0 text-xs font-medium font-mono ${
                     input.length > freeTierCharLimit
                       ? "bg-pink px-1.5 py-0.5 text-ink"
                       : "text-muted"
@@ -569,7 +569,7 @@ export function ChatShell({
               )}
             </div>
             <div className="app-chat-tools flex flex-wrap items-center gap-2 border-t border-ink/20 px-1 pt-2">
-              <span className="text-xs font-bold text-muted">{t("toolsLabel")}</span>
+              <span className="text-xs font-medium text-muted">{t("toolsLabel")}</span>
               <button
                 type="button"
                 disabled={!canGenerateImages || streaming}
@@ -622,10 +622,10 @@ function SelectedFileChip({
         <span className="selected-file-kind">{extension}</span>
       )}
       <span className="min-w-0 text-left">
-        <span className="block max-w-44 truncate font-bold">{file.name}</span>
+        <span className="block max-w-44 truncate font-medium">{file.name}</span>
         <span className="block text-[10px] opacity-65">{size}</span>
       </span>
-      <span aria-hidden="true" className="font-black">×</span>
+      <span aria-hidden="true" className="font-semibold">×</span>
     </button>
   );
 }

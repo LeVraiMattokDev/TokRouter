@@ -71,7 +71,7 @@ export function ProvidersManager({
   return (
     <div className="space-y-6">
       <form onSubmit={create} className="nb-card p-4 grid gap-3 sm:p-5 md:grid-cols-4">
-        <label className="text-xs font-bold">
+        <label className="text-xs font-medium">
           {labels.providerName}
           <input
             value={name}
@@ -81,7 +81,7 @@ export function ProvidersManager({
             className="nb-input mt-1 w-full"
           />
         </label>
-        <label className="text-xs font-bold">
+        <label className="text-xs font-medium">
           {labels.baseUrl}
           <input
             value={baseUrl}
@@ -91,7 +91,7 @@ export function ProvidersManager({
             className="nb-input mt-1 w-full font-mono"
           />
         </label>
-        <label className="text-xs font-bold">
+        <label className="text-xs font-medium">
           {labels.apiKey}
           <input
             value={apiKey}
@@ -108,7 +108,7 @@ export function ProvidersManager({
             {busy ? "…" : labels.create}
           </button>
         </div>
-        {error && <p className="text-sm font-bold text-red md:col-span-4">{error}</p>}
+        {error && <p className="text-sm font-medium text-red md:col-span-4">{error}</p>}
         <p className="text-xs font-medium text-muted md:col-span-4">{labels.keyStoredNote}</p>
       </form>
 
@@ -165,14 +165,14 @@ function ProviderRowCard({ provider, labels }: { provider: ProviderRow; labels: 
     <div className="nb-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-bold">{provider.name}</p>
+          <p className="font-medium">{provider.name}</p>
           <p className="mt-0.5 truncate font-mono text-xs text-muted">{provider.baseUrl}</p>
           <p className="mt-1 text-xs font-medium text-muted">
             {labels.modelCount}: {provider.modelCount}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs font-bold">
+          <label className="flex items-center gap-1.5 text-xs font-medium">
             <input
               type="checkbox"
               defaultChecked={provider.enabled}
@@ -198,12 +198,12 @@ function ProviderRowCard({ provider, labels }: { provider: ProviderRow; labels: 
         </div>
       </div>
       {editing && (
-        <div className="mt-4 grid gap-3 border-t-2 border-ink pt-4 sm:grid-cols-3">
-          <label className="text-xs font-bold">
+        <div className="mt-4 grid gap-3 border-t border-ink pt-4 sm:grid-cols-3">
+          <label className="text-xs font-medium">
             {labels.providerName}
             <input value={name} onChange={(e) => setName(e.target.value)} className="nb-input mt-1 w-full" />
           </label>
-          <label className="text-xs font-bold">
+          <label className="text-xs font-medium">
             {labels.baseUrl}
             <input
               value={baseUrl}
@@ -211,7 +211,7 @@ function ProviderRowCard({ provider, labels }: { provider: ProviderRow; labels: 
               className="nb-input mt-1 w-full font-mono"
             />
           </label>
-          <label className="text-xs font-bold">
+          <label className="text-xs font-medium">
             {labels.apiKey}
             <input
               value={apiKey}
@@ -227,7 +227,7 @@ function ProviderRowCard({ provider, labels }: { provider: ProviderRow; labels: 
               {busy ? "…" : labels.save}
             </button>
           </div>
-          {error && <p className="text-sm font-bold text-red sm:col-span-3">{error}</p>}
+          {error && <p className="text-sm font-medium text-red sm:col-span-3">{error}</p>}
         </div>
       )}
     </div>

@@ -304,7 +304,7 @@ export function SubprocessorsManager({ subprocessors }: { subprocessors: Subproc
                 <div className="nb-card p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="nb-tag text-xs">{CATEGORY_LABEL[sub.category]}</span>
-                    <p className="font-black">{sub.name}</p>
+                    <p className="font-semibold">{sub.name}</p>
                   </div>
                   <p className="mt-2 text-sm text-muted">{sub.roleFr}</p>
                   <dl className="mt-2 grid gap-x-4 text-xs sm:grid-cols-2">

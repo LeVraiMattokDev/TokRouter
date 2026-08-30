@@ -65,7 +65,7 @@ function SettingField({
       }}
       className="nb-flat p-4 space-y-3"
     >
-      <label className="block text-sm font-black">{label}</label>
+      <label className="block text-sm font-semibold">{label}</label>
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <input
           type="number"
@@ -75,7 +75,7 @@ function SettingField({
           onChange={(e) => setValue(e.target.value)}
           className="nb-input w-full sm:w-36 font-mono"
         />
-        <span className="text-xs text-muted font-bold shrink-0">{unit}</span>
+        <span className="text-xs text-muted font-medium shrink-0">{unit}</span>
         <button
           disabled={busy}
           className="nb-btn bg-green disabled:opacity-50 min-w-[3rem] shrink-0 ml-auto sm:ml-0"

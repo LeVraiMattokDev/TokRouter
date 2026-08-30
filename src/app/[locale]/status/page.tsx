@@ -121,17 +121,17 @@ export default async function StatusPage({
   return (
     <div className="min-h-screen max-w-3xl mx-auto px-4 py-16 sm:px-6">
       <span className="nb-tag bg-blue mb-4 inline-block">{t("badge")}</span>
-      <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">{t("title")}</h1>
       <p className="mt-4 text-muted font-medium leading-relaxed">{t("subtitle")}</p>
       <p className="status-checked-at"><span aria-hidden="true" />{t("lastChecked", { date: checkedAt })}</p>
 
       <div className={`nb-card p-6 mt-8 ${STATE_COLOR[overall]}`}>
-        <p className="font-black text-lg">{t(`overall_${overall}`)}</p>
+        <p className="font-semibold text-lg">{t(`overall_${overall}`)}</p>
       </div>
 
       {incidentMessage && (
         <div className="nb-card p-5 mt-4 bg-yellow">
-          <p className="text-xs font-black uppercase mb-1">{t("incidentBadge")}</p>
+          <p className="text-xs font-semibold uppercase mb-1">{t("incidentBadge")}</p>
           <p className="text-sm font-medium">{incidentMessage}</p>
         </div>
       )}
@@ -140,7 +140,7 @@ export default async function StatusPage({
         {services.map((s) => (
           <div key={s.key} className="flex items-center justify-between gap-3 p-4">
             <div>
-              <p className="font-bold">{t(`service_${s.key}`)}</p>
+              <p className="font-medium">{t(`service_${s.key}`)}</p>
               {s.note && <p className="text-xs text-muted font-medium mt-0.5">{s.note}</p>}
             </div>
             <span className={`nb-tag ${STATE_COLOR[s.state]}`}>{t(`state_${s.state}`)}</span>

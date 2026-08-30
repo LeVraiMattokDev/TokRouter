@@ -128,16 +128,16 @@ export function UserRow({
 
   const actions = (
     <>
-      <button disabled={busy} onClick={toggleLogs} className="text-xs font-bold underline decoration-2 hover:bg-blue disabled:opacity-50">
+      <button disabled={busy} onClick={toggleLogs} className="text-xs font-medium underline decoration-2 hover:bg-blue disabled:opacity-50">
         {expanded ? "Masquer les logs" : "Logs"}
       </button>
       {!isDeactivated && (
         <>
-          <button disabled={busy} onClick={() => setEditing((value) => !value)} className="text-xs font-bold underline decoration-2 hover:bg-blue disabled:opacity-50">
+          <button disabled={busy} onClick={() => setEditing((value) => !value)} className="text-xs font-medium underline decoration-2 hover:bg-blue disabled:opacity-50">
             {editing ? labels.cancel : labels.editUser}
           </button>
           {user.role !== "admin" && (
-            <button disabled={busy} onClick={() => run(() => setUserRoleAction(user.id, "admin"))} className="text-xs font-bold underline decoration-2 hover:bg-green disabled:opacity-50">
+            <button disabled={busy} onClick={() => run(() => setUserRoleAction(user.id, "admin"))} className="text-xs font-medium underline decoration-2 hover:bg-green disabled:opacity-50">
               {labels.makeAdmin}
             </button>
           )}
@@ -150,7 +150,7 @@ export function UserRow({
               if (!Number.isFinite(amount) || amount === 0) return;
               run(() => adjustCreditsAction(user.id, amount));
             }}
-            className="text-xs font-bold underline decoration-2 hover:bg-yellow disabled:opacity-50"
+            className="text-xs font-medium underline decoration-2 hover:bg-yellow disabled:opacity-50"
           >
             {labels.adjustCredits}
           </button>
@@ -160,7 +160,7 @@ export function UserRow({
               onClick={() => {
                 if (window.confirm(`Remettre le solde de ${user.name} à 0 ?`)) run(() => resetCreditsAction(user.id));
               }}
-              className="text-xs font-bold underline decoration-2 hover:bg-pink disabled:opacity-50"
+              className="text-xs font-medium underline decoration-2 hover:bg-pink disabled:opacity-50"
             >
               {labels.resetCredits}
             </button>
@@ -171,7 +171,7 @@ export function UserRow({
               onClick={() => {
                 if (window.confirm(labels.deleteUserConfirm)) run(() => scheduleUserDeletionAction(user.id));
               }}
-              className="text-xs font-bold underline decoration-2 hover:bg-pink disabled:opacity-50"
+              className="text-xs font-medium underline decoration-2 hover:bg-pink disabled:opacity-50"
             >
               {labels.deleteUser}
             </button>
@@ -179,7 +179,7 @@ export function UserRow({
         </>
       )}
       {isDeactivated && user.canRestore && (
-        <button disabled={busy} onClick={() => run(() => restoreUserAction(user.id))} className="text-xs font-bold underline decoration-2 hover:bg-green disabled:opacity-50">
+        <button disabled={busy} onClick={() => run(() => restoreUserAction(user.id))} className="text-xs font-medium underline decoration-2 hover:bg-green disabled:opacity-50">
           {labels.restoreUser}
         </button>
       )}
@@ -194,11 +194,11 @@ export function UserRow({
       }}
       className="nb-flat bg-paper p-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
     >
-      <label className="text-xs font-bold">
+      <label className="text-xs font-medium">
         Nom
         <input disabled={busy} value={name} onChange={(event) => setName(event.target.value)} className="nb-input mt-1 w-full bg-card" maxLength={100} required />
       </label>
-      <label className="text-xs font-bold">
+      <label className="text-xs font-medium">
         E-mail
         <input disabled={busy} value={email} onChange={(event) => setEmail(event.target.value)} className="nb-input mt-1 w-full bg-card" type="email" required />
       </label>
@@ -210,13 +210,13 @@ export function UserRow({
   );
 
   const logsContent = loadingLogs ? (
-    <div className="text-center font-bold py-4">Chargement des logs…</div>
+    <div className="text-center font-medium py-4">Chargement des logs…</div>
   ) : logs ? (
     <div className="grid gap-3 md:grid-cols-3">
       <LogPanel title={`🔑 Connexions / IPs (${logs.sessions.length})`} empty="Aucune session active.">
         {logs.sessions.map((entry, index) => (
           <div key={index} className="border-b border-ink/10 pb-1 last:border-0 text-[11px]">
-            <p className="font-bold">{entry.ipAddress}</p>
+            <p className="font-medium">{entry.ipAddress}</p>
             <p className="text-[10px] text-muted truncate" title={entry.userAgent}>{entry.userAgent}</p>
             <p className="text-[9px] text-muted">{new Date(entry.createdAt).toLocaleString()}</p>
           </div>
@@ -225,7 +225,7 @@ export function UserRow({
       <LogPanel title={`🤖 Requêtes IA (${logs.usage.length})`} empty="Aucune requête.">
         {logs.usage.map((entry) => (
           <div key={entry.id} className="border-b border-ink/10 pb-1 last:border-0 text-[11px]">
-            <p className="font-bold">{entry.modelId}</p>
+            <p className="font-medium">{entry.modelId}</p>
             <p className="text-[10px] text-muted">{entry.tokens} tokens · {entry.creditsCharged} cr.</p>
             <p className="text-[9px] text-muted">{new Date(entry.createdAt).toLocaleString()}</p>
           </div>
@@ -234,7 +234,7 @@ export function UserRow({
       <LogPanel title={`💳 Crédits / mouvements (${logs.transactions.length})`} empty="Aucune transaction.">
         {logs.transactions.map((entry) => (
           <div key={entry.id} className="border-b border-ink/10 pb-1 last:border-0 text-[11px]">
-            <p className={Number(entry.amount) > 0 ? "font-bold text-green" : "font-bold text-pink"}>{Number(entry.amount) > 0 ? "+" : ""}{entry.amount} cr.</p>
+            <p className={Number(entry.amount) > 0 ? "font-medium text-green" : "font-medium text-pink"}>{Number(entry.amount) > 0 ? "+" : ""}{entry.amount} cr.</p>
             <p className="text-[10px] text-muted">{entry.description}</p>
             <p className="text-[9px] text-muted">{new Date(entry.createdAt).toLocaleString()}</p>
           </div>
@@ -248,7 +248,7 @@ export function UserRow({
       <>
       <tr className={`border-b border-ink/20 ${isDeactivated ? "bg-pink/20" : ""}`}>
         <td className="py-2">
-          <p className="font-bold">{user.name}</p>
+          <p className="font-medium">{user.name}</p>
           <p className="text-xs text-muted font-medium">{user.email} — {user.createdAt}</p>
           {lifecycle}
         </td>
@@ -261,14 +261,14 @@ export function UserRow({
               const planId = event.target.value || null;
               if (window.confirm(`Changer le plan de ${user.name} de force ?`)) run(() => forceUserPlanAction(user.id, planId));
             }}
-            className="nb-input py-1 text-xs font-bold bg-card cursor-pointer disabled:opacity-50"
+            className="nb-input py-1 text-xs font-medium bg-card cursor-pointer disabled:opacity-50"
           >
             <option value="">{labels.none}</option>
             {plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
           </select>
-          {user.subStatus && user.subStatus !== "active" && <span className="ml-2 text-[10px] uppercase font-bold text-pink">({user.subStatus})</span>}
+          {user.subStatus && user.subStatus !== "active" && <span className="ml-2 text-[10px] uppercase font-medium text-pink">({user.subStatus})</span>}
         </td>
-        <td className="py-2 text-right font-mono font-bold tabular-nums">{user.creditBalance}</td>
+        <td className="py-2 text-right font-mono font-medium tabular-nums">{user.creditBalance}</td>
         <td className="py-2 text-right space-x-2 whitespace-nowrap">{actions}</td>
       </tr>
       {editing && !isDeactivated && <tr className="bg-paper border-b border-ink/20"><td colSpan={5} className="p-3">{editor}</td></tr>}
@@ -280,7 +280,7 @@ export function UserRow({
   return (
       <div className={`nb-card p-4 sm:hidden space-y-3 ${isDeactivated ? "bg-pink/20" : ""}`}>
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0"><p className="font-bold text-sm truncate">{user.name}</p><p className="text-xs text-muted font-medium truncate">{user.email}</p>{lifecycle}</div>
+          <div className="min-w-0"><p className="font-medium text-sm truncate">{user.name}</p><p className="text-xs text-muted font-medium truncate">{user.email}</p>{lifecycle}</div>
           {roleBadge}
         </div>
         <div className="flex items-center gap-3 text-xs">
@@ -288,12 +288,12 @@ export function UserRow({
           <select disabled={busy || isDeactivated} value={user.subPlanId || ""} onChange={(event) => {
             const planId = event.target.value || null;
             if (window.confirm(`Changer le plan de ${user.name} de force ?`)) run(() => forceUserPlanAction(user.id, planId));
-          }} className="nb-input py-0.5 px-1.5 text-[11px] font-bold bg-card cursor-pointer disabled:opacity-50">
+          }} className="nb-input py-0.5 px-1.5 text-[11px] font-medium bg-card cursor-pointer disabled:opacity-50">
             <option value="">{labels.none}</option>
             {plans.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
           </select>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold">{user.creditBalance} crédits</span><div className="flex flex-wrap justify-end gap-x-3 gap-y-2">{actions}</div></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-medium">{user.creditBalance} crédits</span><div className="flex flex-wrap justify-end gap-x-3 gap-y-2">{actions}</div></div>
         {editing && !isDeactivated && editor}
         {expanded && <div className="pt-3 border-t border-ink/20">{logsContent}</div>}
       </div>
@@ -304,7 +304,7 @@ function LogPanel({ title, empty, children }: { title: string; empty: string; ch
   const entries = Array.isArray(children) ? children : [children];
   return (
     <div className="nb-flat bg-card p-3 space-y-2">
-      <h4 className="font-black text-sm border-b border-ink pb-1">{title}</h4>
+      <h4 className="font-semibold text-sm border-b border-ink pb-1">{title}</h4>
       {entries.length === 0 ? <p className="text-muted text-xs">{empty}</p> : <div className="space-y-2 max-h-60 overflow-y-auto font-mono">{children}</div>}
     </div>
   );

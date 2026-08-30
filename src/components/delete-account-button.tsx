@@ -31,7 +31,7 @@ export function DeleteAccountButton({
   }
 
   if (step === "done") {
-    return <p className="text-sm font-bold">{labels.deleteAccountDone}</p>;
+    return <p className="text-sm font-medium">{labels.deleteAccountDone}</p>;
   }
 
   if (step === "confirm" || step === "loading") {
@@ -54,7 +54,7 @@ export function DeleteAccountButton({
             ← Retour
           </button>
         </div>
-        {error && <p className="text-xs font-bold text-red">{error}</p>}
+        {error && <p className="text-xs font-medium text-red">{error}</p>}
       </div>
     );
   }

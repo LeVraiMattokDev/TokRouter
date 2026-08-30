@@ -24,7 +24,7 @@ export default async function SupportProjectPage({
   return (
     <div className="min-h-screen max-w-2xl mx-auto px-4 py-16 sm:px-6">
       <span className="nb-tag bg-yellow mb-4 inline-block">{t("badge")}</span>
-      <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">{t("title")}</h1>
       <p className="mt-4 text-muted font-medium leading-relaxed">{t("subtitle")}</p>
 
       <div className="nb-card p-6 mt-8 space-y-3 text-sm font-medium leading-relaxed">
@@ -33,7 +33,7 @@ export default async function SupportProjectPage({
       </div>
 
       <div className="nb-card p-6 mt-6 bg-yellow flex flex-col items-center text-center gap-4">
-        <p className="font-bold">{t("coffeeIntro")}</p>
+        <p className="font-medium">{t("coffeeIntro")}</p>
         <a
           href="https://www.buymeacoffee.com/matt0k"
           target="_blank"
@@ -44,7 +44,7 @@ export default async function SupportProjectPage({
             alt="Buy Me A Coffee"
             width={150}
             height={42}
-            className="border-2 border-ink rounded-md"
+            className="border border-ink rounded-md"
           />
         </a>
         <p className="text-xs font-medium">

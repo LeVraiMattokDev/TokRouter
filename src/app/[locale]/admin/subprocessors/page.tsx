@@ -13,7 +13,7 @@ export default async function AdminSubprocessorsPage() {
 
   return (
     <div className="max-w-4xl">
-      <h2 className="mb-2 text-xl font-black">Sous-traitants</h2>
+      <h2 className="mb-2 text-xl font-semibold">Sous-traitants</h2>
       <p className="mb-8 text-sm leading-relaxed text-muted">
         Registre publié sur /providers et référencé par la politique de confidentialité. Toute
         entreprise qui traite des données pour le compte de TokRouter doit y figurer, avec la

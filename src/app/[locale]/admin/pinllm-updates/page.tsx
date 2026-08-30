@@ -32,8 +32,8 @@ export default async function PinllmUpdatesAdminPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Auto-update PinLLM</p>
-        <h2 className="mt-2 text-2xl font-black">Versions publiées</h2>
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">Auto-update PinLLM</p>
+        <h2 className="mt-2 text-2xl font-semibold">Versions publiées</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
           Chaque upload devient la version active pour sa plateforme et remplace la précédente pour les nouveaux
           checks. Les clients PinLLM interrogent <code>/api/v1/pinllm/updates/latest.json</code> toutes les

@@ -26,7 +26,7 @@ export default async function SalePage({
 
   return (
     <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16">
-      <h1 className="text-3xl font-black mb-2">
+      <h1 className="text-3xl font-semibold mb-2">
         {isFr
           ? "Conditions Générales de Vente"
           : "Terms of Sale"}
@@ -39,7 +39,7 @@ export default async function SalePage({
 
       {/* 1. Plans and Pricing */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-yellow px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-yellow px-2 inline-block border border-ink rounded-md">
           {isFr ? "1. Offres et tarifs" : "1. Plans and Pricing"}
         </h2>
         {isFr ? (
@@ -89,7 +89,7 @@ export default async function SalePage({
 
       {/* 2. Subscription and Payment */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-blue px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-blue px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "2. Souscription et paiement"
             : "2. Subscription and Payment"}
@@ -115,7 +115,7 @@ export default async function SalePage({
               suspendu jusqu&apos;à régularisation.
             </p>
             <div className="nb-card p-4 bg-blue mt-4">
-              <p className="font-bold text-sm">
+              <p className="font-medium text-sm">
                 {isFr
                   ? "Les paiements sont sécurisés par Stripe. TokRouter ne conserve aucune donnée de carte bancaire sur ses serveurs."
                   : "Payments are secured by Stripe. TokRouter does not retain any credit card data on its servers."}
@@ -143,7 +143,7 @@ export default async function SalePage({
               regularization.
             </p>
             <div className="nb-card p-4 bg-blue mt-4">
-              <p className="font-bold text-sm">
+              <p className="font-medium text-sm">
                 {isFr
                   ? "Les paiements sont sécurisés par Stripe. TokRouter ne conserve aucune donnée de carte bancaire sur ses serveurs."
                   : "Payments are secured by Stripe. TokRouter does not retain any credit card data on its servers."}
@@ -155,7 +155,7 @@ export default async function SalePage({
 
       {/* 3. Renewal and Cancellation */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-pink px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-pink px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "3. Renouvellement et résiliation"
             : "3. Renewal and Cancellation"}
@@ -205,7 +205,7 @@ export default async function SalePage({
 
       {/* 4. Absence de droit de rétractation */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-green px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-green px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "4. Absence de droit de rétractation"
             : "4. No Right of Withdrawal"}
@@ -233,7 +233,7 @@ export default async function SalePage({
 
       {/* 5. Politique de remboursement */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-yellow px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-yellow px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "5. Politique de remboursement"
             : "5. Politique de remboursement"}
@@ -264,7 +264,7 @@ export default async function SalePage({
               Toute demande d&apos;assistance ou de réclamation concernant la facturation doit être adressée par écrit à{" "}
               <a
                 href="mailto:contact@mattok.ch"
-                className="underline font-bold hover:bg-yellow"
+                className="underline font-medium hover:bg-yellow"
               >
                 contact@mattok.ch
               </a>.
@@ -295,7 +295,7 @@ export default async function SalePage({
               Any support or billing inquiries must be submitted in writing to{" "}
               <a
                 href="mailto:contact@mattok.ch"
-                className="underline font-bold hover:bg-yellow"
+                className="underline font-medium hover:bg-yellow"
               >
                 contact@mattok.ch
               </a>.
@@ -306,7 +306,7 @@ export default async function SalePage({
 
       {/* 6. Credit System */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-blue px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-blue px-2 inline-block border border-ink rounded-md">
           {isFr ? "6. Système de crédits" : "6. Credit System"}
         </h2>
         {isFr ? (
@@ -335,7 +335,7 @@ export default async function SalePage({
               tant que le compte reste actif.
             </p>
             <div className="nb-card p-4 bg-blue mt-4">
-              <p className="font-bold text-sm">
+              <p className="font-medium text-sm">
                 {isFr
                   ? "La valeur en USD des crédits est fixe (1 crédit = 1 USD), mais le pouvoir d'achat en tokens de modèles d'IA peut varier en fonction des tarifs des fournisseurs tiers, sur lesquels TokRouter n'a aucun contrôle."
                   : "The USD value of credits is fixed (1 credit = 1 USD), but the purchasing power in terms of AI model tokens may vary according to third-party provider pricing, over which TokRouter has no control."}
@@ -366,7 +366,7 @@ export default async function SalePage({
               remains active.
             </p>
             <div className="nb-card p-4 bg-blue mt-4">
-              <p className="font-bold text-sm">
+              <p className="font-medium text-sm">
                 {isFr
                   ? "La valeur en USD des crédits est fixe (1 crédit = 1 USD), mais le pouvoir d'achat en tokens de modèles d'IA peut varier en fonction des tarifs des fournisseurs tiers, sur lesquels TokRouter n'a aucun contrôle."
                   : "The USD value of credits is fixed (1 credit = 1 USD), but the purchasing power in terms of AI model tokens may vary according to third-party provider pricing, over which TokRouter has no control."}
@@ -378,7 +378,7 @@ export default async function SalePage({
 
       {/* 7. Price Changes */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-pink px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-pink px-2 inline-block border border-ink rounded-md">
           {isFr ? "7. Modification des prix" : "7. Price Changes"}
         </h2>
         {isFr ? (
@@ -423,7 +423,7 @@ export default async function SalePage({
 
       {/* 8. Payment Security */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-green px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-green px-2 inline-block border border-ink rounded-md">
           {isFr
             ? "8. Sécurité des paiements"
             : "8. Payment Security"}
@@ -449,7 +449,7 @@ export default async function SalePage({
               à informer TokRouter à l&apos;adresse{" "}
               <a
                 href="mailto:contact@mattok.ch"
-                className="underline font-bold hover:bg-yellow"
+                className="underline font-medium hover:bg-yellow"
               >
                 contact@mattok.ch
               </a>
@@ -475,7 +475,7 @@ export default async function SalePage({
               invited to immediately contact their bank and inform TokRouter at{" "}
               <a
                 href="mailto:contact@mattok.ch"
-                className="underline font-bold hover:bg-yellow"
+                className="underline font-medium hover:bg-yellow"
               >
                 contact@mattok.ch
               </a>
@@ -487,7 +487,7 @@ export default async function SalePage({
 
       {/* 9. Contact */}
       <section className="mb-10">
-        <h2 className="text-xl font-black mb-3 bg-yellow px-2 inline-block border-2 border-ink rounded-md">
+        <h2 className="text-xl font-semibold mb-3 bg-yellow px-2 inline-block border border-ink rounded-md">
           {isFr ? "9. Contact" : "9. Contact"}
         </h2>
         {isFr ? (

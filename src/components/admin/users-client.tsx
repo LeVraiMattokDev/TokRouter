@@ -116,7 +116,7 @@ export function UsersClient({
         <select
           value={filters.role}
           onChange={(e) => navigate({ role: e.target.value })}
-          className="nb-input text-sm font-bold py-1.5 cursor-pointer"
+          className="nb-input text-sm font-medium py-1.5 cursor-pointer"
         >
           <option value="all">{labels.allRoles}</option>
           <option value="admin">admin</option>
@@ -125,7 +125,7 @@ export function UsersClient({
         <select
           value={filters.sub}
           onChange={(e) => navigate({ sub: e.target.value })}
-          className="nb-input text-sm font-bold py-1.5 cursor-pointer"
+          className="nb-input text-sm font-medium py-1.5 cursor-pointer"
         >
           <option value="all">{labels.allSubscriptions}</option>
           <option value="active">{labels.activeOnly}</option>
@@ -135,7 +135,7 @@ export function UsersClient({
         <select
           value={filters.sort}
           onChange={(e) => navigate({ sort: e.target.value })}
-          className="nb-input text-sm font-bold py-1.5 cursor-pointer"
+          className="nb-input text-sm font-medium py-1.5 cursor-pointer"
         >
           <option value="newest">{labels.sortNewest}</option>
           <option value="oldest">{labels.sortOldest}</option>
@@ -143,13 +143,13 @@ export function UsersClient({
         </select>
       </div>
 
-      <p className="text-xs font-bold text-muted">
+      <p className="text-xs font-medium text-muted">
         {labels.resultsCount.replace("{count}", String(pagination.total))}
       </p>
 
       {users.length === 0 ? (
         <div className="nb-card p-8 text-center">
-          <p className="text-muted font-bold">{labels.noUsers}</p>
+          <p className="text-muted font-medium">{labels.noUsers}</p>
         </div>
       ) : (
         <>
@@ -157,12 +157,12 @@ export function UsersClient({
           <div className="hidden sm:block nb-card p-3 overflow-x-auto sm:p-5">
             <table className="min-w-[800px] w-full text-sm">
               <thead>
-                <tr className="text-left border-b-2 border-ink">
-                  <th className="py-2 font-black">Email</th>
-                  <th className="py-2 font-black">{labels.role}</th>
-                  <th className="py-2 font-black">{labels.subscription}</th>
-                  <th className="py-2 text-right font-black">Crédits</th>
-                  <th className="py-2 text-right font-black">Actions</th>
+                <tr className="text-left border-b border-ink">
+                  <th className="py-2 font-semibold">Email</th>
+                  <th className="py-2 font-semibold">{labels.role}</th>
+                  <th className="py-2 font-semibold">{labels.subscription}</th>
+                  <th className="py-2 text-right font-semibold">Crédits</th>
+                  <th className="py-2 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -228,7 +228,7 @@ export function UsersClient({
               >
                 ← {labels.previous}
               </button>
-              <span className="text-xs font-bold">
+              <span className="text-xs font-medium">
                 {labels.pageOf
                   .replace("{page}", String(pagination.page))
                   .replace("{total}", String(pagination.totalPages))}
