@@ -10,4 +10,12 @@ export async function register() {
 
   const { assertProductionEnv } = await import("./lib/env");
   assertProductionEnv();
+
+  // Contrôle du schéma : avertissement seulement, jamais bloquant. Une base en
+  // retard sur le code casse le site, mais refuser de démarrer le remplacerait
+  // par un site absent — sans les logs qui permettent de comprendre. Volontai-
+  // rement non attendu : le démarrage ne doit pas dépendre de la latence, ni
+  // de la disponibilité, de la base.
+  const { warnOnSchemaGaps } = await import("./lib/schema-check");
+  void warnOnSchemaGaps();
 }

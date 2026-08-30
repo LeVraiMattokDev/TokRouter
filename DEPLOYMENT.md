@@ -86,6 +86,27 @@ servir.
 Rien de tout cela ne s'applique hors production : le développement reste
 démarrable avec un `.env` minimal.
 
+## Procédure de déploiement
+
+**Le schéma se met à jour avant le code, pas après.** L'ordre n'est pas une
+préférence de style : le code déployé lit des colonnes que la base doit déjà
+porter (voir « Base de données » plus bas pour ce qui arrive sinon).
+
+```bash
+git pull
+npm ci                                   # jamais `npm install` — voir plus bas
+psql "$DATABASE_URL" -f migrations/<fichier>.sql   # ou `npm run db:push`
+npm run build
+pm2 reload tokrouter
+curl -fsS https://tokrouter.mattok.ch/api/health   # doit renvoyer status: ok
+```
+
+Le `curl` final n'est pas décoratif : `/api/health` vérifie la connexion **et**
+les objets de schéma que le code lit. Un `503` avec
+`"database": "schema-outdated"` nomme les objets manquants et le fichier SQL à
+appliquer. Tant qu'il ne renvoie pas `status: ok`, le déploiement n'est pas
+terminé, même si le process est `online` sous PM2.
+
 ## Processus (PM2)
 
 `ecosystem.config.js` lance l'application en mode cluster (tous les cœurs
@@ -142,6 +163,22 @@ message devient `Could not find a production build in the '.next' directory`
 et l'ancienne version n'est plus servable. Ne lancez pas un build sur le
 serveur de production sans pouvoir le mener à terme.
 
+### Un build qui échoue alors que le paquet est bien installé
+
+Si `next build` continue d'échouer sur un module que `ls node_modules/<paquet>`
+montre pourtant présent, et que le nom de fichier de chunk cité dans l'erreur
+est **identique d'un build à l'autre**, le cache Turbopack de `.next` est
+périmé : il rejoue une résolution de modules faite quand le paquet était
+absent. Aucune réinstallation ne le corrige, seule la suppression du cache :
+
+```bash
+rm -rf .next
+npm run build
+```
+
+Le hash de chunk inchangé après un `npm ci` réussi est le signe distinctif :
+un build réellement refait en produit un nouveau.
+
 ### Symptôme d'un process arrêté
 
 Si le proxy renvoie des `500` au corps vide et **sans en-tête
@@ -185,12 +222,30 @@ traitement est déclenchable manuellement depuis Admin → Maintenance.
 
 ## Sonde de santé
 
-`GET /api/health` renvoie `200` si l'instance répond et que sa base est
-joignable, `503` sinon. Non authentifiée et sans détail de configuration :
-utilisable directement comme *health check* d'équilibreur de charge ou de
-supervision. Les dépendances externes (OpenRouter, Stripe) n'y sont
-volontairement pas testées — leur panne ne justifie pas de retirer l'instance
-du pool, et /status les expose déjà pour les visiteurs.
+`GET /api/health` renvoie `200` si l'instance répond, que sa base est
+joignable **et** que le schéma porte bien les objets que le code lit. Non
+authentifiée et sans détail de configuration : utilisable directement comme
+*health check* d'équilibreur de charge ou de supervision. Les dépendances
+externes (OpenRouter, Stripe) n'y sont volontairement pas testées — leur panne
+ne justifie pas de retirer l'instance du pool, et /status les expose déjà pour
+les visiteurs.
+
+Deux formes de `503` :
+
+```jsonc
+{ "status": "unhealthy", "database": "unreachable" }
+
+{ "status": "unhealthy", "database": "schema-outdated",
+  "missing": ["user.anonymized_at"],
+  "remediation": ["migrations/20260830_content_and_anonymization.sql"] }
+```
+
+Le contrôle de schéma a été ajouté après un incident où cette sonde répondait
+`200` pendant que **toutes** les pages échouaient en 500 : un `select 1`
+réussit parfaitement sur une base au schéma périmé. La liste des objets
+contrôlés vit dans `src/lib/schema-check.ts` ; elle ne couvre pas tout le
+schéma (Drizzle en reste la source de vérité), seulement les objets dont
+l'absence casse une page entière.
 
 ## Webhooks Stripe
 
@@ -218,7 +273,41 @@ table existante, renommage), générez d'abord une migration explicite
 **Ne jamais** exécuter `db:push` directement contre la base de production
 sans une sauvegarde récente.
 
+### Ce qui arrive quand l'étape est oubliée
+
+Ce n'est pas une dégradation locale, et c'est contre-intuitif : **une seule
+colonne nullable absente met le site entier hors ligne.** Better Auth
+sélectionne toutes les colonnes déclarées sur `user` à chaque `getSession()`,
+et la session est résolue sur toutes les pages. Le serveur démarre
+normalement, puis chaque requête échoue :
+
+```
+severity: 'ERROR', code: '42703', position: '133', routine: 'errorMissingColumn'
+⨯ [Error [APIError]: Failed to get session] { code: 'FAILED_TO_GET_SESSION' }
+```
+
+`42703` est `undefined_column`. La `position` désigne le caractère fautif dans
+la requête : c'est elle qui identifie la colonne, le message ne la nomme pas.
+Le réflexe utile est de demander le schéma réel plutôt que de deviner :
+
+```bash
+psql "$DATABASE_URL" -c '\d "user"'
+curl -fsS https://tokrouter.mattok.ch/api/health   # nomme directement ce qui manque
+```
+
+Correctif : appliquer le fichier SQL manquant (ou `npm run db:push`), puis
+`pm2 reload tokrouter`.
+
 ## Migrations à appliquer avant déploiement
+
+`migrations/20260830_content_and_anonymization.sql` — ajoute `anonymized_at`
+sur `user` (cycle de vie des comptes, voir « Travaux planifiés ») et crée
+`changelog_entries` et `subprocessors`, qui portent les contenus de
+/changelog et /providers désormais gérés depuis l'administration. Sans elle,
+**toutes les pages échouent en 500** — c'est la panne décrite juste au-dessus.
+Le fichier est entièrement idempotent (`IF NOT EXISTS`) : il peut être rejoué
+sans risque, y compris sur une base déjà à jour par `db:push`. Enchaînez avec
+`npm run db:seed-content`, qui amorce les deux tables si elles sont vides.
 
 `migrations/20260830_better_auth_issuer.sql` — Better Auth 1.7 rattache
 l'identité d'un compte à son émetteur et exige une colonne `issuer` sur
