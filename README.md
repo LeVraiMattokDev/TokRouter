@@ -133,6 +133,21 @@ L'administrateur doit créer un mapping explicite et versionné dans
 **Admin → PinLLM**. Voir `docs/droits-pinllm.md` et
 `docs/openapi/pinllm-entitlements.yaml`.
 
+### Mises à jour PinLLM
+
+TokRouter héberge aussi les builds signés du client desktop. **Admin → PinLLM
+· Updates** permet d'uploader un installeur Windows (`.exe`) avec sa version
+et sa signature Ed25519 (fichier `.sig` généré par le pipeline de release
+PinLLM). PinLLM interroge périodiquement l'endpoint public suivant, sans
+authentification :
+
+```bash
+curl "https://votre-domaine/api/v1/pinllm/updates/latest.json?target=windows&arch=x86_64&current_version=0.1.0"
+```
+
+`204` si aucune mise à jour n'est disponible, `200` avec un manifeste
+signature+URL sinon. Voir `docs/pinllm-updates.md`.
+
 ## Réinitialisation de mot de passe
 
 Depuis la page de connexion, un utilisateur peut demander un lien de

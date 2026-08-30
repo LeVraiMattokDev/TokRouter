@@ -345,6 +345,34 @@ export const pinllmEntitlementAuditLogs = pgTable(
   ],
 );
 
+/**
+ * Version publiée du client desktop PinLLM, disponible pour l'auto-update.
+ * Un upload désactive la version précédente pour la même plateforme —
+ * jamais d'écrasement silencieux, l'historique reste consultable.
+ */
+export const pinllmReleases = pgTable(
+  "pinllm_releases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    platform: text("platform").notNull(), // ex: "windows-x86_64"
+    version: text("version").notNull(), // semver, ex: "0.2.0"
+    notes: text("notes").notNull().default(""),
+    fileName: text("file_name").notNull(),
+    storageKey: text("storage_key").notNull(), // chemin relatif sous PINLLM_RELEASES_DIR
+    fileSize: integer("file_size").notNull(),
+    signature: text("signature").notNull(), // contenu du .sig généré par `tauri signer sign`
+    active: boolean("active").notNull().default(true),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("pinllm_releases_platform_idx").on(t.platform, t.createdAt),
+    uniqueIndex("pinllm_releases_platform_active_idx")
+      .on(t.platform)
+      .where(sql`${t.active} = true`),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Conversations (interface de chat)
 // ---------------------------------------------------------------------------

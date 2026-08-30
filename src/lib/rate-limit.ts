@@ -62,6 +62,14 @@ export async function checkPinllmEntitlementRateLimit(key: string): Promise<Rate
   );
 }
 
+/**
+ * Endpoint anonyme (pas de clé API) consulté périodiquement par chaque
+ * install PinLLM — limite fixe par IP, pas de réglage admin nécessaire.
+ */
+export async function checkPinllmUpdateRateLimit(key: string): Promise<RateLimitResult> {
+  return checkRateLimit(key, 20);
+}
+
 export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {
   return {
     "X-RateLimit-Limit": String(result.limit),
