@@ -84,12 +84,12 @@ export default function RegisterPage() {
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">{t("registerTitle")}</h1>
         {serverError && (
-          <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
+          <p role="alert" className="notice notice-danger">
             {serverError}
           </p>
         )}
         <div>
-          <label htmlFor="register-name" className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-name" className="auth-label">
             {t("name")}
           </label>
           <input
@@ -103,14 +103,14 @@ export default function RegisterPage() {
             onBlur={handleBlur}
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "register-name-error" : undefined}
-            className={`nb-input w-full ${errors.name ? "border-red bg-pink/20" : ""}`}
+            className={`nb-input w-full ${errors.name ? "field-error" : ""}`}
           />
           {errors.name && (
-            <p id="register-name-error" className="text-xs font-bold text-red mt-1">{errors.name}</p>
+            <p id="register-name-error" className="field-error-message">{errors.name}</p>
           )}
         </div>
         <div>
-          <label htmlFor="register-email" className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-email" className="auth-label">
             {t("email")}
           </label>
           <input
@@ -124,10 +124,10 @@ export default function RegisterPage() {
             onBlur={handleBlur}
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "register-email-error" : undefined}
-            className={`nb-input w-full ${errors.email ? "border-red bg-pink/20" : ""}`}
+            className={`nb-input w-full ${errors.email ? "field-error" : ""}`}
           />
           {errors.email && (
-            <p id="register-email-error" className="text-xs font-bold text-red mt-1">{errors.email}</p>
+            <p id="register-email-error" className="field-error-message">{errors.email}</p>
           )}
         </div>
         <PasswordField id="register-password" name="password" label={t("password")} value={password} onChange={(value) => handleChange("password", value)} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} error={errors.password} help={t("passwordRequirements")} />

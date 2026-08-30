@@ -45,7 +45,7 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-        <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-3">
+        <p role="alert" className="notice notice-danger">
         {t("resetPasswordInvalidToken")}
       </p>
     );
@@ -62,7 +62,7 @@ function ResetPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {error && (
-        <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
+        <p role="alert" className="notice notice-danger">
           {error}
         </p>
       )}
