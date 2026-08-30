@@ -43,3 +43,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# métadonnées locales de drizzle-kit (`out` de drizzle.config.ts), régénérées
+# à chaque `db:push`. Le schéma versionné est src/db/schema.ts, et les
+# changements qui demandent du SQL explicite vivent dans migrations/.
+/drizzle/
