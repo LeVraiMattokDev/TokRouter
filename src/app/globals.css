@@ -475,7 +475,7 @@ a:focus-visible {
   gap: 0.4rem;
   margin-top: 0.45rem;
   color: var(--muted-ink);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .message-actions > button,
@@ -505,7 +505,7 @@ a:focus-visible {
   border-radius: 3px;
   padding: 0.25rem 0.4rem;
   color: var(--ink);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 900;
 }
 .message-export-menu button:hover { background: var(--yellow); }
