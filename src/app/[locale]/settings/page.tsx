@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/numbers";
 import type { Metadata } from "next";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
@@ -97,7 +98,7 @@ export default async function SettingsPage({
             <p className="mt-1 text-sm font-medium">{t("balanceHint")}</p>
           </div>
           <p className="font-mono text-3xl font-semibold">
-            {Number(user?.creditBalance ?? 0).toFixed(4)}
+            {formatNumber(Number(user?.creditBalance ?? 0), locale, 4)}
           </p>
         </div>
       </section>
