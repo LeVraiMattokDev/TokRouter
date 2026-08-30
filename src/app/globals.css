@@ -2801,6 +2801,8 @@ body.mobile-menu-open { overflow: hidden; }
 .auto-demo { max-width: 100%; overflow-x: auto; }
 .product-mockup :where(div, p, button, span, strong, small, i, em, b),
 .auto-demo :where(div, p, button, span, strong, small, i, em, b) { font-size: max(0.75rem, 1em) !important; }
+.product-mockup :where(dt, dd),
+.routing-visual :where(div, p, button, span, strong, small, i, em, b) { font-size: max(0.75rem, 1em) !important; }
 .status-legend p { font-size: 0.75rem; }
 .auto-demo-tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-color: var(--yellow) var(--soft-blue); }
 .auto-demo-tabs button { flex: 0 0 auto; white-space: nowrap; }
@@ -2824,6 +2826,27 @@ body.mobile-menu-open { overflow: hidden; }
 .pricing-card h2 small,
 .current-plan-card > strong small { margin-left: 0.35rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0; }
 .current-plan-card > strong { display: flex; flex-wrap: wrap; align-items: baseline; }
+.current-plan-card > span { font-size: 0.875rem; }
+
+.docs-map nav a > span,
+.docs-current strong { font-size: 0.8125rem; }
+
+.admin-dashboard-grid,
+.admin-dashboard-grid .nb-card,
+.admin-activity-card,
+.admin-activity-card ul,
+.admin-activity-card li { min-width: 0; }
+.admin-activity-card li > a,
+.admin-activity-card li > span:first-child { min-width: 0; flex: 1 1 auto; }
+
+.route-error-page {
+  width: min(100% - 2rem, 48rem);
+  min-height: 55vh;
+  margin-inline: auto;
+  padding-block: clamp(4rem, 9vw, 8rem);
+}
+.route-error-page h1 { margin-top: 1rem; font-size: clamp(2.5rem, 6vw, 4rem); letter-spacing: -0.04em; }
+.route-error-page > p { max-width: 40rem; margin-top: 1rem; color: var(--muted-ink); font-size: 1.05rem; }
 
 .local-routing-concept,
 .team-concept-list { display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 1.25rem; }

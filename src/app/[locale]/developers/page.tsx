@@ -56,7 +56,7 @@ messages:
 
       <section id="api" className="marketing-section developer-section">
         <div className="developer-section-copy"><span className="eyebrow">TokRouter API</span><h2>{fr ? "Compatible avec votre code existant." : "Compatible with your existing code."}</h2><p>{fr ? "Créez une clé dans les paramètres, remplacez la base URL, puis appelez un modèle activé dans le catalogue." : "Create a key in Settings, replace the base URL, then call an enabled model from the catalog."}</p></div>
-        <div className="api-example" data-event="Copy API Example"><CodeSnippet code={openAiExample} copyLabel={fr ? "Copier" : "Copy"} copiedLabel={fr ? "Copié" : "Copied"} /></div>
+        <div className="api-example" data-event="Copy API Example"><CodeSnippet code={openAiExample} copyLabel={fr ? "Copier" : "Copy"} copiedLabel={fr ? "Copié" : "Copied"} failedLabel={fr ? "Copie impossible" : "Copy unavailable"} /></div>
       </section>
 
       <section className="marketing-section endpoint-section">
@@ -71,7 +71,7 @@ messages:
       </section>
 
       <MarketingSection kicker="Routing API" title={fr ? "Une politique conceptuelle, pas encore un contrat API." : "A conceptual policy, not an API contract yet."} description={<><p>{fr ? "Le format ci-contre illustre la direction d’une future API de routage. L’endpoint POST /v1/chat, les champs mode, max_cost et min_quality ne sont pas implémentés et ne doivent pas être utilisés en production." : "The format shown illustrates the direction of a future routing API. The POST /v1/chat endpoint and the mode, max_cost, and min_quality fields are not implemented and must not be used in production."}</p><StatusPill status={PRODUCT_STATUS.autoModel} locale={locale} /></>} status={PRODUCT_STATUS.autoModel} locale={locale} reverse>
-        <CodeSnippet code={routingConcept} copyLabel={fr ? "Copier le concept" : "Copy concept"} copiedLabel={fr ? "Copié" : "Copied"} />
+        <CodeSnippet code={routingConcept} copyLabel={fr ? "Copier le concept" : "Copy concept"} copiedLabel={fr ? "Copié" : "Copied"} failedLabel={fr ? "Copie impossible" : "Copy unavailable"} />
       </MarketingSection>
 
       <section className="marketing-section developer-grid-section">

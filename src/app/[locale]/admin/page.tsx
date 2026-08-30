@@ -160,7 +160,7 @@ export default async function AdminDashboardPage() {
   ];
 
   return (
-    <div className="space-y-10">
+    <div className="admin-dashboard-grid min-w-0 space-y-10">
       {/* Metric cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         {stats.map((s) => (
@@ -246,16 +246,16 @@ export default async function AdminDashboardPage() {
       {/* Activité récente */}
       <section>
         <h2 className="font-black text-lg mb-4">{t("recentActivity")}</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="nb-card p-4">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <div className="admin-activity-card nb-card p-4">
             <h3 className="font-black text-sm mb-2">{t("recentSignups")}</h3>
             {recentUsers.length === 0 ? (
               <p className="text-sm text-muted font-medium">—</p>
             ) : (
               <ul className="space-y-1.5 text-sm">
                 {recentUsers.map((u) => (
-                  <li key={u.id} className="flex items-center justify-between gap-2">
-                    <Link href={`/admin/users?q=${encodeURIComponent(u.email)}`} className="truncate underline decoration-2 font-medium">
+                  <li key={u.id} className="flex min-w-0 items-center justify-between gap-2">
+                    <Link href={`/admin/users?q=${encodeURIComponent(u.email)}`} className="min-w-0 flex-1 truncate underline decoration-2 font-medium">
                       {u.name} <span className="text-muted font-normal">— {u.email}</span>
                     </Link>
                     <span className="text-xs text-muted shrink-0">{u.createdAt.toLocaleDateString(locale)}</span>
@@ -264,15 +264,15 @@ export default async function AdminDashboardPage() {
               </ul>
             )}
           </div>
-          <div className="nb-card p-4">
+          <div className="admin-activity-card nb-card p-4">
             <h3 className="font-black text-sm mb-2">{t("recentRedemptions")}</h3>
             {recentRedemptions.length === 0 ? (
               <p className="text-sm text-muted font-medium">—</p>
             ) : (
               <ul className="space-y-1.5 text-sm">
                 {recentRedemptions.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">
+                  <li key={r.id} className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 truncate font-medium">
                       {r.userEmail} <span className="text-muted font-mono">({r.code})</span>
                     </span>
                     <span className="text-xs font-bold shrink-0">+{Number(r.credits).toFixed(2)}</span>

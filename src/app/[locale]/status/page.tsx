@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
+import { models as modelsTable } from "@/db/schema";
 import { isDevMode } from "@/lib/dev-mode";
 import { getStatusIncidentMessage } from "@/lib/settings";
 import { statusCheckedAt } from "@/lib/dates";
@@ -40,6 +41,16 @@ async function checkModelProvider(): Promise<ServiceState> {
   }
 }
 
+async function checkModelCatalog(): Promise<ServiceState> {
+  try {
+    // La ligne complète vérifie les colonnes utilisées par le chat et le catalogue.
+    await db.select().from(modelsTable).limit(1);
+    return "operational";
+  } catch {
+    return "down";
+  }
+}
+
 const STATE_RANK: Record<ServiceState, number> = {
   operational: 0,
   maintenance: 1,
@@ -53,6 +64,13 @@ const STATE_COLOR: Record<ServiceState, string> = {
   degraded: "bg-yellow",
   down: "bg-pink",
 };
+
+function worstState(...states: ServiceState[]): ServiceState {
+  return states.reduce<ServiceState>(
+    (worst, state) => (STATE_RANK[state] > STATE_RANK[worst] ? state : worst),
+    "operational",
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -73,23 +91,22 @@ export default async function StatusPage({
   setRequestLocale(locale);
   const t = await getTranslations("status");
 
-  const [db_, incidentMessage, modelProvider] = await Promise.all([
+  const [db_, incidentMessage, modelProvider, modelCatalogDatabase] = await Promise.all([
     checkDatabase(),
     getStatusIncidentMessage().catch(() => null),
     checkModelProvider(),
+    checkModelCatalog(),
   ]);
   const payments = checkPayments();
-  // Le dashboard/API dépendent de la même base : si elle répond, l'app répond
-  // (le simple fait de rendre cette page le confirme déjà).
-  const app = db_.state;
-  const modelCatalog =
-    STATE_RANK[db_.state] > STATE_RANK[modelProvider] ? db_.state : modelProvider;
+  const dashboard = worstState(db_.state, modelCatalogDatabase);
+  const api = worstState(dashboard, modelProvider);
+  const modelCatalog = worstState(modelCatalogDatabase, modelProvider);
   const checkedAt = statusCheckedAt(locale);
 
   const services: { key: string; state: ServiceState; note?: string }[] = [
-    { key: "api", state: app },
-    { key: "auth", state: app },
-    { key: "dashboard", state: app },
+    { key: "api", state: api },
+    { key: "auth", state: db_.state },
+    { key: "dashboard", state: dashboard },
     { key: "database", state: db_.state, note: db_.latencyMs !== null ? `${db_.latencyMs} ms` : undefined },
     { key: "payments", state: payments, note: t("paymentsConfigNote") },
     { key: "models", state: modelCatalog },

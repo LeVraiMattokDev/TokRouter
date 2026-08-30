@@ -17,6 +17,7 @@ type AccountDropdownProps = {
 export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
 
   // Close dropdown when clicking outside
@@ -26,8 +27,18 @@ export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps)
         setIsOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   async function handleLogout() {
@@ -40,10 +51,13 @@ export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps)
   return (
     <div className="relative inline-block text-left" ref={dropdownRef}>
       <button
+        ref={triggerRef}
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1 hover:bg-pink px-1 py-1 cursor-pointer rounded"
         aria-expanded={isOpen}
         aria-haspopup="true"
+        aria-controls="account-menu"
       >
         {translations.account}
         <span className={`transition-transform duration-200 inline-block text-[10px] ${isOpen ? "rotate-180" : ""}`}>
@@ -52,7 +66,7 @@ export function AccountDropdown({ isAdmin, translations }: AccountDropdownProps)
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 nb-card bg-card z-50 py-1 origin-top-right flex flex-col overflow-hidden">
+        <div id="account-menu" className="absolute right-0 mt-2 w-48 nb-card bg-card z-50 py-1 origin-top-right flex flex-col overflow-hidden">
           <Link
             href="/settings"
             onClick={() => setIsOpen(false)}
