@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
+import { PasswordField } from "@/components/password-field";
 
 type FieldErrors = { email?: string; password?: string };
 
@@ -95,25 +96,7 @@ export default function LoginPage() {
           )}
         </div>
         <div>
-          <label htmlFor="login-password" className="block text-xs font-bold uppercase mb-1">
-            {t("password")}
-          </label>
-          <input
-            id="login-password"
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => handleChange("password", e.target.value)}
-            onBlur={handleBlur}
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? "login-password-error" : undefined}
-            className={`nb-input w-full ${errors.password ? "border-red bg-pink/20" : ""}`}
-          />
-          {errors.password && (
-            <p id="login-password-error" className="text-xs font-bold text-red mt-1">{errors.password}</p>
-          )}
+          <PasswordField id="login-password" name="password" label={t("password")} value={password} onChange={(value) => handleChange("password", value)} autoComplete="current-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} error={errors.password} />
           <Link
             href="/forgot-password"
             className="block text-right text-xs font-bold underline decoration-2 hover:bg-yellow mt-1 w-fit ml-auto"

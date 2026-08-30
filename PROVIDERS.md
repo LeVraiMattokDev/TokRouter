@@ -16,12 +16,11 @@ que d'être deviné :
 
 ## Entrées actuellement publiées
 
-Seul Stripe est listé sur `/providers` (décision produit). OpenRouter,
-l'hébergeur et le fournisseur SMTP existent toujours réellement (voir
-`legal/privacy` qui les mentionne de façon générique, sans les nommer) mais
-ne sont pas détaillés sur cette page publique. Pour les republier plus tard,
-réajoutez une entrée dans `SUBPROCESSORS` — voir l'historique git pour le
-contenu précédent.
+Stripe et OpenRouter sont listés sur `/providers`, car leur usage est confirmé
+par la configuration et le code du projet. Les champs de région ou de
+conservation qui ne sont pas confirmés restent marqués `TO_CONFIRM`.
+L’hébergeur et le fournisseur SMTP ne sont pas nommés tant que leur identité
+ne peut pas être vérifiée dans la configuration du dépôt.
 
 ## Pourquoi une entrée par catégorie plutôt qu'un texte libre
 

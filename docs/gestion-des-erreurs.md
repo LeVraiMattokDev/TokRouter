@@ -53,7 +53,7 @@ Anthropic :
 ## Ce qui ne change jamais
 
 - Une erreur ne débite jamais vos crédits : la facturation n'a lieu qu'après une
-  réponse réussie contenant l'usage exact (voir [Crédits et facturation](./credits-et-facturation.md)).
+  réponse réussie contenant l'usage exact (voir [Crédits et facturation](/docs/credits-et-facturation)).
 - Une erreur 401/403 provenant du fournisseur de modèles (mauvaise
   configuration côté TokRouter) ne vous est jamais présentée comme un
   problème avec **votre** clé API : elle renvoie systématiquement `502` avec

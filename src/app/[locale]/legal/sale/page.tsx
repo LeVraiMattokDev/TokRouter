@@ -25,7 +25,7 @@ export default async function SalePage({
   const isFr = locale === "fr";
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-6 py-16">
+    <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16">
       <h1 className="text-3xl font-black mb-2">
         {isFr
           ? "Conditions Générales de Vente"

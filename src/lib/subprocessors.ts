@@ -25,6 +25,22 @@ export function isConfirmed(value: Confirmable): value is string {
 
 export const SUBPROCESSORS: Subprocessor[] = [
   {
+    id: "openrouter",
+    name: "OpenRouter",
+    category: "ai-inference",
+    role: {
+      fr: "Routage des requêtes vers les modèles d’IA activés",
+      en: "Routing requests to enabled AI models",
+    },
+    dataShared: {
+      fr: "Contenu des requêtes, instructions, pièces jointes prises en charge et paramètres nécessaires à l’inférence.",
+      en: "Request content, instructions, supported attachments, and parameters required for inference.",
+    },
+    region: TO_CONFIRM,
+    retentionPolicy: TO_CONFIRM,
+    policyUrl: "https://openrouter.ai/privacy",
+  },
+  {
     id: "stripe",
     name: "Stripe, Inc.",
     category: "payment",

@@ -147,7 +147,11 @@
     "resetPasswordButton": "Réinitialiser le mot de passe",
     "resetPasswordSuccess": "Mot de passe mis à jour. Redirection vers la connexion…",
     "resetPasswordInvalidToken": "Lien invalide ou expiré. Redemandez un nouveau lien.",
-    "passwordMismatch": "Les mots de passe ne correspondent pas."
+    "passwordMismatch": "Les mots de passe ne correspondent pas.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "passwordRequirements": "Utilisez au moins 8 caractères.",
+    "legalNotice": "En créant un compte, vous reconnaissez avoir pris connaissance des Conditions d’utilisation et de la Politique de confidentialité."
   },
   "subscribe": {
     "currentPlan": "Plan actuel",
@@ -246,12 +250,14 @@
     "service_database": "Base de données",
     "service_payments": "Paiements (Stripe)",
     "service_models": "Fournisseur de modèles",
+    "service_provider": "Accès au fournisseur de modèles",
     "state_operational": "Opérationnel",
     "state_maintenance": "Maintenance",
     "state_degraded": "Dégradé",
     "state_down": "Indisponible",
     "paymentsConfigNote": "Vérification de configuration, pas un appel réseau en direct.",
-    "footnote": "Cette page ne conserve pas d'historique de disponibilité : elle reflète l'état au moment du chargement. Les incidents affichés ci-dessus sont déclarés manuellement par l'équipe."
+    "footnote": "Cette page ne conserve pas d'historique de disponibilité : elle reflète l'état au moment du chargement. Les incidents affichés ci-dessus sont déclarés manuellement par l'équipe.",
+    "lastChecked": "Dernière vérification : {date}"
   },
   "about": {
     "badge": "À propos",
@@ -582,6 +588,12 @@
     "freeTierYes": "Accessible",
     "noModels": "Aucun modèle activé pour le moment.",
     "pricingUnit": "Prix indicatifs en crédits pour 1 000 000 de tokens (1 crédit = 1 USD facturé). La facturation réelle utilise le coût exact de chaque modèle, généralement identique à ces valeurs.",
-    "otherModels": "Autres"
+    "otherModels": "Autres",
+    "errorTitle": "Le catalogue est temporairement indisponible",
+    "errorDescription": "TokRouter n’a pas pu charger les modèles activés. Le reste du site reste accessible. Vous pouvez réessayer ou consulter la page Statut.",
+    "retry": "Réessayer",
+    "retrying": "Nouvelle tentative…",
+    "tableLabel": "Catalogue des modèles et tarifs",
+    "scrollHint": "Sur petit écran, faites défiler le tableau horizontalement."
   }
 }

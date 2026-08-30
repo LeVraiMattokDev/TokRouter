@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: "PinCode | Provider-agnostic AI coding agent",
     description: fr ? "PinCode est un agent de développement multi-modèle avec outils, permissions, sessions, MCP et Skills, actuellement disponible en aperçu CLI sous le nom TokCode." : "PinCode is a multi-model development agent with tools, permissions, sessions, MCP, and Skills, currently available as a CLI preview named TokCode.",
     alternates: { canonical: locale === "fr" ? "/pincode" : `/${locale}/pincode` },
-    openGraph: { title: "PinCode | Codex-style development. Any model.", description: "A provider-agnostic development agent powered by TokRouter.", images: [{ url: "/og.png", width: 1672, height: 941, alt: "Stop choosing AI models. TokRouter + PinLLM." }] },
-    twitter: { card: "summary_large_image", title: "PinCode", description: "Codex-style development. Any model.", images: ["/og.png"] },
+    openGraph: { title: "PinCode | A development agent for every model", description: "A provider-agnostic development agent powered by TokRouter.", images: [{ url: "/og.png", width: 1672, height: 941, alt: "Stop choosing AI models. TokRouter + PinLLM." }] },
+    twitter: { card: "summary_large_image", title: "PinCode", description: "A development agent for every model.", images: ["/og.png"] },
   };
 }
 
@@ -42,7 +42,7 @@ tokcode serve --port 4096`;
 
   return (
     <main className="marketing-page product-detail-page">
-      <ProductPageHero eyebrow="PinCode" title="Codex-style development. Any model." description={fr ? "PinCode est le nom produit prévu pour l’agent CLI actuellement nommé TokCode dans ce dépôt. Son cœur headless, ses outils, permissions, sessions, MCP et Skills existent déjà en bêta. L’orchestration automatique multi-modèle reste à venir." : "PinCode is the planned product name for the CLI agent currently named TokCode in this repository. Its headless core, tools, permissions, sessions, MCP, and Skills already exist in beta. Automatic multi-model orchestration is still coming soon."} status={PRODUCT_STATUS.pinCode} locale={locale} primary={{ href: "/developers", label: fr ? "Voir les détails développeur" : "View developer details", event: "View PinCode" }} secondary={{ href: "/docs", label: "Documentation" }}>
+      <ProductPageHero eyebrow="PinCode" title={fr ? "Un agent de développement, quel que soit le modèle." : "A development agent for every model."} description={fr ? "PinCode est le nom du produit. Son aperçu CLI porte encore le nom technique TokCode dans ce dépôt. Le cœur headless, les outils, permissions, sessions, MCP et Skills existent déjà en bêta. L’orchestration automatique multi-modèle reste à venir." : "PinCode is the product name. Its CLI preview still uses the technical name TokCode in this repository. The headless core, tools, permissions, sessions, MCP, and Skills already exist in beta. Automatic multi-model orchestration is still coming soon."} status={PRODUCT_STATUS.pinCode} locale={locale} primary={{ href: "/developers", label: fr ? "Voir les détails développeur" : "View developer details", event: "View PinCode" }} secondary={{ href: "/docs", label: "Documentation" }}>
         <PinCodeVisual locale={locale} />
       </ProductPageHero>
 

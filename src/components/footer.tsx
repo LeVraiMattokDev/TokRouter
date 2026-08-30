@@ -2,6 +2,7 @@ import Image from "next/image";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { GITHUB_URL } from "@/lib/product-marketing";
+import { ExternalLinkIcon } from "@/components/external-link-icon";
 
 export function Footer({ locale }: { locale: string }) {
   setRequestLocale(locale);
@@ -12,16 +13,12 @@ export function Footer({ locale }: { locale: string }) {
       links: [["/pinllm", "PinLLM"], ["/tokrouter", "TokRouter"], ["/pincode", "PinCode"], ["/models", fr ? "Modèles" : "Models"]],
     },
     {
-      title: fr ? "Développeurs" : "Developers",
-      links: [["/developers", fr ? "Vue développeur" : "Developer overview"], ["/docs", "Documentation"], ["/developers#api", "API"], ["/developers#mcp", "MCP"]],
-    },
-    {
-      title: fr ? "Entreprise" : "Company",
-      links: [["/pricing", fr ? "Tarifs" : "Pricing"], ["/teams", fr ? "Équipes" : "Teams"], ["/about", fr ? "À propos" : "About"], ["/changelog", fr ? "Journal des versions" : "Changelog"], ["/status", fr ? "Statut" : "Status"]],
+      title: fr ? "Ressources" : "Resources",
+      links: [["/developers", fr ? "Développeurs" : "Developers"], ["/docs", "Documentation"], ["/pricing", fr ? "Tarifs" : "Pricing"], ["/status", fr ? "Statut" : "Status"]],
     },
     {
       title: fr ? "Confiance" : "Trust",
-      links: [["/legal/privacy", fr ? "Confidentialité" : "Privacy"], ["/legal/terms", fr ? "Conditions" : "Terms"], ["/legal/sale", fr ? "Vente" : "Sale terms"], ["/providers", fr ? "Sous-traitants" : "Subprocessors"]],
+      links: [["/about", fr ? "À propos" : "About"], ["/providers", fr ? "Sous-traitants" : "Subprocessors"], ["/legal/privacy", fr ? "Confidentialité" : "Privacy"], ["/legal/terms", fr ? "Conditions" : "Terms"], ["/legal/sale", fr ? "Vente" : "Sale terms"]],
     },
   ] as const;
 
@@ -34,7 +31,7 @@ export function Footer({ locale }: { locale: string }) {
             <span>Tok<strong>Router</strong></span>
           </Link>
           <p>{fr ? "La couche d’intelligence de l’écosystème PinLLM." : "The intelligence layer powering the PinLLM ecosystem."}</p>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="text-link">GitHub ↗</a>
+          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="text-link external-link">GitHub <ExternalLinkIcon title={fr ? "Ouvre un nouvel onglet" : "Opens in a new tab"} /></a>
         </div>
         <nav className="footer-nav" aria-label={fr ? "Navigation du pied de page" : "Footer navigation"}>
           {groups.map((group) => (

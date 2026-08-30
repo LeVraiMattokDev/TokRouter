@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { CapabilityGrid, ProductPageHero, type Capability } from "@/components/marketing/product-page";
+import { ProductPageHero } from "@/components/marketing/product-page";
 import { TeamVisual } from "@/components/marketing/product-visuals";
 import { PRODUCT_STATUS } from "@/lib/product-marketing";
 
@@ -13,6 +13,5 @@ export default async function TeamsPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   setRequestLocale(locale);
   const fr = locale === "fr";
-  const capabilities: Capability[] = ["Shared workspaces", "Roles", "Centralized budgets", "Model permissions", "Shared MCP", "Shared Skills", "Team analytics", "Audit logs"].map((name) => ({ name, status: PRODUCT_STATUS.teams, description: fr ? "Prévu dans l’offre PinLLM Team. Cette fonction n’est pas encore présente dans l’application." : "Planned for PinLLM Team. This capability is not present in the application yet." }));
-  return <main className="marketing-page product-detail-page"><ProductPageHero eyebrow="PinLLM Team" title={fr ? "Un espace multi-modèle pour toute l’équipe." : "A multi-model workspace for the whole team."} description={fr ? "Centralisez budgets, permissions, contexte et outils sans prétendre que les fonctions sont déjà disponibles. PinLLM Team est une offre envisagée, sans checkout actif." : "Centralize budgets, permissions, context, and tools without pretending the capabilities are already available. PinLLM Team is a planned offer with no active checkout."} status="coming-soon" locale={locale} primary={{ href: "mailto:contact@mattok.ch?subject=PinLLM%20Team", label: fr ? "Nous contacter" : "Contact us" }} secondary={{ href: "/pricing", label: "Pricing" }}><TeamVisual locale={locale} /></ProductPageHero><CapabilityGrid title={fr ? "La vision équipe." : "The team vision."} intro={fr ? "Toutes les fonctions ci-dessous sont à venir." : "All capabilities below are coming soon."} capabilities={capabilities} locale={locale} /></main>;
+  return <main className="marketing-page product-detail-page"><ProductPageHero eyebrow="PinLLM Team" title={fr ? "Un espace multi-modèle pour toute l’équipe." : "A multi-model workspace for the whole team."} description={fr ? "PinLLM Team est une offre envisagée, sans checkout actif. La feuille de route regroupe les workspaces partagés, les rôles, les budgets, les permissions de modèles, MCP, Skills, les analyses d’équipe et les journaux d’audit. Aucune de ces fonctions n’est présentée comme disponible aujourd’hui." : "PinLLM Team is a planned offer with no active checkout. Its roadmap groups shared workspaces, roles, budgets, model permissions, MCP, Skills, team analytics, and audit logs. None of these capabilities is presented as available today."} status={PRODUCT_STATUS.teams} locale={locale} primary={{ href: "mailto:contact@mattok.ch?subject=PinLLM%20Team", label: fr ? "Contacter Mathys" : "Contact Mathys" }}><TeamVisual locale={locale} /></ProductPageHero></main>;
 }

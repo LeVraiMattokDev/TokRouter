@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
+import { PasswordField } from "@/components/password-field";
 
 type FieldErrors = { name?: string; email?: string; password?: string };
 
@@ -22,6 +23,7 @@ function validate(
 
 export default function RegisterPage() {
   const t = useTranslations("auth");
+  const locale = useLocale();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -128,28 +130,7 @@ export default function RegisterPage() {
             <p id="register-email-error" className="text-xs font-bold text-red mt-1">{errors.email}</p>
           )}
         </div>
-        <div>
-          <label htmlFor="register-password" className="block text-xs font-bold uppercase mb-1">
-            {t("password")}
-          </label>
-          <input
-            id="register-password"
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => handleChange("password", e.target.value)}
-            onBlur={handleBlur}
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={errors.password ? "register-password-error" : undefined}
-            className={`nb-input w-full ${errors.password ? "border-red bg-pink/20" : ""}`}
-          />
-          {errors.password && (
-            <p id="register-password-error" className="text-xs font-bold text-red mt-1">{errors.password}</p>
-          )}
-        </div>
+        <PasswordField id="register-password" name="password" label={t("password")} value={password} onChange={(value) => handleChange("password", value)} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} error={errors.password} help={t("passwordRequirements")} />
         <button
           type="submit"
           disabled={loading || hasErrors}
@@ -157,6 +138,12 @@ export default function RegisterPage() {
         >
           {loading ? "…" : t("registerButton")}
         </button>
+        <p className="auth-legal-note">
+          {locale === "fr" ? "En créant un compte, vous reconnaissez avoir lu les " : "By creating an account, you acknowledge that you have read the "}
+          <Link href="/legal/terms">{locale === "fr" ? "Conditions d’utilisation" : "Terms of Use"}</Link>
+          {locale === "fr" ? " et la " : " and the "}
+          <Link href="/legal/privacy">{locale === "fr" ? "Politique de confidentialité" : "Privacy Policy"}</Link>.
+        </p>
         <p className="text-sm text-center font-medium">
           {t("haveAccount")}{" "}
           <Link href="/login" className="font-bold underline decoration-2 hover:bg-yellow">

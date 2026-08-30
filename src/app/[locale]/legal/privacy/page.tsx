@@ -25,7 +25,7 @@ export default async function PrivacyPage({
   const isFr = locale === "fr";
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-6 py-16 prose-chat">
+    <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16 prose-chat">
       <h1 className="text-3xl font-black !mb-8">
         {isFr
           ? "Politique de confidentialité"
@@ -294,7 +294,7 @@ export default async function PrivacyPage({
               : "payment processing (PCI DSS Level 1 certified)."}
           </li>
           <li>
-            <strong>{isFr ? "Prestataire de traitement des modèles d'IA" : "AI model processing provider"}</strong>
+            <strong>OpenRouter</strong>
             {" — "}
             {isFr
               ? "transmission des requêtes aux modèles d'IA pour traitement."

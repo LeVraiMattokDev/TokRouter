@@ -30,7 +30,7 @@ export function ProductPageHero({
         <p>{description}</p>
         <div className="hero-actions">
           <Link href={primary.href} className="nb-btn nb-btn-lg bg-yellow" data-event={primary.event}>{primary.label} →</Link>
-          {secondary && <Link href={secondary.href} className="nb-btn nb-btn-lg bg-card">{secondary.label} ↗</Link>}
+          {secondary && <Link href={secondary.href} className="nb-btn nb-btn-lg bg-card">{secondary.label} →</Link>}
         </div>
       </div>
       {children && <div className="product-page-visual">{children}</div>}

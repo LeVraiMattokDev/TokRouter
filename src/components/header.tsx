@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { AccountDropdown } from "@/components/account-dropdown";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { GITHUB_URL } from "@/lib/product-marketing";
+import { SiteNavigation } from "@/components/site-navigation";
 
 export async function Header({ locale }: { locale: string }) {
   setRequestLocale(locale);
@@ -37,48 +38,34 @@ export async function Header({ locale }: { locale: string }) {
           <small>by PinStudio</small>
         </Link>
 
-        <nav className="desktop-product-nav" aria-label={fr ? "Navigation principale" : "Main navigation"}>
-          <details className="nav-popover">
-            <summary>{fr ? "Produits" : "Products"}<span aria-hidden="true">⌄</span></summary>
-            <div className="nav-popover-panel nav-product-grid">
-              {productLinks.map(([href, label, description]) => (
-                <Link href={href} key={href}><strong>{label}</strong><span>{description}</span></Link>
-              ))}
-            </div>
-          </details>
-          <details className="nav-popover">
-            <summary>Solutions<span aria-hidden="true">⌄</span></summary>
-            <div className="nav-popover-panel">
-              {solutionLinks.map(([href, label]) => <Link href={href} key={href}>{label}</Link>)}
-            </div>
-          </details>
-          <details className="nav-popover">
-            <summary>{fr ? "Développeurs" : "Developers"}<span aria-hidden="true">⌄</span></summary>
-            <div className="nav-popover-panel">
-              {developerLinks.map(([href, label]) => <Link href={href} key={href}>{label}</Link>)}
-            </div>
-          </details>
-          <Link href="/pricing" className="nav-direct-link">{fr ? "Tarifs" : "Pricing"}</Link>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="nav-direct-link">GitHub<span className="sr-only"> opens in a new tab</span></a>
-        </nav>
+        <SiteNavigation
+          productLinks={productLinks}
+          solutionLinks={solutionLinks}
+          developerLinks={developerLinks}
+          pricingLabel={fr ? "Tarifs" : "Pricing"}
+          githubUrl={GITHUB_URL}
+          showAuthLinks={!session}
+          mobileLabels={{
+            navigation: fr ? "Navigation principale" : "Main navigation",
+            products: fr ? "Produits" : "Products",
+            solutions: "Solutions",
+            developers: fr ? "Développeurs" : "Developers",
+            open: fr ? "Ouvrir le menu" : "Open menu",
+            close: fr ? "Fermer le menu" : "Close menu",
+            login: tNav("login"),
+            register: fr ? "Créer un compte" : "Create account",
+            external: fr ? "Ouvre un nouvel onglet" : "Opens in a new tab",
+          }}
+        />
 
         <div className="nav-actions">
           <LocaleSwitch locale={locale} />
-          <Link href="/chat" className="nb-btn bg-blue primary-nav-cta">{fr ? "Essayer le chat" : "Try the chat"}</Link>
+          <Link href={session ? "/chat" : "/register"} className="nb-btn bg-blue primary-nav-cta">{session ? (fr ? "Ouvrir le chat" : "Open chat") : (fr ? "Chat, compte requis" : "Chat, account required")}</Link>
           {session ? (
             <AccountDropdown isAdmin={session.user.role === "admin"} translations={{ account: tNav("account"), settings: tNav("settings"), admin: tNav("admin"), logout: tNav("logout") }} />
           ) : (
             <Link href="/login" className="login-link">{tNav("login")}</Link>
           )}
-          <details className="mobile-nav">
-            <summary aria-label={fr ? "Ouvrir le menu" : "Open menu"}>Menu</summary>
-            <div>
-              {[...productLinks.map(([href, label]) => [href, label] as const), ...solutionLinks, ...developerLinks, ["/pricing", fr ? "Tarifs" : "Pricing"] as const].map(([href, label]) => <Link href={href} key={`${href}-${label}`}>{label}</Link>)}
-              <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub ↗</a>
-              {!session && <Link href="/login">{tNav("login")}</Link>}
-              {!session && <Link href="/register" className="bg-yellow">{fr ? "Créer un compte" : "Create account"}</Link>}
-            </div>
-          </details>
         </div>
       </div>
     </header>

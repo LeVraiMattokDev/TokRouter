@@ -25,7 +25,7 @@ export default async function TermsPage({
   const isFr = locale === "fr";
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-6 py-16">
+    <div className="legal-document min-h-screen max-w-3xl mx-auto px-6 py-16">
       <h1 className="text-3xl font-black mb-2">
         {isFr
           ? "Conditions Générales d'Utilisation"
@@ -376,11 +376,6 @@ export default async function TermsPage({
             ? "7. Limitation de responsabilité"
             : "7. Limitation of Liability"}
         </h2>
-        <div className="nb-card p-5 bg-yellow mb-4">
-          <p className="font-bold text-sm uppercase tracking-wide">
-            {isFr ? "Important" : "Important"}
-          </p>
-        </div>
         {isFr ? (
           <>
             <p className="mb-3 font-medium leading-relaxed">

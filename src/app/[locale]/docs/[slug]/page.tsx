@@ -37,7 +37,7 @@ export default async function DocumentationPage({ params }: { params: Promise<{ 
         <p className="mt-4 nb-tag bg-yellow inline-block">{t("fallbackNotice")}</p>
       )}
       <article className="mt-6">
-        <div className="prose-chat text-[15px]">
+        <div className="prose-chat docs-article">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{page.content}</ReactMarkdown>
         </div>
       </article>
