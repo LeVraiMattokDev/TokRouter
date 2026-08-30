@@ -102,7 +102,6 @@
 }
 
 body {
-  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
@@ -269,7 +268,6 @@ a:focus-visible {
 .prose-chat ol { list-style: decimal; }
 .prose-chat li { margin: 0.25em 0; }
 .prose-chat code {
-  background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.1em 0.35em;
@@ -277,7 +275,6 @@ a:focus-visible {
   font-size: 0.85em;
 }
 .prose-chat pre {
-  background: var(--ink);
   color: oklch(0.95 0 0);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -347,8 +344,11 @@ a:focus-visible {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.55rem 0.7rem;
-  background: var(--ink);
-  color: white;
+  /* La barre coiffe un bloc de code : elle appartient à la surface de code,
+   * comme le `pre` qu'elle surmonte. Elle était repeinte en clair plus bas
+   * tout en gardant `color: white` — donc illisible. */
+  background: var(--code-bg);
+  color: var(--code-text);
 }
 .code-action {
   border: 1px solid rgb(255 255 255 / 0.55);
@@ -649,15 +649,10 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 
 /* --- Surface marketing de l'écosystème ----------------------------------- */
 
-.marketing-page { overflow: clip; }
-
 .marketing-hero {
   display: grid;
-  width: min(100% - 2rem, 78rem);
   margin-inline: auto;
-  padding-block: clamp(4rem, 9vw, 8rem) clamp(3.5rem, 8vw, 7rem);
   align-items: center;
-  gap: clamp(3rem, 7vw, 7rem);
 }
 
 .hero-copy { min-width: 0; }
@@ -680,39 +675,16 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   text-transform: uppercase;
 }
 
-.marketing-hero h1 {
-  max-width: 12ch;
-  margin-top: 1.25rem;
-  font-size: clamp(3.5rem, 8vw, 7.6rem);
-  font-weight: 600;
-  letter-spacing: -0.075em;
-  line-height: 0.92;
-}
-
-.hero-lead {
-  max-width: 42rem;
-  margin-top: 2rem;
-  font-size: clamp(1.15rem, 2vw, 1.45rem);
-  font-weight: 500;
-  line-height: 1.5;
-}
-
 .hero-support {
-  max-width: 38rem;
   margin-top: 0.65rem;
   color: var(--muted-ink);
-  font-size: 1rem;
-  font-weight: 500;
 }
 
 .hero-actions {
   gap: 0.85rem;
-  margin-top: 2rem;
 }
 
 .hero-metrics {
-  gap: 0.55rem 1rem;
-  margin-top: 2rem;
   color: var(--muted-ink);
   font-family: var(--font-mono), monospace;
   font-size: 0.68rem;
@@ -729,7 +701,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: var(--green);
 }
 
 .status-pill {
@@ -737,13 +708,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   align-items: center;
   gap: 0.4rem;
   width: fit-content;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.2rem 0.55rem;
-  background: var(--card);
   font-family: var(--font-mono), monospace;
-  font-size: 0.65rem;
-  font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -754,11 +719,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   border-radius: 50%;
   background: var(--muted-ink);
 }
-
-.status-available .status-dot { background: var(--green); }
-.status-beta .status-dot { background: var(--yellow); }
 /* « Bientôt » n'est pas une panne : neutre, jamais rouge. */
-.status-coming-soon .status-dot { background: var(--text-3); }
 
 .hero-product-visual { min-width: 0; }
 
@@ -766,8 +727,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--card);
-  transform: rotate(0.7deg);
 }
 
 .routing-window-bar {
@@ -777,8 +736,12 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   min-height: 2.75rem;
   border-bottom: 1px solid var(--border);
   padding: 0.55rem 0.75rem;
-  background: var(--navy);
-  color: oklch(0.96 0.01 255);
+  /* Barre de titre de fenêtre simulée : c'est du chrome, pas du contenu. Une
+   * surface en creux et un texte secondaire suffisent. La couleur claire
+   * codée en dur qui vivait ici datait du thème sombre et rendait ce texte
+   * invisible sur le fond clair. */
+  background: var(--inset);
+  color: var(--text-2);
   font-family: var(--font-mono), monospace;
   font-size: 0.66rem;
   font-weight: 600;
@@ -848,10 +811,8 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .router-core strong { font-size: 1.25rem; font-weight: 600; }
 
 .router-decision {
-  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 0.25rem 0.6rem;
-  background: var(--card);
   font-family: var(--font-mono), monospace;
   font-size: 0.7rem;
   font-weight: 600;
@@ -942,9 +903,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 
 .intro-strip {
   border-block: 1px solid var(--border);
-  padding-block: 1.4rem;
-  font-family: var(--font-mono), monospace;
-  font-size: clamp(1rem, 2.4vw, 1.5rem);
   font-weight: 600;
   text-align: center;
 }
@@ -970,9 +928,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 
 .product-section {
   display: grid;
-  gap: clamp(2.5rem, 7vw, 6rem);
   align-items: center;
-  padding-block: clamp(5rem, 10vw, 9rem);
   border-bottom: 1px solid var(--line);
   scroll-margin-top: 6rem;
 }
@@ -984,18 +940,13 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .pricing-teaser h2,
 .final-ecosystem-cta h2 {
   margin-top: 1rem;
-  font-size: clamp(2.35rem, 5vw, 4.75rem);
   font-weight: 600;
   letter-spacing: -0.055em;
-  line-height: 0.98;
 }
 
 .section-description {
-  margin-top: 1.5rem;
   color: var(--muted-ink);
-  font-size: 1.02rem;
   font-weight: 600;
-  line-height: 1.7;
 }
 .section-description > * + * { margin-top: 1.2rem; }
 .section-description h3 { color: var(--ink); font-size: 1rem; font-weight: 600; }
@@ -1005,7 +956,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   border-left: 4px solid var(--yellow);
   padding-left: 1rem;
   color: var(--ink);
-  font-size: clamp(1.08rem, 2vw, 1.35rem);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -1014,9 +964,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .feature-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem 1rem;
   color: var(--ink);
-  font-size: 0.83rem;
   font-weight: 600;
 }
 .feature-list li { display: flex; gap: 0.5rem; align-items: flex-start; }
@@ -1036,7 +984,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .product-mockup {
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--card);
 }
 
 .workspace-mockup { display: grid; min-height: 30rem; overflow: hidden; }
@@ -1064,8 +1011,17 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .workspace-composer button { display: grid; width: 1.7rem; height: 1.7rem; place-items: center; border: 1px solid var(--border); border-radius: 5px; background: var(--blue); color: var(--on-accent); font-weight: 600; }
 
 .auto-demo { overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
-.auto-demo-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); background: var(--paper); }
-.auto-demo-tabs button { flex: 0 0 auto; border-right: 1px solid var(--line); padding: 0.7rem 0.8rem; font-size: 0.65rem; font-weight: 600; }
+.auto-demo-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper);
+}
+.auto-demo-tabs button {
+  border-right: 1px solid var(--line);
+  padding: 0.7rem 0.8rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
 .auto-demo-tabs button[aria-selected="true"] { background: var(--yellow); color: var(--accent-ink); }
 .auto-demo-panel { display: grid; align-items: center; gap: 0.7rem; padding: 1.4rem; }
 .auto-prompt-card,
@@ -1124,10 +1080,15 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .quality-row.is-recommended { border: 1px solid var(--border); border-radius: 5px; background: var(--green); color: var(--accent-ink); }
 .quality-visual > .demo-note { padding: 0.6rem 1.3rem 1rem; }
 
-.pincode-visual { overflow: hidden; background: var(--navy); color: oklch(0.96 0.01 255); }
+/* PinCode est un agent de terminal : sa maquette utilise la surface de code,
+ * seule inversion assumée du thème clair (voir DESIGN.md). Le fond en creux
+ * et le texte quasi blanc hérités du thème sombre se confondaient. */
+.pincode-visual { overflow: hidden; background: var(--code-bg); color: var(--code-text); }
 .terminal-bar { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; border-bottom: 1px solid rgb(255 255 255 / 0.25); padding: 0.7rem 1rem; font-family: var(--font-mono), monospace; font-size: 0.58rem; font-weight: 600; }
 .terminal-bar span:nth-child(2) { color: rgb(255 255 255 / 0.6); text-align: center; }
-.terminal-bar span:last-child { color: var(--yellow); }
+/* Sur la surface de code, l'accent doit être sa variante claire : l'ambre
+ * foncé du thème clair tombe à 3,5:1 sur ce fond. */
+.terminal-bar span:last-child { color: var(--code-string); }
 .terminal-task { padding: 1.3rem; }
 .pincode-visual .routing-label { color: rgb(255 255 255 / 0.55); }
 .terminal-task strong { font-size: 0.9rem; }
@@ -1139,12 +1100,23 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .agent-step em { color: rgb(255 255 255 / 0.48); font-family: var(--font-mono), monospace; font-size: 0.52rem; font-style: normal; }
 .agent-active { border-color: var(--yellow); background: rgb(255 255 255 / 0.07); }
 .agent-active > i { background: var(--yellow); color: var(--accent-ink); }
-.agent-done { color: var(--green); }
+/* Une étape terminée s'efface : le ✓ porte l'information, pas la teinte. Le
+ * vert du thème clair ne tenait pas le contraste sur la surface de code, et
+ * le système n'a pas de vert clair — l'atténuation dit « passé » aussi bien. */
+.agent-done { color: rgb(255 255 255 / 0.72); }
 .terminal-note { border-top: 1px solid rgb(255 255 255 / 0.22); padding: 0.8rem 1.3rem; color: rgb(255 255 255 / 0.62); font-size: 0.6rem; font-weight: 500; }
 
 .council-visual { padding: clamp(1.2rem, 4vw, 2rem); }
 .council-models { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; }
-.council-models span { border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem 0.4rem; background: var(--paper); text-align: center; font-family: var(--font-mono), monospace; font-size: 0.7rem; font-weight: 600; }
+.council-models span {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.8rem 0.4rem;
+  text-align: center;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
 /* Les trois modèles du Conseil sont des pairs interrogés en parallèle. Les
  * teinter différemment (vert / rouge / accent) laissait croire à un
  * classement ou à un échec ; ils partagent donc la même surface. */
@@ -1300,15 +1272,10 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   position: sticky;
   z-index: 50;
   top: 0;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--card) 93%, transparent);
-  backdrop-filter: blur(12px);
 }
 
 .ecosystem-nav-shell {
   display: flex;
-  width: min(100% - 1.5rem, 82rem);
-  min-height: 4.6rem;
   margin-inline: auto;
   align-items: center;
   justify-content: space-between;
@@ -1319,32 +1286,60 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 0.55rem;
   color: var(--ink);
-  font-size: 1.2rem;
   font-weight: 600;
-  letter-spacing: -0.04em;
 }
 .ecosystem-brand > span:nth-child(2) { white-space: nowrap; }
-.ecosystem-brand strong { background: var(--yellow); color: var(--accent-ink); padding-inline: 0.18rem; }
-.ecosystem-brand small { margin-left: 0.25rem; color: var(--muted-ink); font-family: var(--font-mono), monospace; font-size: 0.52rem; font-weight: 600; letter-spacing: 0; }
-.brand-mark { display: grid; width: 2.25rem; height: 2.25rem; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: oklch(0.97 0.004 255); }
+/* Le nom de marque se lit d'un bloc. L'aplat doré derrière « Router », hérité
+ * du néobrutalisme, ressemblait à une surbrillance de recherche restée
+ * affichée — et l'accent est réservé à l'action, pas à la décoration. */
+.ecosystem-brand strong { font-weight: inherit; }
+.ecosystem-brand small {
+  margin-left: 0.25rem;
+  color: var(--muted-ink);
+  font-family: var(--font-mono), monospace;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+}
 .brand-mark img { width: 100%; height: 100%; }
 
-.desktop-product-nav { display: none; align-items: center; gap: 0.15rem; }
+.desktop-product-nav {
+  display: none;
+  align-items: center;
+}
 .nav-direct-link,
-.nav-popover > summary { border-radius: 5px; padding: 0.45rem 0.55rem; font-size: 0.72rem; font-weight: 600; cursor: pointer; list-style: none; }
+.nav-popover > summary {
+  border-radius: 5px;
+  cursor: pointer;
+  list-style: none;
+}
 .nav-popover > summary::-webkit-details-marker { display: none; }
 .nav-popover > summary span { margin-left: 0.25rem; color: var(--muted-ink); }
-.nav-direct-link:hover,
-.nav-popover > summary:hover,
-.nav-popover[open] > summary { background: var(--paper); }
-.nav-popover { position: relative; }
-.nav-popover-panel { position: absolute; z-index: 60; top: calc(100% + 0.75rem); left: 0; display: grid; min-width: 12rem; gap: 0.25rem; border: 1px solid var(--border); border-radius: 7px; padding: 0.55rem; background: var(--card); }
-.nav-popover-panel a { border-radius: 5px; padding: 0.6rem; font-size: 0.72rem; font-weight: 600; }
+.nav-popover-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 0.75rem);
+  left: 0;
+  display: grid;
+  min-width: 12rem;
+  gap: 0.25rem;
+  padding: 0.55rem;
+}
+.nav-popover-panel a {
+  border-radius: 5px;
+  padding: 0.6rem;
+  font-weight: 600;
+}
 .nav-popover-panel a:hover { background: var(--yellow); color: var(--accent-ink); }
 .nav-product-grid a { display: grid; gap: 0.15rem; }
-.nav-product-grid a span { color: var(--muted-ink); font-size: 0.58rem; font-weight: 500; }
+.nav-product-grid a span {
+  color: var(--muted-ink);
+  font-weight: 500;
+}
 .nav-product-grid a:hover span { color: var(--accent-ink); }
 
 .nav-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
@@ -1354,24 +1349,46 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .theme-toggle:hover { background: var(--yellow); color: var(--accent-ink); }
 .login-link { display: none; padding: 0.35rem; font-size: 0.7rem; font-weight: 600; }
 .primary-nav-cta { display: none; }
-
-.mobile-nav { position: relative; }
 .mobile-nav > summary { border: 1px solid var(--border); border-radius: 5px; padding: 0.42rem 0.6rem; background: var(--yellow); color: var(--accent-ink); font-size: 0.66rem; font-weight: 600; cursor: pointer; list-style: none; }
 .mobile-nav > summary::-webkit-details-marker { display: none; }
 .mobile-nav > div { position: absolute; z-index: 60; top: calc(100% + 0.75rem); right: 0; display: grid; width: min(20rem, calc(100vw - 1.5rem)); border: 1px solid var(--border); border-radius: 7px; padding: 0.6rem; background: var(--card); }
 .mobile-nav a { border-radius: 5px; padding: 0.65rem; font-size: 0.74rem; font-weight: 600; }
 .mobile-nav a:hover { background: var(--paper); }
 
-.ecosystem-footer { margin-top: auto; border-top: 1px solid var(--border); background: var(--card); }
-.footer-shell { display: grid; width: min(100% - 2rem, 78rem); margin-inline: auto; gap: 3rem; padding-block: 4rem 3rem; }
+.ecosystem-footer {
+  margin-top: auto;
+}
+.footer-shell {
+  display: grid;
+  width: min(100% - 2rem, 78rem);
+  margin-inline: auto;
+}
 .footer-brand-block > p { max-width: 20rem; margin-top: 1rem; color: var(--muted-ink); font-size: 0.82rem; font-weight: 500; line-height: 1.6; }
 .footer-brand-block > .text-link { margin-top: 1rem; font-size: 0.75rem; }
-.footer-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
+.footer-nav {
+  display: grid;
+  gap: 2rem 1rem;
+}
 .footer-nav > div { display: grid; align-content: start; gap: 0.65rem; }
 .footer-nav h2 { font-family: var(--font-mono), monospace; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.footer-nav a { width: fit-content; color: var(--muted-ink); font-size: 0.74rem; font-weight: 500; }
+.footer-nav a {
+  width: fit-content;
+  color: var(--muted-ink);
+  font-weight: 500;
+}
 .footer-nav a:hover { background: var(--yellow); color: var(--accent-ink); }
-.footer-legal-row { display: flex; flex-wrap: wrap; width: min(100% - 2rem, 78rem); margin-inline: auto; justify-content: space-between; gap: 0.8rem 1.5rem; border-top: 1px solid var(--line); padding-block: 1.25rem; color: var(--muted-ink); font-family: var(--font-mono), monospace; font-size: 0.55rem; font-weight: 500; }
+.footer-legal-row {
+  display: flex;
+  flex-wrap: wrap;
+  width: min(100% - 2rem, 78rem);
+  margin-inline: auto;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-block: 1.25rem;
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+}
 
 @media (min-width: 768px) {
   .primary-nav-cta,
@@ -1398,39 +1415,52 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .product-detail-page { padding-bottom: clamp(5rem, 10vw, 9rem); }
 .product-page-hero {
   display: grid;
-  width: min(100% - 2rem, 78rem);
   margin-inline: auto;
   align-items: center;
-  gap: clamp(3rem, 7vw, 6rem);
-  padding-block: clamp(4rem, 9vw, 8rem);
   border-bottom: 1px solid var(--border);
 }
 .product-page-copy h1 {
-  max-width: 12ch;
   margin-top: 1.2rem;
-  font-size: clamp(3.2rem, 7vw, 6.7rem);
   font-weight: 600;
   letter-spacing: -0.07em;
-  line-height: 0.92;
 }
-.product-page-copy > p { max-width: 42rem; margin-top: 1.5rem; color: var(--muted-ink); font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 500; line-height: 1.65; }
+.product-page-copy > p {
+  max-width: 42rem;
+  color: var(--muted-ink);
+  font-weight: 500;
+}
 .product-page-visual { min-width: 0; }
 .status-intro { display: grid; align-items: start; gap: 2rem; padding-block: clamp(4rem, 8vw, 7rem); border-bottom: 1px solid var(--line); }
 .status-intro h2 { max-width: 16ch; margin-top: 0.8rem; font-size: clamp(2rem, 4vw, 3.7rem); font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
 .status-legend { display: grid; gap: 0.6rem; }
 .status-legend > div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.7rem; border-bottom: 1px solid var(--line); padding: 0.6rem 0; }
-.status-legend p { color: var(--muted-ink); font-size: 0.7rem; font-weight: 500; }
+.status-legend p {
+  color: var(--muted-ink);
+  font-weight: 500;
+}
 .capability-section { padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
-.capability-grid { display: grid; gap: 0.75rem; margin-top: 3rem; }
-.capability-grid article { border: 1px solid var(--border); border-radius: 7px; padding: 1.1rem; background: var(--card); }
+.capability-grid {
+  display: grid;
+}
+.capability-grid article {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+}
 .capability-grid article > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
 .capability-grid h3 { font-size: 0.92rem; font-weight: 600; }
-.capability-grid article > p { margin-top: 0.8rem; color: var(--muted-ink); font-size: 0.72rem; font-weight: 500; line-height: 1.6; }
+.capability-grid article > p {
+  color: var(--muted-ink);
+  font-weight: 500;
+}
 .capability-grid article > small { display: block; margin-top: 0.6rem; border-top: 1px solid var(--line); padding-top: 0.6rem; color: var(--muted-ink); font-size: 0.58rem; font-weight: 500; }
 .stacked-visuals { display: grid; gap: 1.25rem; }
 
 .api-hero-console { padding: 1.4rem; }
-.api-hero-console code { display: block; overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; padding: 0.8rem; background: var(--navy); color: oklch(0.96 0.01 255); font-family: var(--font-mono), monospace; font-size: 0.7rem; font-weight: 600; }
+/* Même surface de code que l'exemple `curl` plus bas dans la page : c'est le
+ * même type d'objet, il doit se lire pareil. Auparavant un texte quasi blanc
+ * sur fond clair — le visuel principal de l'accueil était illisible. */
+.api-hero-console code { display: block; overflow-x: auto; border: 1px solid var(--code-border); border-radius: 6px; padding: 0.8rem; background: var(--code-bg); color: var(--code-text); font-family: var(--font-mono), monospace; font-size: 0.7rem; font-weight: 600; }
 .api-hero-console > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 1rem; }
 .api-hero-console > div > span:not(.status-pill) { border: 1px solid var(--line); border-radius: 999px; padding: 0.2rem 0.45rem; color: var(--muted-ink); font-family: var(--font-mono), monospace; font-size: 0.55rem; font-weight: 600; }
 .developer-section { display: grid; gap: 2rem; align-items: start; padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
@@ -1447,10 +1477,20 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .api-example > .demo-note { border-top: 1px solid var(--line); padding: 0.8rem 1.4rem; }
 .endpoint-section { padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
 .endpoint-table-wrap { overflow-x: auto; margin-top: 3rem; padding-bottom: 0.5rem; }
-.endpoint-table { width: 100%; min-width: 45rem; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden; }
+.endpoint-table {
+  width: 100%;
+  min-width: 45rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
 .endpoint-table th,
 .endpoint-table td { border-bottom: 1px solid var(--line); padding: 0.75rem; font-size: 0.68rem; text-align: left; }
-.endpoint-table thead th { border-bottom: 1px solid var(--border); background: var(--inset); color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.6875rem; }
+/* `--text-3` est une teinte de repos, pas de lecture : sur `--inset` elle
+ * tombait à 2,9:1 pour un en-tête déjà petit et en capitales. */
+.endpoint-table thead th { border-bottom: 1px solid var(--border); background: var(--inset); color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.6875rem; }
 .endpoint-table td:first-child { font-family: var(--font-mono), monospace; font-weight: 600; }
 .endpoint-table code { font-family: var(--font-mono), monospace; font-size: 0.62rem; font-weight: 600; }
 .developer-grid-section { display: grid; gap: 0.8rem; padding-block: clamp(5rem, 10vw, 9rem); border-bottom: 1px solid var(--line); }
@@ -1467,24 +1507,65 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 /* Pricing */
 
 .pricing-page-new { padding-bottom: clamp(5rem, 10vw, 9rem); }
-.pricing-hero { max-width: 65rem; padding-block: clamp(4rem, 9vw, 8rem) 3rem; text-align: center; }
-.pricing-hero h1 { margin-top: 1.1rem; font-size: clamp(3rem, 7vw, 6.7rem); font-weight: 600; letter-spacing: -0.07em; line-height: 0.92; }
+.pricing-hero {
+  max-width: 65rem;
+  text-align: center;
+}
+.pricing-hero h1 {
+  margin-top: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.07em;
+  line-height: 0.92;
+}
 .pricing-hero > p { max-width: 45rem; margin: 1.5rem auto 0; color: var(--muted-ink); font-size: 1.05rem; font-weight: 500; line-height: 1.7; }
-.pinllm-plans { display: grid; gap: 1.2rem; padding-block: 2rem clamp(5rem, 9vw, 8rem); }
-.pricing-card { display: flex; min-width: 0; flex-direction: column; border: 1px solid var(--border); border-radius: 9px; padding: 1.4rem; background: var(--card); }
-.pricing-card-featured { background: color-mix(in srgb, var(--yellow) 16%, var(--card)); }
-.pricing-card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; }
-.pricing-card h2 { margin-top: 0.7rem; font-family: var(--font-mono), monospace; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 600; letter-spacing: -0.07em; white-space: nowrap; }
+.pricing-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+.pricing-card > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+.pricing-card h2 {
+  margin-top: 0.7rem;
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.07em;
+}
 .pricing-card h2 small { margin-left: 0.15rem; color: var(--muted-ink); font-size: 0.55rem; letter-spacing: 0; }
-.pricing-card > p { min-height: 4.8rem; margin-top: 1.2rem; color: var(--muted-ink); font-size: 0.7rem; font-weight: 500; line-height: 1.6; }
-.plan-features { display: grid; gap: 0.5rem; margin-block: 1.2rem 1.5rem; }
-.plan-features li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--line); padding-bottom: 0.45rem; font-size: 0.68rem; font-weight: 600; }
-.plan-features li > span:first-child { color: var(--green); }
-.plan-features .status-pill { padding: 0.08rem 0.35rem; font-size: 0.48rem; }
+.pricing-card > p {
+  color: var(--muted-ink);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.plan-features {
+  display: grid;
+}
+.plan-features li {
+  display: grid;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
 .pricing-card > .nb-btn { margin-top: auto; }
 .current-service-pricing { padding-block: clamp(5rem, 9vw, 8rem); border-top: 1px solid var(--line); }
-.empty-commercial-state { display: flex; max-width: 34rem; margin: 3rem auto 0; align-items: center; gap: 0.8rem; border: 1px solid var(--border); border-radius: 7px; padding: 1rem; background: var(--card); }
-.empty-commercial-state p { color: var(--muted-ink); font-size: 0.72rem; font-weight: 500; }
+/* Le lien d'action était compressé entre la pastille et le paragraphe, au
+ * point de se couper en deux lignes (« Demander / un accès »). Il garde donc
+ * sa largeur, le texte prend ce qui reste, et l'ensemble se replie sur les
+ * écrans étroits au lieu de se tasser. */
+.empty-commercial-state { display: flex; flex-wrap: wrap; max-width: 44rem; margin: 3rem auto 0; align-items: center; gap: 0.8rem 1.1rem; border: 1px solid var(--border); border-radius: 7px; padding: 1rem 1.2rem; background: var(--card); }
+.empty-commercial-state p { flex: 1 1 16rem; color: var(--muted-ink); font-size: 0.72rem; font-weight: 500; }
+.empty-commercial-state > a { flex: 0 0 auto; white-space: nowrap; }
 .current-plan-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 3rem; }
 .current-plan-card { display: flex; width: min(100%, 21rem); flex-direction: column; border: 1px solid var(--border); border-radius: 8px; padding: 1.3rem; background: var(--card); }
 .current-plan-card > header { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; }
@@ -1492,7 +1573,10 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .current-plan-card > p { margin-top: 0.7rem; color: var(--muted-ink); font-size: 0.7rem; font-weight: 500; }
 .current-plan-card > strong { margin-top: 1.3rem; font-family: var(--font-mono), monospace; font-size: 2rem; letter-spacing: -0.06em; }
 .current-plan-card > strong small { color: var(--muted-ink); font-size: 0.55rem; }
-.current-plan-card > span { margin-block: 0.5rem 1.2rem; font-size: 0.68rem; font-weight: 600; }
+.current-plan-card > span {
+  margin-block: 0.5rem 1.2rem;
+  font-weight: 600;
+}
 .current-plan-card > .nb-btn,
 .current-plan-label { margin-top: auto; }
 .current-plan-label { border: 1px solid var(--green); border-radius: 5px; padding: 0.5rem; background: var(--green); color: var(--on-accent); text-align: center; font-size: 0.7rem; font-weight: 600; }
@@ -1523,13 +1607,25 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 /* Documentation hub */
 
 .docs-hub { padding-bottom: clamp(5rem, 10vw, 9rem); }
-.docs-hero { padding-block: clamp(4rem, 9vw, 8rem); text-align: center; }
-.docs-hero h1 { max-width: 14ch; margin: 1rem auto 0; font-size: clamp(3rem, 7vw, 6.5rem); font-weight: 600; letter-spacing: -0.07em; line-height: 0.94; }
+.docs-hero {
+  text-align: center;
+}
+.docs-hero h1 {
+  margin: 1rem auto 0;
+  font-weight: 600;
+  letter-spacing: -0.07em;
+}
 .docs-hero > p { max-width: 45rem; margin: 1.4rem auto 0; color: var(--muted-ink); font-size: 1.05rem; font-weight: 500; line-height: 1.7; }
 .docs-fallback { border: 1px solid var(--border); border-radius: 5px; padding: 0.55rem; background: var(--yellow); color: var(--accent-ink); font-size: 0.7rem; }
 .docs-map { padding-block: clamp(4rem, 8vw, 7rem); border-block: 1px solid var(--line); }
 .docs-map > nav { display: grid; gap: 0.65rem; margin-top: 3rem; }
-.docs-map > nav > a { display: flex; min-height: 11rem; flex-direction: column; border: 1px solid var(--border); border-radius: 7px; padding: 1rem; background: var(--card); }
+.docs-map > nav > a {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+}
 .docs-map > nav > a:hover { background: color-mix(in srgb, var(--yellow) 15%, var(--card)); transform: translate(-1px, -1px); }
 .docs-map nav a > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem; }
 .docs-map h3 { font-size: 0.9rem; font-weight: 600; }
@@ -1537,7 +1633,11 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .docs-map nav a > span { margin-top: auto; padding-top: 1rem; font-size: 0.65rem; font-weight: 600; }
 .docs-current { padding-block: clamp(5rem, 9vw, 8rem); }
 .docs-current > nav { display: grid; gap: 0.7rem; margin-top: 3rem; }
-.docs-current > nav > a { border: 1px solid var(--border); border-radius: 8px; padding: 1.2rem; background: var(--card); }
+.docs-current > nav > a {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
 .docs-current h3 { font-size: 1rem; font-weight: 600; }
 .docs-current p { margin-top: 0.6rem; color: var(--muted-ink); font-size: 0.7rem; font-weight: 500; line-height: 1.6; }
 .docs-current strong { display: inline-block; margin-top: 1rem; font-size: 0.65rem; }
@@ -1553,29 +1653,12 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   background: var(--paper);
 }
 
-.ecosystem-nav-shell {
-  min-height: 4.25rem;
-}
-
 .ecosystem-brand {
   gap: 0.65rem;
-  font-size: 1.28rem;
-}
-
-.brand-mark {
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 8px;
 }
 
 .desktop-product-nav {
   gap: 0.35rem;
-}
-
-.nav-direct-link,
-.nav-popover > summary {
-  padding: 0.5rem 0.62rem;
-  font-size: 0.76rem;
 }
 
 .primary-nav-cta {
@@ -1590,23 +1673,15 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 }
 
 .marketing-hero h1 {
-  max-width: 9.5ch;
   margin-top: 1rem;
-  font-size: clamp(3.3rem, 5vw, 5.25rem);
-  letter-spacing: -0.07em;
-  line-height: 0.94;
 }
 
 .hero-lead {
   max-width: 37rem;
-  margin-top: 1.45rem;
-  font-size: clamp(1rem, 1.45vw, 1.18rem);
-  line-height: 1.58;
 }
 
 .hero-support {
   max-width: 34rem;
-  font-size: 0.92rem;
 }
 
 .hero-actions {
@@ -1615,7 +1690,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 
 .hero-metrics {
   max-width: 42rem;
-  margin-top: 1.4rem;
 }
 
 .routing-visual,
@@ -1624,14 +1698,9 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
   border-radius: 10px;
 }
 
-.routing-visual {
-  transform: rotate(0.35deg);
-}
-
 .intro-strip {
   max-width: 82rem;
   padding-block: 1rem;
-  font-size: clamp(0.9rem, 1.7vw, 1.15rem);
 }
 
 .product-section {
@@ -1670,8 +1739,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 }
 
 .product-page-copy h1 {
-  max-width: 13ch;
-  font-size: clamp(2.9rem, 4.3vw, 4.45rem);
   line-height: 0.95;
 }
 
@@ -1717,7 +1784,6 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 }
 
 .pinllm-plans {
-  gap: 0.85rem;
   padding-block: 1.5rem clamp(3.5rem, 6vw, 5.5rem);
 }
 
@@ -1853,13 +1919,9 @@ textarea:focus {
 }
 
 .status-pill {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-field);
   background: var(--inset);
-  box-shadow: none;
   padding: 0.18rem 0.45rem;
   font-size: 0.62rem;
-  font-weight: 500;
 }
 
 .status-available .status-dot { background: var(--green); }
@@ -1867,15 +1929,8 @@ textarea:focus {
 /* « Bientôt » n'est pas une panne : neutre, jamais rouge. */
 .status-coming-soon .status-dot { background: var(--text-3); }
 
-.ecosystem-header {
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-  backdrop-filter: none;
-}
-
 .ecosystem-nav-shell {
   width: min(100% - 2rem, 80rem);
-  min-height: 4rem;
 }
 
 .ecosystem-brand {
@@ -1883,17 +1938,10 @@ textarea:focus {
   letter-spacing: -0.03em;
 }
 
-.ecosystem-brand strong {
-  padding-inline: 0.14rem;
-  background: var(--yellow);
-}
-
 .brand-mark {
   width: 2rem;
   height: 2rem;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--text);
 }
 
 .ecosystem-brand small,
@@ -1952,13 +2000,6 @@ textarea:focus {
   background: var(--paper);
 }
 
-.marketing-hero,
-.product-page-hero {
-  width: min(100% - 2rem, 76rem);
-  padding-block: clamp(3rem, 5vw, 4.75rem);
-  gap: clamp(2rem, 4vw, 3.5rem);
-}
-
 .marketing-hero h1 {
   max-width: 10ch;
   font-size: clamp(3rem, 4.5vw, 4.65rem);
@@ -1977,11 +2018,6 @@ textarea:focus {
 .product-page-copy h1 {
   max-width: 14ch;
   font-size: clamp(2.6rem, 3.75vw, 4rem);
-}
-
-.pricing-hero h1,
-.docs-hero h1 {
-  font-size: clamp(2.55rem, 3.6vw, 3.85rem);
 }
 
 .hero-lead,
@@ -2039,11 +2075,6 @@ textarea:focus {
   background: var(--inset);
 }
 
-.routing-window-bar,
-.terminal-bar,
-.pincode-visual {
-  background: var(--code-bg);
-}
 
 .router-core,
 .consensus-engine {
@@ -2316,8 +2347,6 @@ textarea:focus {
 .app-model-select {
   border-width: 1px;
   border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink);
 }
 
 .app-chat-tools {
@@ -2325,7 +2354,6 @@ textarea:focus {
 }
 
 .auth-shell {
-  min-height: calc(100dvh - 4rem);
   padding-block: clamp(2rem, 6vw, 5rem);
 }
 
@@ -2339,11 +2367,6 @@ textarea:focus {
   font-size: 1.55rem;
   font-weight: 500;
   letter-spacing: -0.035em;
-}
-
-.ecosystem-footer {
-  border-top: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .footer-legal-row {
@@ -2432,9 +2455,11 @@ body { background: var(--paper); }
 .nav-popover-panel { border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 18px 36px rgb(0 0 0 / 18%); }
 
 .marketing-hero,
-.product-page-hero { width: min(100% - 2.5rem, 74rem); gap: clamp(2.5rem, 6vw, 5rem); padding-block: clamp(4rem, 8vw, 7rem); border-color: var(--line); }
-.marketing-hero h1,
-.product-page-copy h1 { max-width: 14ch; font-size: clamp(2.65rem, 5.2vw, 4.35rem); letter-spacing: -0.06em; line-height: 0.98; }
+.product-page-hero {
+  width: min(100% - 2.5rem, 74rem);
+  gap: clamp(2.5rem, 6vw, 5rem);
+  border-color: var(--line);
+}
 .hero-lead { margin-top: 1.5rem; font-size: clamp(1.05rem, 1.8vw, 1.28rem); font-weight: 500; line-height: 1.65; }
 .hero-support { font-size: 0.95rem; font-weight: 500; }
 .hero-metrics { margin-top: 2rem; gap: 0.5rem; }
@@ -2466,12 +2491,34 @@ body { background: var(--paper); }
 }
 .api-hero-console code { white-space: pre-wrap; line-height: 1.7; }
 .workspace-mockup aside,
-.workspace-main header,
-.terminal-bar,
-.code-artifact-toolbar { background: var(--navy); border-color: var(--line); }
+.workspace-main header { background: var(--navy); border-color: var(--line); }
 .workspace-mockup aside nav > div.is-active,
-.quality-row.is-recommended,
-.agent-active { background: color-mix(in srgb, var(--yellow) 12%, var(--card)); }
+.quality-row.is-recommended { background: color-mix(in srgb, var(--yellow) 12%, var(--card)); }
+
+/* --- Surfaces des maquettes produit --------------------------------------
+ * Décidé ici, et une seule fois, parce que `.product-mockup` ci-dessus
+ * repeint sinon toute maquette en surface claire — c'est ce qui rendait la
+ * maquette PinCode illisible : fond redevenu clair, texte resté blanc.
+ *
+ * La règle : une maquette est soit une surface de CODE (terminal, bloc de
+ * commandes) et elle est sombre avec les tokens `--code-*`, soit une surface
+ * d'INTERFACE et elle est claire avec les tokens normaux. Jamais d'enfant
+ * clair dans un parent sombre sans corriger sa couleur de texte. */
+
+/* Terminal : PinCode montre une exécution d'agent en ligne de commande.
+ * Ses enfants (`.terminal-bar`, `.agent-step`, `.terminal-note`) sont teintés
+ * en blanc semi-transparent, ce qui n'a de sens que sur ce fond sombre. */
+.pincode-visual {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-color: var(--code-border);
+}
+.pincode-visual .terminal-bar { background: transparent; }
+.pincode-visual .agent-active { background: rgb(255 255 255 / 0.07); }
+
+/* Interface : la barre de titre de fenêtre simulée est du chrome posé dans
+ * une carte claire. Surface en creux, texte secondaire. */
+.routing-window-bar { background: var(--inset); color: var(--text-2); }
 .visual-disclaimer,
 .demo-note { color: var(--muted-ink); font-weight: 500; }
 
@@ -2560,14 +2607,19 @@ summary:focus-visible,
 .current-plan-card > p { font-size: 0.875rem; }
 
 pre,
+/* Code au fil du texte : surface en creux, encre normale. La surface sombre
+ * est réservée aux BLOCS (`pre`) — appliquée à un `code` isolé, elle posait
+ * un pavé noir au milieu d'un paragraphe clair, qui cassait la ligne et
+ * attirait l'œil plus que la phrase qui le contient. `pre code` remet un fond
+ * transparent plus bas, les blocs ne sont donc pas concernés. */
 code {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-code {
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--code-inset);
-  color: var(--code-text);
-  padding: 0.12em 0.35em;
+  background: var(--inset);
+  color: var(--text);
+  padding: 0.08em 0.32em;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
 }
 pre {
   max-width: 100%;
@@ -2767,7 +2819,6 @@ body.mobile-menu-open { overflow: hidden; }
   background: var(--card);
   scrollbar-color: var(--yellow) var(--soft-blue);
 }
-.responsive-table table { min-width: 68rem; }
 .responsive-table th,
 .responsive-table td { white-space: nowrap; }
 .table-scroll-hint { display: none; margin-top: 0.6rem; color: var(--muted-ink); font-size: 0.8rem; }
@@ -2797,9 +2848,10 @@ body.mobile-menu-open { overflow: hidden; }
 .pinllm-plans { order: 3; }
 .pricing-disclosure { order: 4; }
 .planned-plans-heading,
-.planned-only-label { grid-column: 1 / -1; max-width: 48rem; }
+.planned-only-label {
+  grid-column: 1 / -1;
+}
 .planned-plans-heading h2 { margin-top: 0.5rem; font-size: clamp(2rem, 3vw, 2.75rem); }
-.planned-only-label { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 2rem; }
 .planned-only-label p { margin-top: 0.5rem; color: var(--muted-ink); }
 .empty-commercial-state p,
 .pricing-disclosure p,
@@ -2859,19 +2911,20 @@ body.mobile-menu-open { overflow: hidden; }
 .auth-shell { min-height: 60vh; }
 .auth-shell form,
 .auth-shell > div { box-shadow: none; }
-.auth-label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 500; }
+.auth-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+}
 .password-control { position: relative; }
-.password-control .nb-input { padding-right: 7rem; }
 .password-toggle {
   position: absolute;
   top: 50%;
-  right: 0.4rem;
   transform: translateY(-50%);
   border: 0;
   border-radius: 5px;
   background: transparent;
   color: var(--muted-ink);
-  padding: 0.3rem 0.45rem;
   font-size: 0.75rem;
   font-weight: 500;
 }
@@ -3035,7 +3088,9 @@ body.mobile-menu-open { overflow: hidden; }
 .status-pill.bg-blue {
   border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
   background-color: var(--accent-wash);
-  color: var(--accent);
+  /* L'accent sur son propre lavis plafonne à 4,3:1 — sa variante foncée,
+   * déjà dans le système, repasse au-dessus du seuil AA. */
+  color: var(--accent-hover);
 }
 
 .hover\:bg-yellow:hover,
