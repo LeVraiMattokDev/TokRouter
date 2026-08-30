@@ -113,12 +113,15 @@ export default async function ModelsPage({
         </p>
       </div>
 
+      {/* Information de configuration, pas une alerte : le fond rose la faisait
+          lire comme une erreur au chargement de la page. */}
       <div className="mt-8">
-        <div className="nb-card p-4 bg-pink">
-          <p className="text-xs font-bold uppercase">{t("rateLimitLabel")}</p>
-          <p className="mt-1 text-sm font-medium leading-relaxed">
+        <div className="notice">
+          <span>
+            <strong>{t("rateLimitLabel")}</strong>
+            <br />
             {t("rateLimitNote", { limit: rateLimitPerMinute })}
-          </p>
+          </span>
         </div>
       </div>
 

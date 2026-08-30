@@ -86,7 +86,7 @@ export default async function SettingsPage({
           <Link href="/chat" className="nb-btn bg-blue">
             ← Chat
           </Link>
-          <LogoutButton label={t("logout")} />
+          <LogoutButton label={t("logout")} className="nb-btn" />
         </div>
       </div>
 
@@ -136,8 +136,11 @@ export default async function SettingsPage({
             }}
           />
         ) : (
-          <div className="p-4 bg-white/80 border-2 border-ink rounded font-bold text-sm text-center">
-            {t("buyCreditsRequireSub")}
+          <div className="notice">
+            <span>{t("buyCreditsRequireSub")}</span>
+            <Link href="/pricing" className="nb-btn bg-blue">
+              {t("choosePlan")}
+            </Link>
           </div>
         )}
       </section>
@@ -175,7 +178,7 @@ export default async function SettingsPage({
             />
           )}
           {(!sub || sub.cancelAtPeriodEnd) && (
-            <Link href="/pricing" className="nb-btn bg-green text-ink font-bold">
+            <Link href="/pricing" className="nb-btn bg-blue">
               {t("choosePlan")}
             </Link>
           )}
@@ -189,7 +192,7 @@ export default async function SettingsPage({
         </div>
       </section>
 
-      <section id="api-keys" className="nb-card bg-pink p-5 sm:p-6 scroll-mt-6">
+      <section id="api-keys" className="nb-card p-5 sm:p-6 scroll-mt-6">
         <h2 className="font-black text-lg mb-1">{t("apiKeys")}</h2>
         {isPaying ? (
           <>
@@ -238,8 +241,11 @@ claude`}
             />
           </>
         ) : (
-          <div className="p-4 bg-white/85 border-2 border-ink rounded font-bold text-sm text-center">
-            {t("apiKeysRequireSub")}
+          <div className="notice">
+            <span>{t("apiKeysRequireSub")}</span>
+            <Link href="/pricing" className="nb-btn bg-blue">
+              {t("choosePlan")}
+            </Link>
           </div>
         )}
       </section>
@@ -248,7 +254,7 @@ claude`}
         <h2 className="font-black text-lg mb-1">{t("usage")}</h2>
         <p className="text-sm text-muted font-medium mb-4">{t("usageDesc")}</p>
         {usage.length === 0 ? (
-          <p className="text-sm text-muted font-medium">—</p>
+          <p className="notice">{t("usageEmpty")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

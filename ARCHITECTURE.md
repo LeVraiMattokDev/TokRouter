@@ -53,10 +53,17 @@ Voir `PRICING_AND_CREDITS.md` pour le détail chiffré.
   landing page, `/pricing` et `/subscribe`.
 - `src/lib/settings.ts` — paramètres globaux clé/valeur (table `settings`),
   avec valeurs par défaut si absents.
-- `src/lib/subprocessors.ts` — registre des sous-traitants affiché sur
-  `/providers`.
-- `src/lib/changelog.ts` — entrées du changelog public (`/changelog`), tenues
-  à la main.
+- `src/lib/subprocessors.ts` / `src/lib/changelog.ts` — types, constantes et
+  données d'amorçage seulement. Le contenu réel vit en base et se gère depuis
+  Admin → Sous-traitants et Admin → Changelog ; les lectures sont dans
+  `*-store.ts`. Cette séparation n'est pas cosmétique : ces constantes sont
+  importées par des composants client, et un module qui porterait aussi
+  l'accès `db` embarquerait le pilote `postgres` dans le bundle du navigateur.
+- `src/lib/maintenance.ts` — anonymisation des comptes supprimés, purge selon
+  les durées de conservation, synchronisation du catalogue. Déclenché par
+  `/api/cron/maintenance` ou depuis Admin → Maintenance.
+- `src/lib/env.ts` — validation de la configuration de production, appelée par
+  `src/instrumentation.ts` avant le premier traitement de requête.
 - `src/lib/site.ts` — URL de production utilisée dans le contenu statique
   public (exemples de code, sitemap).
 - `src/lib/dates.ts` — petits helpers de date (`daysAgo`, `daysFromNow`) pour

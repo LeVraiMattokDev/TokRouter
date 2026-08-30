@@ -70,17 +70,24 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
         <p>{fr ? "Le chat multi-modèle actuel est disponible. PinLLM Pro et Team restent des offres prévues, sans faux checkout ni promesse de disponibilité immédiate." : "The current multi-model chat is available. PinLLM Pro and Team remain planned offers with no fake checkout or implied immediate availability."}</p>
       </section>
 
+      {/* Les intertitres pleine largeur étaient des enfants directs de la
+          grille à trois colonnes : la carte Free se retrouvait seule dans la
+          première colonne, Pro et Team sur une autre rangée, et la troisième
+          colonne restait vide. Chaque groupe a désormais sa propre grille. */}
       <section className="marketing-section pinllm-plans" aria-label="PinLLM plans">
         <div className="planned-plans-heading"><span className="eyebrow">PinLLM</span><h2>{fr ? "Base actuelle et offres prévues." : "Current foundation and planned plans."}</h2></div>
+        <div className="plan-grid plan-grid-current">
         <article className="pricing-card">
           <header><div><span className="eyebrow">PINLLM FREE</span><h2>0 CHF</h2></div><StatusPill status={PINLLM_PRICING.free.status} locale={locale} /></header>
           <p>{fr ? "La base disponible aujourd’hui, sous la forme du chat TokRouter actuel." : "The foundation available today through the current TokRouter chat."}</p>
           <PlanFeatures features={freeFeatures} locale={locale} />
           <Link href="/chat" className="nb-btn bg-blue">{fr ? "Ouvrir le chat" : "Open the chat"} →</Link>
         </article>
+        </div>
 
         <div className="planned-only-label"><span className="eyebrow">{fr ? "Prévu" : "Planned"}</span><p>{fr ? "PinLLM Pro et Team ne sont pas disponibles à l’achat. Les montants en CHF sont des prix cibles pour un produit suisse, distincts des offres TokRouter configurées dans Stripe." : "PinLLM Pro and Team are not available for purchase. CHF amounts are target prices for a Swiss product and are separate from the TokRouter plans configured in Stripe."}</p></div>
 
+        <div className="plan-grid plan-grid-planned">
         <article className="pricing-card pricing-card-featured">
           <header><div><span className="eyebrow">PINLLM PRO</span><h2>{PINLLM_PRICING.pro.monthlyPriceChf.toLocaleString(numberLocale, { minimumFractionDigits: 2 })} CHF<small>{fr ? "/mois" : "/month"}</small></h2></div><StatusPill status={PINLLM_PRICING.pro.status} locale={locale} /></header>
           <p>{fr ? `Prix cible modifiable. L’option lifetime à ${PINLLM_PRICING.pro.lifetimePriceChf} CHF reste envisagée, mais n’est pas activée.` : `Editable target price. The ${PINLLM_PRICING.pro.lifetimePriceChf} CHF lifetime option remains under consideration and is not active.`}</p>
@@ -94,6 +101,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
           <PlanFeatures features={teamFeatures} locale={locale} />
           <a href="mailto:contact@mattok.ch?subject=PinLLM%20Team" className="nb-btn bg-card">{fr ? "Nous contacter" : "Contact us"} →</a>
         </article>
+        </div>
       </section>
 
       <section className="marketing-section current-service-pricing">

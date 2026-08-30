@@ -84,38 +84,16 @@ export default async function ChatLayout({
       />
 
       <aside className="app-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 border-r-2 border-ink bg-card flex flex-col -translate-x-full peer-checked:translate-x-0 lg:translate-x-0 transition-transform duration-200">
-        {/* Le header du site est masqué sur mobile pendant le chat (voir
-            globals.css) : on replie sa navigation ici, uniquement visible
-            sous le point de rupture lg où ce header disparaît. */}
-        <nav
-          aria-label={tNav("home")}
-          className="app-sidebar-mobile-nav lg:hidden flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-ink p-3 text-xs font-bold"
-        >
-          <Link href="/" className="hover:bg-yellow px-1">
-            {tNav("home")}
+        {/* Le header marketing est masqué sur toute la largeur pendant le chat
+            (voir globals.css) : sa navigation « Produits / Solutions / Tarifs »
+            et son bouton « Ouvrir le chat » n'ont aucun sens dans l'espace de
+            travail, et ils volaient 4 rem de hauteur utile. Le retour vers le
+            site et le compte vivent donc ici, à toutes les tailles d'écran. */}
+        <div className="app-sidebar-brand flex items-center justify-between gap-2 border-b-2 border-ink p-3">
+          <Link href="/" className="app-sidebar-home">
+            ← TokRouter
           </Link>
-          <Link href="/pricing" className="hover:bg-yellow px-1">
-            {tNav("pricing")}
-          </Link>
-          <Link href="/models" className="hover:bg-yellow px-1">
-            {tNav("models")}
-          </Link>
-          <Link href="/docs" className="hover:bg-yellow px-1">
-            {tNav("documentation")}
-          </Link>
-          <Link href="/discord" className="hover:bg-yellow px-1">
-            {tNav("support")}
-          </Link>
-          <Link href="/settings" className="hover:bg-yellow px-1">
-            {tNav("settings")}
-          </Link>
-          {isAdmin && (
-            <Link href="/admin" className="hover:bg-yellow px-1">
-              {tNav("admin")}
-            </Link>
-          )}
-          <LogoutButton label={tNav("logout")} />
-        </nav>
+        </div>
         <div className="app-sidebar-new p-3 border-b-2 border-ink">
           <Link href="/chat" className="nb-btn bg-blue w-full">
             + {t("newChat")}
@@ -123,9 +101,7 @@ export default async function ChatLayout({
         </div>
         <nav aria-label={t("conversations")} className="app-conversation-nav flex-1 overflow-y-auto px-2 py-3 space-y-4">
           {convs.length === 0 && (
-            <p className="text-xs text-muted text-center py-4 font-medium">
-              {t("emptyTitle")}
-            </p>
+            <p className="app-sidebar-empty">{t("noConversations")}</p>
           )}
           {conversationGroups.map((group) => (
             <div key={group.label}>
@@ -155,20 +131,29 @@ export default async function ChatLayout({
           {!isPaying ? (
             <Link
               href="/pricing"
-              className="nb-flat bg-pink block px-2 py-2 text-center font-bold text-ink hover:bg-yellow"
+              className="app-quota-badge"
               title={t("freeTierTag")}
             >
-              {t("freeTierStatus", { count: freeTierMsgsLeft })}
+              <span>{t("freeTierStatus", { count: freeTierMsgsLeft })}</span>
+              <span aria-hidden="true">→</span>
             </Link>
           ) : (
             <Link
               href="/settings"
-              className="nb-flat bg-yellow block px-2 py-2 text-center hover:bg-green"
+              className="app-quota-badge"
               title={tSettings("buyCredits")}
             >
-              {t("balance")} : {Number(user?.creditBalance ?? 0).toFixed(2)} +
+              <span>
+                {t("balance")} : {Number(user?.creditBalance ?? 0).toFixed(2)}
+              </span>
+              <span aria-hidden="true">+</span>
             </Link>
           )}
+          <nav aria-label={tNav("account")} className="app-sidebar-account">
+            <Link href="/settings">{tNav("settings")}</Link>
+            {isAdmin && <Link href="/admin">{tNav("admin")}</Link>}
+            <LogoutButton label={tNav("logout")} />
+          </nav>
         </div>
       </aside>
       <main className="flex-1 min-w-0 h-full flex flex-col">{children}</main>

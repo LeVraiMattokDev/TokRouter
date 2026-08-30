@@ -148,6 +148,12 @@
     "resetPasswordSuccess": "Mot de passe mis à jour. Redirection vers la connexion…",
     "resetPasswordInvalidToken": "Lien invalide ou expiré. Redemandez un nouveau lien.",
     "passwordMismatch": "Les mots de passe ne correspondent pas.",
+    "verifyEmailTitle": "Confirmez votre adresse",
+    "verifyEmailBody": "Un lien de confirmation vient d'être envoyé à {email}. Ouvrez-le pour activer votre compte.",
+    "verifyEmailSpam": "Rien reçu au bout de quelques minutes ? Vérifiez vos indésirables avant de demander un nouvel envoi.",
+    "verifyEmailResend": "Renvoyer le lien",
+    "verifyEmailResent": "Lien renvoyé.",
+    "verifyEmailResendError": "Envoi impossible pour le moment. Réessayez dans quelques minutes.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "passwordRequirements": "Utilisez au moins 8 caractères.",
@@ -219,6 +225,7 @@
     "discordCreditsNote": "Pour échanger un don contre des crédits, contactez-moi sur Discord : {discord}."
   },
   "providers": {
+    "empty": "Le registre des sous-traitants n'est pas encore publié.",
     "badge": "Transparence",
     "title": "Fournisseurs et sous-traitants",
     "subtitle": "Les tiers qui traitent des données pour faire fonctionner TokRouter, et ce qu'ils reçoivent.",
@@ -277,6 +284,7 @@
     "transparencyStatus": "statut"
   },
   "changelog": {
+    "empty": "Aucune entrée publiée pour le moment.",
     "badge": "Changelog",
     "title": "Changelog",
     "subtitle": "Nouveautés, corrections et changements notables, tenus à la main.",
@@ -309,6 +317,8 @@
     "thinking": "Réflexion en cours…",
     "model": "Modèle",
     "otherModels": "Autres modèles",
+    "noConversations": "Aucune conversation pour l'instant.",
+    "noModelsAvailable": "Aucun modèle activé : le chat est indisponible.",
     "emptyTitle": "Comment puis-je vous aider ?",
     "emptySubtitle": "Choisissez un modèle et posez votre question.",
     "suggestions": [
@@ -415,6 +425,7 @@
     "never": "Jamais",
     "usage": "Utilisation",
     "usageDesc": "30 derniers jours",
+    "usageEmpty": "Aucune consommation enregistrée sur les 30 derniers jours.",
     "date": "Date",
     "model": "Modèle",
     "requests": "Req.",
@@ -522,6 +533,7 @@
     "restoreUser": "Restaurer",
     "freeTierAccess": "Accès Gratuit",
     "revenueEstimate": "Revenu estimé (30j)",
+    "noData": "Aucune donnée pour le moment.",
     "quickActions": "Actions rapides",
     "attentionNeeded": "À surveiller",
     "negativeBalances": "Soldes négatifs",

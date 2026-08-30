@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PasswordField } from "@/components/password-field";
+import { VerifyEmailNotice } from "@/components/verify-email-notice";
 
 type FieldErrors = { name?: string; email?: string; password?: string };
 
@@ -31,6 +32,7 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
 
   function handleBlur() {
     setErrors(validate(name, email, password, t));
@@ -68,9 +70,20 @@ export default function RegisterPage() {
       email: email.trim(),
       password,
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       setServerError(error.message ?? t("registerError"));
+      return;
+    }
+
+    // Quand la confirmation d'adresse est exigée, l'inscription réussit mais
+    // n'ouvre pas de session. Interroger la session plutôt qu'un drapeau
+    // d'environnement garde ce code juste dans les deux configurations, avec
+    // ou sans SMTP.
+    const { data: session } = await authClient.getSession();
+    setLoading(false);
+    if (!session) {
+      setAwaitingVerification(true);
       return;
     }
     router.push("/pricing");
@@ -79,17 +92,19 @@ export default function RegisterPage() {
 
   const hasErrors = Object.keys(errors).length > 0;
 
+  if (awaitingVerification) return <VerifyEmailNotice email={email.trim()} />;
+
   return (
     <div className="auth-shell flex items-center justify-center px-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm nb-card p-8 space-y-4">
         <h1 className="text-2xl font-black text-center">{t("registerTitle")}</h1>
         {serverError && (
-          <p role="alert" className="nb-flat bg-pink text-sm font-bold text-center px-3 py-2">
+          <p role="alert" className="notice notice-danger">
             {serverError}
           </p>
         )}
         <div>
-          <label htmlFor="register-name" className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-name" className="auth-label">
             {t("name")}
           </label>
           <input
@@ -103,14 +118,14 @@ export default function RegisterPage() {
             onBlur={handleBlur}
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "register-name-error" : undefined}
-            className={`nb-input w-full ${errors.name ? "border-red bg-pink/20" : ""}`}
+            className={`nb-input w-full ${errors.name ? "field-error" : ""}`}
           />
           {errors.name && (
-            <p id="register-name-error" className="text-xs font-bold text-red mt-1">{errors.name}</p>
+            <p id="register-name-error" className="field-error-message">{errors.name}</p>
           )}
         </div>
         <div>
-          <label htmlFor="register-email" className="block text-xs font-bold uppercase mb-1">
+          <label htmlFor="register-email" className="auth-label">
             {t("email")}
           </label>
           <input
@@ -124,10 +139,10 @@ export default function RegisterPage() {
             onBlur={handleBlur}
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "register-email-error" : undefined}
-            className={`nb-input w-full ${errors.email ? "border-red bg-pink/20" : ""}`}
+            className={`nb-input w-full ${errors.email ? "field-error" : ""}`}
           />
           {errors.email && (
-            <p id="register-email-error" className="text-xs font-bold text-red mt-1">{errors.email}</p>
+            <p id="register-email-error" className="field-error-message">{errors.email}</p>
           )}
         </div>
         <PasswordField id="register-password" name="password" label={t("password")} value={password} onChange={(value) => handleChange("password", value)} autoComplete="new-password" showLabel={t("showPassword")} hideLabel={t("hidePassword")} error={errors.password} help={t("passwordRequirements")} />

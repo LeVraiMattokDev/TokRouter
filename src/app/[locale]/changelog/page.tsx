@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CHANGELOG } from "@/lib/changelog";
+import { getPublishedChangelog } from "@/lib/changelog-store";
 
 export async function generateMetadata({
   params,
@@ -28,28 +28,36 @@ export default async function ChangelogPage({
   const t = await getTranslations("changelog");
   const isEn = locale === "en";
 
-  const entries = [...CHANGELOG].sort((a, b) => b.date.localeCompare(a.date));
+  const entries = await getPublishedChangelog();
 
   return (
-    <div className="min-h-screen max-w-2xl mx-auto px-4 py-16 sm:px-6">
-      <span className="nb-tag bg-yellow mb-4 inline-block">{t("badge")}</span>
-      <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
-      <p className="mt-4 text-muted font-medium leading-relaxed">{t("subtitle")}</p>
-
-      <div className="mt-10 space-y-5">
-        {entries.map((entry, i) => (
-          <div key={i} className="nb-card p-5">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="font-mono text-xs font-bold text-muted">{entry.date}</span>
-              <span className={`nb-tag text-xs ${typeColor[entry.type]}`}>{t(`type_${entry.type}`)}</span>
-            </div>
-            <h2 className="font-black">{isEn ? entry.title.en : entry.title.fr}</h2>
-            <p className="mt-1 text-sm font-medium text-muted leading-relaxed">
-              {isEn ? entry.description.en : entry.description.fr}
-            </p>
-          </div>
-        ))}
+    <div className="page-shell">
+      <div className="page-intro">
+        <span className="nb-tag bg-blue inline-block">{t("badge")}</span>
+        <h1>{t("title")}</h1>
+        <p>{t("subtitle")}</p>
       </div>
+
+      {entries.length === 0 ? (
+        <p className="notice mt-10">{t("empty")}</p>
+      ) : (
+        <div className="mt-10 max-w-2xl space-y-5">
+          {entries.map((entry) => (
+            <article key={entry.id} className="nb-card p-5">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-bold text-muted">{entry.entryDate}</span>
+                <span className={`nb-tag text-xs ${typeColor[entry.type]}`}>
+                  {t(`type_${entry.type}`)}
+                </span>
+              </div>
+              <h2 className="font-black">{isEn ? entry.titleEn : entry.titleFr}</h2>
+              <p className="mt-1 text-sm font-medium leading-relaxed text-muted">
+                {isEn ? entry.descriptionEn : entry.descriptionFr}
+              </p>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

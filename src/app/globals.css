@@ -5,54 +5,36 @@
  * Les surfaces structurent l'interface et l'ambre reste l'accent principal.
  * ------------------------------------------------------------------------- */
 
+/* Palette unique : l'application est en thème sombre, quelle que soit la
+ * préférence système. Les trois copies identiques de ce bloc (`:root`,
+ * `[data-theme="dark"]`, `prefers-color-scheme`) divergeaient à chaque
+ * retouche ; une seule source évite de corriger une couleur à trois endroits.
+ *
+ * `--ink` est UNIQUEMENT une couleur de texte. Les bordures utilisent
+ * `--line` / `--line-strong`, et tout aplat clair (ambre, vert, rose) pose son
+ * texte en `--on-accent` : c'est ce couplage qui manquait et qui produisait
+ * des libellés clairs sur fond clair. */
 :root {
   --paper: #111315;
   --card: #1d2024;
   --ink: #f2f2f2;
   --muted-ink: #a7abb2;
+  /* Ambre : accent de marque, actions primaires. `--blue` en est l'alias
+   * historique (les composants l'utilisent pour « action primaire »). */
   --yellow: #c5a46a;
-  --pink: #c5a46a;
   --blue: #c5a46a;
+  /* États sémantiques : distincts de l'accent, sinon une erreur ressemble à
+   * un bouton de validation. */
   --green: #8eb696;
-  --red: #d07872;
+  --pink: #d98d92;
+  --red: #e2857f;
   --navy: #17191c;
   --line: #5c626a;
+  --line-strong: #767d86;
   --soft-blue: #23262b;
+  /* Encre sombre à poser sur les aplats clairs. */
+  --on-accent: #17191c;
   color-scheme: dark;
-}
-
-:root[data-theme="dark"] {
-  --paper: #111315;
-  --card: #1d2024;
-  --ink: #f2f2f2;
-  --muted-ink: #a7abb2;
-  --yellow: #c5a46a;
-  --pink: #c5a46a;
-  --blue: #c5a46a;
-  --green: #8eb696;
-  --red: #d07872;
-  --navy: #17191c;
-  --line: #5c626a;
-  --soft-blue: #23262b;
-  color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #111315;
-    --card: #1d2024;
-    --ink: #f2f2f2;
-    --muted-ink: #a7abb2;
-    --yellow: #c5a46a;
-    --pink: #c5a46a;
-    --blue: #c5a46a;
-    --green: #8eb696;
-    --red: #d07872;
-    --navy: #17191c;
-    --line: #5c626a;
-    --soft-blue: #23262b;
-    color-scheme: dark;
-  }
 }
 
 @theme inline {
@@ -184,13 +166,16 @@ a:focus-visible {
   flex-shrink: 0;
 }
 .nb-check:checked {
+  border-color: var(--green);
   background: var(--green);
 }
 .nb-check:checked::before {
-  content: "✕";
-  font-size: 0.75rem;
+  /* Une case cochée doit afficher une coche : le « ✕ » précédent se lisait
+   * comme « retirer », et son encre claire disparaissait sur le vert. */
+  content: "✓";
+  font-size: 0.8rem;
   font-weight: 900;
-  color: var(--ink);
+  color: var(--on-accent);
   line-height: 1;
 }
 
@@ -258,7 +243,7 @@ a:focus-visible {
 }
 .prose-chat blockquote {
   border-left: none;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--paper);
   padding: 0.5em 1em;
@@ -272,11 +257,12 @@ a:focus-visible {
 }
 .prose-chat th,
 .prose-chat td {
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   padding: 0.4em 0.7em;
 }
 .prose-chat th {
   background: var(--yellow);
+  color: var(--on-accent);
   font-weight: 700;
 }
 .prose-chat a {
@@ -288,6 +274,7 @@ a:focus-visible {
 }
 .prose-chat a:hover {
   background: var(--yellow);
+  color: var(--on-accent);
 }
 
 .code-artifact {
@@ -366,7 +353,7 @@ a:focus-visible {
   border-bottom: 2px solid var(--ink);
   padding: 0.4rem 0.55rem 0.4rem 0.75rem;
   background: var(--yellow);
-  color: var(--ink);
+  color: var(--on-accent);
   font-size: 0.75rem;
   font-weight: 900;
 }
@@ -431,7 +418,9 @@ a:focus-visible {
   width: 100%;
   max-height: 38rem;
   object-fit: contain;
-  background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 50% / 18px 18px;
+  /* Damier de transparence accordé au thème sombre : l'ancien damier
+   * blanc/gris clair éblouissait dans une conversation sur fond noir. */
+  background: repeating-conic-gradient(#22262b 0 25%, #2c3138 0 50%) 50% / 18px 18px;
 }
 .generated-image-card figcaption {
   display: flex;
@@ -486,7 +475,7 @@ a:focus-visible {
   list-style: none;
 }
 .message-actions > button:hover,
-.message-actions summary:hover { background: var(--yellow); color: var(--ink); }
+.message-actions summary:hover { background: var(--yellow); color: var(--on-accent); }
 .message-actions details { position: relative; }
 .message-export-menu {
   position: absolute;
@@ -508,7 +497,7 @@ a:focus-visible {
   font-size: 0.75rem;
   font-weight: 900;
 }
-.message-export-menu button:hover { background: var(--yellow); }
+.message-export-menu button:hover { background: var(--yellow); color: var(--on-accent); }
 .selected-file {
   display: flex;
   align-items: center;
@@ -520,7 +509,7 @@ a:focus-visible {
   background: color-mix(in srgb, var(--pink) 45%, var(--card));
   font-size: 0.72rem;
 }
-.selected-file:hover { background: var(--pink); }
+.selected-file:hover { background: color-mix(in srgb, var(--pink) 32%, var(--card)); }
 .selected-file img,
 .selected-file-kind {
   width: 2.25rem;
@@ -576,15 +565,15 @@ a:focus-visible {
  * rendait le conteneur plus grand que l'espace réellement visible et
  * poussait le composeur hors écran. `100dvh` s'ajuste à la barre d'adresse ;
  * `100vh` reste en repli pour les navigateurs qui ne le supportent pas. */
-body:has(.chat-layout-root) .global-footer {
+/* Le chat est un espace de travail plein écran : le header marketing et le
+ * pied de page du site sont masqués à toutes les tailles. Sur grand écran, ils
+ * ajoutaient une seconde navigation (« Produits », « Solutions », et un bouton
+ * « Ouvrir le chat » alors qu'on y est déjà) au-dessus de la barre latérale.
+ * Le retour vers le site, les paramètres et la déconnexion vivent maintenant
+ * dans cette barre latérale, à toutes les tailles. */
+body:has(.chat-layout-root) .global-footer,
+body:has(.chat-layout-root) .global-header {
   display: none !important;
-}
-/* Sur mobile, le header global cède sa place au bandeau propre au chat
- * (bouton menu + titre de conversation) pour maximiser l'espace vertical. */
-@media (max-width: 1023.98px) {
-  body:has(.chat-layout-root) .global-header {
-    display: none !important;
-  }
 }
 body:has(.chat-layout-root) {
   overflow: hidden !important;
@@ -686,9 +675,8 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .hero-metrics i {
   width: 0.45rem;
   height: 0.45rem;
-  border: 1.5px solid var(--ink);
+  border-radius: 50%;
   background: var(--green);
-  box-shadow: 1px 1px 0 var(--ink);
 }
 
 .status-pill {
@@ -833,8 +821,8 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 }
 
 .routing-modes .is-selected {
-  border-color: var(--ink);
-  background: var(--pink);
+  border-color: color-mix(in srgb, var(--yellow) 50%, var(--line));
+  background: color-mix(in srgb, var(--yellow) 18%, var(--card));
   color: var(--ink);
 }
 
@@ -1000,7 +988,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .workspace-mockup { display: grid; min-height: 30rem; overflow: hidden; }
 .workspace-mockup aside { border-bottom: 2px solid var(--ink); padding: 1rem; background: var(--paper); }
 .mock-brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 950; }
-.mock-brand > span { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; border: 2px solid var(--ink); border-radius: 5px; background: var(--yellow); font-family: var(--font-mono), monospace; }
+.mock-brand > span { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; border: 2px solid var(--ink); border-radius: 5px; background: var(--yellow); color: var(--on-accent); font-family: var(--font-mono), monospace; }
 .workspace-mockup nav { display: grid; gap: 0.3rem; margin-top: 1.2rem; }
 .workspace-mockup nav > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.55rem; border-radius: 5px; padding: 0.45rem 0.55rem; font-size: 0.72rem; font-weight: 800; }
 .workspace-mockup nav > div.is-active { border: 1.5px solid var(--ink); background: var(--yellow); }
@@ -1008,7 +996,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .workspace-mockup nav .status-pill { padding: 0.1rem 0.35rem; font-size: 0.5rem; }
 .workspace-main { display: flex; min-width: 0; flex-direction: column; }
 .workspace-main > header { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--ink); padding: 0.8rem 1rem; font-size: 0.75rem; font-weight: 900; }
-.workspace-main > header strong { border: 1.5px solid var(--ink); border-radius: 999px; padding: 0.1rem 0.5rem; background: var(--blue); font-family: var(--font-mono), monospace; font-size: 0.58rem; }
+.workspace-main > header strong { border: 1.5px solid var(--ink); border-radius: 999px; padding: 0.1rem 0.5rem; background: var(--blue); color: var(--on-accent); font-family: var(--font-mono), monospace; font-size: 0.58rem; }
 .workspace-chat { flex: 1; padding: 1.2rem; }
 .mock-message { width: fit-content; max-width: 82%; border: 1.5px solid var(--ink); border-radius: 7px; padding: 0.65rem 0.8rem; font-size: 0.72rem; font-weight: 700; }
 .mock-message-user { margin-left: auto; background: var(--soft-blue); }
@@ -1019,7 +1007,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .mock-answer span:nth-child(3) { width: 92%; }
 .mock-answer span:nth-child(4) { width: 48%; }
 .workspace-composer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem; border: 2px solid var(--ink); border-radius: 7px; padding: 0.65rem 0.75rem; color: var(--muted-ink); font-size: 0.7rem; font-weight: 700; box-shadow: 3px 3px 0 var(--ink); }
-.workspace-composer button { display: grid; width: 1.7rem; height: 1.7rem; place-items: center; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--blue); color: var(--ink); font-weight: 950; }
+.workspace-composer button { display: grid; width: 1.7rem; height: 1.7rem; place-items: center; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--blue); color: var(--on-accent); font-weight: 950; }
 
 .auto-demo { overflow: hidden; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); box-shadow: 7px 7px 0 var(--ink); }
 .auto-demo-tabs { display: flex; overflow-x: auto; border-bottom: 2px solid var(--ink); background: var(--paper); }
@@ -1030,7 +1018,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .auto-decision-card { border: 1.5px solid var(--ink); border-radius: 7px; padding: 0.9rem; background: var(--paper); }
 .auto-prompt-card strong,
 .auto-decision-card strong { display: block; font-size: 0.84rem; }
-.auto-decision-card { background: var(--pink); box-shadow: 3px 3px 0 var(--ink); }
+.auto-decision-card { border-color: color-mix(in srgb, var(--yellow) 45%, var(--line)); background: color-mix(in srgb, var(--yellow) 16%, var(--card)); color: var(--ink); box-shadow: none; }
 .auto-decision-card small { display: block; margin-top: 0.35rem; font-size: 0.62rem; font-weight: 750; }
 .auto-arrow { text-align: center; font-family: var(--font-mono), monospace; font-weight: 950; }
 .profile-row { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0 1.4rem 1rem; }
@@ -1058,7 +1046,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .cost-bars-after i:nth-child(3) { height: 88%; background: var(--pink); }
 .cost-bars-after i:nth-child(4) { height: 27%; }
 .cost-bars-after i:nth-child(5) { height: 35%; }
-.cost-optimized > strong { display: inline-block; margin-top: 1rem; border: 1.5px solid var(--ink); border-radius: 5px; padding: 0.3rem 0.55rem; background: var(--yellow); font-family: var(--font-mono), monospace; font-size: 0.68rem; }
+.cost-optimized > strong { display: inline-block; margin-top: 1rem; border: 1.5px solid var(--ink); border-radius: 5px; padding: 0.3rem 0.55rem; background: var(--yellow); color: var(--on-accent); font-family: var(--font-mono), monospace; font-size: 0.68rem; }
 .cost-visual .full-width { border-top: 2px solid var(--ink); padding: 0.75rem 1.4rem; }
 
 .quality-visual { overflow: hidden; }
@@ -1096,16 +1084,16 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .council-visual { padding: clamp(1.2rem, 4vw, 2rem); }
 .council-models { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; }
 .council-models span { border: 2px solid var(--ink); border-radius: 6px; padding: 0.8rem 0.4rem; background: var(--paper); text-align: center; font-family: var(--font-mono), monospace; font-size: 0.7rem; font-weight: 900; }
-.council-models span:nth-child(1) { background: var(--green); }
-.council-models span:nth-child(2) { background: var(--pink); }
-.council-models span:nth-child(3) { background: var(--blue); }
+.council-models span:nth-child(1) { background: var(--green); color: var(--on-accent); }
+.council-models span:nth-child(2) { background: var(--pink); color: var(--on-accent); }
+.council-models span:nth-child(3) { background: var(--blue); color: var(--on-accent); }
 .council-lines { display: grid; grid-template-columns: repeat(3, 1fr); place-items: center; height: 2.2rem; }
-.council-lines i { width: 1.5px; height: 100%; background: var(--ink); }
-.consensus-engine { border: 2px solid var(--ink); border-radius: 6px; padding: 0.85rem; background: var(--yellow); text-align: center; box-shadow: 4px 4px 0 var(--ink); }
+.council-lines i { width: 1.5px; height: 100%; background: var(--line); }
+.consensus-engine { border: 2px solid var(--ink); border-radius: 6px; padding: 0.85rem; background: var(--yellow); color: var(--on-accent); text-align: center; box-shadow: 4px 4px 0 var(--ink); }
 .consensus-engine strong { font-size: 0.84rem; }
 .council-output { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 1.5rem; }
 .council-output span { border: 1.5px solid var(--ink); border-radius: 999px; padding: 0.25rem 0.55rem; background: var(--paper); font-family: var(--font-mono), monospace; font-size: 0.56rem; font-weight: 800; }
-.council-output .is-highlighted { background: var(--green); }
+.council-output .is-highlighted { background: var(--green); color: var(--on-accent); }
 
 .context-visual { display: grid; align-items: center; gap: 1rem; padding: 1.4rem; }
 .vault-tree { border: 1.5px solid var(--ink); border-radius: 7px; padding: 1rem; background: var(--paper); }
@@ -1119,7 +1107,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .privacy-flow { padding: 1.3rem; }
 .privacy-flow > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.7rem; }
 .privacy-flow > div + div { margin-top: 0.75rem; }
-.privacy-flow > div > span { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--yellow); font-family: var(--font-mono), monospace; font-size: 0.58rem; font-weight: 900; }
+.privacy-flow > div > span { display: grid; width: 1.75rem; height: 1.75rem; place-items: center; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--yellow); color: var(--on-accent); font-family: var(--font-mono), monospace; font-size: 0.58rem; font-weight: 900; }
 .privacy-flow > div strong { border: 1.5px solid var(--ink); border-radius: 6px; padding: 0.65rem; background: var(--paper); font-size: 0.72rem; }
 .privacy-flow > div i { font-style: normal; font-weight: 950; transform: rotate(90deg); }
 .privacy-flow > p { margin-top: 1.1rem; border-top: 1.5px solid var(--line); padding-top: 0.8rem; color: var(--muted-ink); font-size: 0.64rem; font-weight: 700; line-height: 1.5; }
@@ -1137,10 +1125,10 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .mcp-visual { overflow: hidden; }
 .integration-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; padding: 1rem; }
 .integration-grid > div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.6rem; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0.65rem; background: var(--paper); }
-.integration-grid i { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--blue); font-family: var(--font-mono), monospace; font-size: 0.52rem; font-style: normal; font-weight: 900; }
+.integration-grid i { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--blue); color: var(--on-accent); font-family: var(--font-mono), monospace; font-size: 0.52rem; font-style: normal; font-weight: 900; }
 .integration-grid span { font-size: 0.68rem; font-weight: 900; }
 .integration-grid small { grid-column: 2; color: var(--muted-ink); font-size: 0.52rem; font-weight: 750; }
-.permission-strip { display: flex; flex-wrap: wrap; gap: 0.8rem; border-top: 2px solid var(--ink); padding: 0.8rem 1rem; background: var(--yellow); color: var(--ink); font-size: 0.6rem; font-weight: 850; }
+.permission-strip { display: flex; flex-wrap: wrap; gap: 0.8rem; border-top: 2px solid var(--ink); padding: 0.8rem 1rem; background: var(--yellow); color: var(--on-accent); font-size: 0.6rem; font-weight: 850; }
 
 .skill-visual { overflow: hidden; }
 .skill-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--ink); padding: 1rem; background: var(--paper); }
@@ -1171,8 +1159,8 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .architecture-flow { display: grid; justify-items: center; }
 .architecture-flow > div { display: grid; justify-items: center; }
 .architecture-flow span { border: 1.5px solid var(--ink); border-radius: 5px; padding: 0.45rem 0.75rem; background: var(--paper); text-align: center; font-family: var(--font-mono), monospace; font-size: 0.62rem; font-weight: 850; }
-.architecture-flow span.is-router { border-width: 2px; background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); }
-.architecture-flow span.is-pinllm { background: var(--blue); }
+.architecture-flow span.is-router { border-width: 2px; background: var(--yellow); color: var(--on-accent); box-shadow: none; }
+.architecture-flow span.is-pinllm { background: var(--blue); color: var(--on-accent); }
 .architecture-flow i { padding: 0.25rem; font-style: normal; font-weight: 950; }
 .architecture-visual dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
 .architecture-visual dl > div { border: 1px solid var(--line); border-radius: 5px; padding: 0.65rem; background: var(--paper); }
@@ -1185,13 +1173,13 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .ecosystem-comparison th,
 .ecosystem-comparison td { border-bottom: 1px solid var(--line); padding: 0.7rem; font-size: 0.66rem; text-align: center; }
 .ecosystem-comparison thead th { border-bottom: 2px solid var(--ink); background: var(--paper); font-weight: 950; }
-.ecosystem-comparison thead th:last-child { background: var(--yellow); color: var(--ink); }
+.ecosystem-comparison thead th:last-child { background: var(--yellow); color: var(--on-accent); }
 .ecosystem-comparison tbody th { text-align: left; font-weight: 850; }
 .ecosystem-comparison tbody td:last-child { background: color-mix(in srgb, var(--yellow) 13%, var(--card)); }
 .comparison-value { display: inline-flex; min-width: 3.6rem; justify-content: center; border: 1px solid var(--line); border-radius: 999px; padding: 0.16rem 0.35rem; font-family: var(--font-mono), monospace; font-size: 0.55rem; font-weight: 850; }
-.value-yes { border-color: var(--ink); background: var(--green); color: var(--ink); }
+.value-yes { border-color: var(--green); background: var(--green); color: var(--on-accent); }
 .value-no { color: var(--muted-ink); }
-.value-planned { border-color: var(--ink); background: var(--pink); color: var(--ink); }
+.value-planned { border-color: var(--pink); background: var(--pink); color: var(--on-accent); }
 .comparison-wrap > .demo-note { margin-top: 1rem; }
 
 .pricing-teaser { display: grid; gap: 2rem; align-items: end; margin-block: clamp(5rem, 10vw, 9rem); border: 2px solid var(--ink); border-radius: 10px; padding: clamp(1.5rem, 5vw, 3.5rem); background: var(--yellow); color: var(--ink); box-shadow: 8px 8px 0 var(--ink); }
@@ -1422,7 +1410,7 @@ body:has(.chat-layout-root) .flex.min-h-screen.flex-col > .flex-1 {
 .current-plan-card > span { margin-block: 0.5rem 1.2rem; font-size: 0.68rem; font-weight: 800; }
 .current-plan-card > .nb-btn,
 .current-plan-label { margin-top: auto; }
-.current-plan-label { border: 1.5px solid var(--ink); border-radius: 5px; padding: 0.5rem; background: var(--green); text-align: center; font-size: 0.7rem; font-weight: 900; }
+.current-plan-label { border: 1.5px solid var(--green); border-radius: 5px; padding: 0.5rem; background: var(--green); color: var(--on-accent); text-align: center; font-size: 0.7rem; font-weight: 900; }
 .pricing-disclosure { border: 2px solid var(--ink); border-radius: 9px; padding: clamp(1.4rem, 4vw, 2.5rem); background: var(--paper); }
 .pricing-disclosure h2 { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 950; letter-spacing: -0.045em; }
 .pricing-disclosure > div { display: grid; gap: 0.4rem; margin-top: 1.5rem; }
@@ -2202,19 +2190,16 @@ textarea:focus {
   background: #17191c !important;
 }
 
-.app-sidebar-mobile-nav,
 .app-sidebar-new,
 .app-sidebar-footer,
 .app-chat-header {
   border-color: var(--line) !important;
 }
 
-.app-sidebar-mobile-nav a,
 .app-conversation-row a {
   color: var(--muted-ink);
 }
 
-.app-sidebar-mobile-nav a:hover,
 .app-conversation-row a:hover {
   color: var(--ink);
 }
@@ -2229,7 +2214,7 @@ textarea:focus {
 }
 
 .app-conversation-nav > div > p {
-  color: var(--discreet, #71767e);
+  color: var(--muted-ink);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -2430,10 +2415,8 @@ body { background: var(--paper); }
 .nb-btn:active:not(:disabled) { transform: translateY(0); box-shadow: none; }
 .nb-btn.bg-yellow,
 .nb-btn.bg-blue,
-.primary-nav-cta { background: var(--yellow); color: #17191c; border-color: var(--yellow); }
+.primary-nav-cta { background: var(--yellow); color: var(--on-accent); border-color: var(--yellow); }
 .nb-btn.bg-card { background: var(--card); color: var(--ink); }
-.bg-blue { background-color: var(--yellow) !important; color: #17191c !important; }
-.bg-yellow { background-color: var(--yellow) !important; color: #17191c !important; }
 
 .ecosystem-header { border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(10px); }
 .ecosystem-nav-shell { min-height: 4.25rem; }
@@ -2932,7 +2915,6 @@ body.mobile-menu-open { overflow: hidden; }
   .docs-current,
   .docs-map { padding-block: clamp(4rem, 14vw, 5rem); }
   .table-scroll-hint { display: block; }
-  .responsive-table::after,
   .endpoint-table-wrap::after { content: "←  scroll  →"; position: sticky; left: 0.75rem; display: block; width: fit-content; margin: 0.5rem; color: var(--muted-ink); font-size: 0.75rem; }
   .legal-document { padding-inline: 1rem; }
   .legal-document table { display: block; overflow-x: auto; table-layout: auto; }
@@ -2950,4 +2932,448 @@ body.mobile-menu-open { overflow: hidden; }
   .nav-actions { gap: 0.25rem; }
   .password-control .nb-input { padding-right: 6.5rem; }
   .footer-nav { grid-template-columns: 1fr 1fr; }
+}
+
+/* ===========================================================================
+ * Couplage fond / encre, et surfaces d'état
+ *
+ * Les classes utilitaires `bg-*` ne posaient qu'un fond : un aplat clair
+ * héritait donc de l'encre claire du corps de page, ce qui rendait illisibles
+ * les en-têtes de tableau, les pastilles « Oui » ou les bandeaux d'erreur.
+ * Chaque fond décide désormais de son encre.
+ *
+ * - ambre (`bg-yellow` / `bg-blue`) : accent de marque, actions primaires ;
+ * - vert  (`bg-green`) : succès ;
+ * - rose  (`bg-pink`)  : alerte, arrêt, suppression.
+ *
+ * Les petits contrôles reçoivent l'aplat plein, les grandes surfaces un voile
+ * teinté : un bandeau d'erreur pleine largeur en rose saturé serait aussi
+ * agressif qu'illisible.
+ * ========================================================================= */
+
+.bg-yellow,
+.bg-blue {
+  background-color: var(--yellow) !important;
+  color: var(--on-accent) !important;
+}
+
+.bg-green {
+  background-color: color-mix(in srgb, var(--green) 20%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line)) !important;
+  color: var(--ink) !important;
+}
+
+.bg-pink {
+  background-color: color-mix(in srgb, var(--pink) 20%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--pink) 55%, var(--line)) !important;
+  color: var(--ink) !important;
+}
+
+/* Grandes surfaces : l'ambre plein deviendrait un pavé lumineux. */
+.nb-card.bg-yellow,
+.nb-card.bg-blue {
+  background-color: color-mix(in srgb, var(--yellow) 15%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--yellow) 45%, var(--line)) !important;
+  color: var(--ink) !important;
+}
+
+.hover\:bg-yellow:hover,
+.hover\:bg-blue:hover {
+  background-color: var(--yellow) !important;
+  color: var(--on-accent) !important;
+}
+
+.hover\:bg-green:hover {
+  background-color: color-mix(in srgb, var(--green) 24%, var(--card)) !important;
+  color: var(--ink) !important;
+}
+
+.hover\:bg-pink:hover,
+.hover\:bg-red:hover {
+  background-color: color-mix(in srgb, var(--pink) 24%, var(--card)) !important;
+  color: var(--ink) !important;
+}
+
+/* Encadrés d'information et d'erreur.
+ *
+ * Remplacent les blocs `bg-white/80` hérités du thème clair : posés sur un
+ * fond sombre, ils affichaient du texte clair sur un aplat presque blanc. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft-blue);
+  padding: 0.85rem 1rem;
+  color: var(--muted-ink);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.notice::before {
+  content: "i";
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--ink);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.notice-danger {
+  border-color: color-mix(in srgb, var(--pink) 55%, var(--line));
+  background: color-mix(in srgb, var(--pink) 16%, var(--card));
+  color: var(--ink);
+}
+
+.notice-danger::before {
+  content: "!";
+  background: var(--pink);
+  color: var(--on-accent);
+}
+
+.notice-success {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+  background: color-mix(in srgb, var(--green) 16%, var(--card));
+  color: var(--ink);
+}
+
+.notice-success::before {
+  content: "✓";
+  background: var(--green);
+  color: var(--on-accent);
+}
+
+.notice strong { color: var(--ink); font-weight: 700; }
+.notice a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Sur mobile, un bouton à largeur fixe posé à côté du texte réduisait celui-ci
+ * à trois mots par ligne et débordait de la carte : il passe à la ligne. */
+.notice { flex-wrap: wrap; }
+.notice > span { min-width: 12rem; flex: 1 1 12rem; }
+.notice .nb-btn { margin-left: auto; flex: 0 0 auto; }
+@media (max-width: 479.98px) {
+  .notice .nb-btn { width: 100%; margin-left: 0; }
+}
+
+/* ===========================================================================
+ * Espace de travail du chat
+ * ========================================================================= */
+
+.app-sidebar-brand {
+  min-height: 3.75rem;
+  border-color: var(--line) !important;
+}
+
+.app-sidebar-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 7px;
+  padding: 0.35rem 0.5rem;
+  margin-left: -0.5rem;
+  color: var(--muted-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.app-sidebar-home:hover { background: var(--soft-blue); color: var(--ink); }
+
+.app-sidebar-empty {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 1.25rem 0.75rem;
+  color: var(--muted-ink);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Solde / quota : information de facturation, pas une alerte. */
+.app-quota-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--yellow) 40%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--yellow) 12%, var(--card));
+  padding: 0.5rem 0.7rem;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.app-quota-badge:hover { background: color-mix(in srgb, var(--yellow) 20%, var(--card)); }
+
+.app-sidebar-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  margin-top: 0.6rem;
+}
+.app-sidebar-account a,
+.app-sidebar-account button {
+  border-radius: 6px;
+  padding: 0.3rem 0.45rem;
+  color: var(--muted-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-sidebar-account a:hover,
+.app-sidebar-account button:hover { background: var(--soft-blue); color: var(--ink); }
+
+.app-inline-action {
+  border-radius: 6px;
+  padding: 0.3rem 0.45rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.app-inline-action:hover { background: var(--soft-blue); }
+
+.app-start-steps .nb-flat { display: grid; gap: 0.5rem; align-content: start; }
+.app-step-number {
+  display: grid;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--yellow) 22%, var(--card));
+  color: var(--yellow);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.app-suggestion {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft-blue);
+  padding: 0.55rem 0.75rem;
+  color: var(--muted-ink);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.app-suggestion:hover {
+  border-color: color-mix(in srgb, var(--yellow) 50%, var(--line));
+  background: #2a2e33;
+  color: var(--ink);
+}
+/* Nombre impair de propositions : la dernière occupe la ligne entière plutôt
+ * que de laisser une demi-colonne vide. */
+.app-suggestions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Sélecteur de modèle : c'est le réglage le plus utilisé du composeur, il doit
+ * être nommé et cliquable, pas une pastille anonyme. */
+.app-model-field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+.app-model-field > label {
+  flex: 0 0 auto;
+  color: var(--muted-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.app-model-select {
+  min-width: 0;
+  max-width: min(60vw, 22rem);
+  border: 1px solid var(--line) !important;
+  border-radius: 7px;
+  background: #23262b !important;
+  color: var(--ink);
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-model-missing {
+  color: var(--red);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+/* ===========================================================================
+ * Tarifs : groupes de cartes et débordement des en-têtes
+ * ========================================================================= */
+
+.pinllm-plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 1.5rem;
+}
+
+.plan-grid {
+  display: grid;
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+/* L'offre disponible aujourd'hui n'a pas de concurrente à côté d'elle : une
+ * carte étirée sur toute la largeur mentirait sur son importance. */
+.plan-grid-current { max-width: 26rem; }
+
+@media (min-width: 768px) {
+  .plan-grid-planned { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Le prix de PinLLM Team (« 8–12 CHF/utilisateur/mois ») en `nowrap` élargissait
+ * l'en-tête au-delà de la carte et poussait la pastille de statut à
+ * l'extérieur. Le prix peut se replier, la pastille reste dans le cadre. */
+.pricing-card > header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.pricing-card > header > div { min-width: 0; flex: 1 1 12rem; }
+.pricing-card h2 { white-space: normal; text-wrap: balance; }
+.pricing-card h2 small { white-space: nowrap; }
+.pricing-card > header > .status-pill { flex: 0 0 auto; margin-top: 0.15rem; }
+
+.planned-plans-heading,
+.planned-only-label { max-width: 48rem; }
+.planned-only-label { margin-top: 0; border-top: 1px solid var(--line); padding-top: 2rem; }
+
+/* ===========================================================================
+ * Tableaux larges
+ *
+ * `.responsive-table table` imposait `min-width: 68rem`, exactement la largeur
+ * du conteneur de page : la dernière colonne était donc systématiquement
+ * coupée sur grand écran, et l'indice de défilement n'apparaissait qu'en
+ * dessous de 768 px. La largeur minimale correspond maintenant au contenu
+ * réel, et le dégradé de bord signale un débordement quand il y en a un.
+ * ========================================================================= */
+
+.responsive-table table { min-width: 44rem; }
+
+/* Les huit colonnes du catalogue ne tenaient pas dans la page : la dernière
+ * (« Gratuit ») restait coupée sur grand écran. Les en-têtes peuvent se
+ * replier sur deux lignes — seules les valeurs restent insécables — et la page
+ * du catalogue dispose d'une largeur propre. */
+.responsive-table th { white-space: normal; }
+.responsive-table td { white-space: nowrap; }
+.models-page { width: min(100% - 2rem, 76rem); }
+
+.responsive-table:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+/* `.pricing-disclosure` est une carte bordée qui portait aussi la classe
+ * `.marketing-section` : elle héritait de ses 7 rem de marge verticale de
+ * section, à l'intérieur du cadre, d'où le grand vide sous la liste. */
+.marketing-section.pricing-disclosure {
+  padding-block: clamp(1.4rem, 4vw, 2.5rem);
+}
+
+/* ===========================================================================
+ * Formulaires d'authentification
+ * ========================================================================= */
+
+.auth-shell .nb-card > * + * { margin-top: 0; }
+.auth-label { color: var(--muted-ink); font-weight: 650; text-transform: none; }
+
+/* Le bouton n'affiche plus qu'une icône : la réserve de 7 rem à droite du
+ * champ n'a plus lieu d'être. */
+.password-control .nb-input { padding-right: 2.75rem; }
+.password-toggle {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  right: 0.35rem;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+@media (max-width: 420px) {
+  .password-control .nb-input { padding-right: 2.75rem; }
+}
+
+.auth-shell .notice { width: 100%; }
+
+/* ===========================================================================
+ * Administration
+ * ========================================================================= */
+
+.admin-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 -1rem 2rem;
+  padding: 0 1rem 0.5rem;
+  overflow-x: auto;
+  scrollbar-color: var(--line) transparent;
+}
+
+.admin-tab {
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0.4rem 0.7rem;
+  color: var(--muted-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-tab:hover { background: var(--soft-blue); color: var(--ink); }
+.admin-tab[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--yellow) 45%, var(--line));
+  background: color-mix(in srgb, var(--yellow) 14%, var(--card));
+  color: var(--ink);
+}
+
+@media (min-width: 640px) {
+  .admin-tabs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; }
+}
+
+.admin-stat { display: grid; gap: 0.35rem; align-content: start; }
+.admin-stat-label {
+  color: var(--muted-ink);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.admin-stat-value {
+  font-family: var(--font-mono), monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.admin-empty {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 0.85rem;
+  color: var(--muted-ink);
+  font-size: 0.85rem;
+}
+
+/* ===========================================================================
+ * Utilitaires hérités du thème clair
+ * ========================================================================= */
+
+/* `border-ink` datait du vocabulaire néobrutaliste clair, où l'encre servait
+ * aussi de bordure. En thème sombre, `--ink` vaut #f2f2f2 : les en-têtes de
+ * tableaux et les séparateurs de l'admin s'affichaient en traits blancs pleins.
+ * Les variantes translucides (`border-ink/20`) restent inchangées : elles
+ * produisent déjà un filet discret. */
+.border-ink { border-color: var(--line); }
+
+/* Un texte secondaire posé sur un aplat ambre gardait le gris clair du thème
+ * (1:1 de contraste). Sur un aplat, « secondaire » veut dire encre atténuée. */
+.bg-yellow .text-muted,
+.bg-blue .text-muted {
+  color: color-mix(in srgb, var(--on-accent) 85%, var(--yellow));
 }
