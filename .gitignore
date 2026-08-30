@@ -40,6 +40,9 @@ yarn-error.log*
 # local agent tool state
 .codewhale/
 
+# uploaded PinLLM release binaries (see PINLLM_RELEASES_DIR)
+/.data/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

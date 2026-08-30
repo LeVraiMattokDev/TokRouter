@@ -18,6 +18,7 @@ import {
   apiKeys,
   creditClaimCodes,
   pinllmPlanEntitlements,
+  pinllmReleases,
 } from "@/db/schema";
 import { createApiKey, revokeApiKey, type ApiKeyFormat } from "./api-keys";
 import {
@@ -49,6 +50,12 @@ import {
   normalizeFeatureCodes,
   type PinllmEdition,
 } from "./pinllm-entitlements";
+import {
+  isPinllmReleasePlatform,
+  isValidReleaseVersion,
+  MAX_RELEASE_FILE_BYTES,
+  storeReleaseFile,
+} from "./pinllm-releases";
 
 async function requireAdmin() {
   if (!(await isAdmin())) throw new Error("FORBIDDEN");
@@ -111,6 +118,63 @@ export async function savePinllmPlanEntitlementAction(input: {
 
   revalidatePath("/admin/pinllm-entitlements");
   revalidatePath("/admin/plans");
+}
+
+// ---------------------------------------------------------------------------
+// Admin — versions PinLLM (auto-update)
+// ---------------------------------------------------------------------------
+
+export async function uploadPinllmReleaseAction(formData: FormData) {
+  await requireAdmin();
+  const admin = await getSession();
+
+  const platform = String(formData.get("platform") ?? "");
+  const version = String(formData.get("version") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+  const signature = String(formData.get("signature") ?? "").trim();
+  const file = formData.get("file");
+
+  if (!isPinllmReleasePlatform(platform)) throw new Error("Plateforme invalide.");
+  if (!isValidReleaseVersion(version)) throw new Error("Numéro de version invalide (attendu: 1.2.3).");
+  if (!signature) throw new Error("La signature (.sig) est requise.");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Fichier d'installation requis.");
+  if (file.size > MAX_RELEASE_FILE_BYTES) {
+    throw new Error(`Fichier trop volumineux (max ${Math.floor(MAX_RELEASE_FILE_BYTES / (1024 * 1024))} Mo).`);
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const stored = await storeReleaseFile(platform, file.name, buffer);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(pinllmReleases)
+      .set({ active: false })
+      .where(and(eq(pinllmReleases.platform, platform), eq(pinllmReleases.active, true)));
+
+    await tx.insert(pinllmReleases).values({
+      platform,
+      version,
+      notes,
+      fileName: stored.fileName,
+      storageKey: stored.storageKey,
+      fileSize: stored.fileSize,
+      signature,
+      active: true,
+      createdBy: admin?.user.id ?? null,
+    });
+  });
+
+  revalidatePath("/admin/pinllm-updates");
+}
+
+/** Retire une version publiée sans en republier une autre (rollback d'urgence). */
+export async function deactivatePinllmReleaseAction(releaseId: string) {
+  await requireAdmin();
+  await db
+    .update(pinllmReleases)
+    .set({ active: false })
+    .where(eq(pinllmReleases.id, releaseId));
+  revalidatePath("/admin/pinllm-updates");
 }
 
 // ---------------------------------------------------------------------------

@@ -100,3 +100,13 @@ Avant d'activer l'intégration PinLLM, appliquez
 `npm run db:push`. Configurez ensuite au moins une clé Ed25519 et créez un
 mapping explicite dans **Admin → PinLLM**. Un plan TokRouter sans mapping ne
 donne aucun droit PinLLM.
+
+## Mises à jour PinLLM
+
+Appliquez `migrations/20260830_pinllm_releases.sql` (ou `npm run db:push`).
+Les installeurs uploadés depuis **Admin → PinLLM · Updates** sont écrits sur
+disque local sous `PINLLM_RELEASES_DIR` (par défaut `./.data/pinllm-releases`
+relatif au cwd du process). Ce dossier n'est pas dans `public/` — il doit
+survivre aux déploiements (ne pas le vider lors d'un `git checkout`/rebuild) et
+avoir assez d'espace disque pour l'historique des versions. Voir
+`docs/pinllm-updates.md`.

@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: TokRouter PinLLM Updates API
+  version: '1'
+  description: Public, unauthenticated auto-update manifest and binary distribution for the PinLLM desktop client. No account, billing, or entitlement data.
+paths:
+  /api/v1/pinllm/updates/latest.json:
+    get:
+      summary: Get the update manifest consumed by tauri-plugin-updater
+      parameters:
+        - name: target
+          in: query
+          required: true
+          schema: { type: string, example: windows }
+        - name: arch
+          in: query
+          required: true
+          schema: { type: string, example: x86_64 }
+        - name: current_version
+          in: query
+          required: true
+          schema: { type: string, example: '0.1.0' }
+      responses:
+        '200':
+          description: A newer version is available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateManifest'
+        '204':
+          description: No update available for this target/arch/current_version
+        '429':
+          description: Rate limited (independent per-IP limit)
+  /api/v1/pinllm/updates/download/{id}:
+    get:
+      summary: Download a release binary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Binary stream
+          content:
+            application/octet-stream: {}
+        '404':
+          description: Unknown release id or missing file on disk
+components:
+  schemas:
+    UpdateManifest:
+      type: object
+      required: [version, notes, pub_date, url, signature]
+      properties:
+        version: { type: string, example: '0.2.0' }
+        notes: { type: string }
+        pub_date: { type: string, format: date-time }
+        url: { type: string, format: uri }
+        signature:
+          type: string
+          description: Raw content of the .sig file produced by the Tauri signer for this artifact

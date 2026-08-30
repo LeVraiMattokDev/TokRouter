@@ -31,6 +31,7 @@ export default async function AdminLayout({
     ["/admin/models", t("models")],
     ["/admin/providers", t("providers")],
     ["/admin/pinllm-entitlements", "PinLLM"],
+    ["/admin/pinllm-updates", "PinLLM · Updates"],
     ["/admin/docs", t("documentation")],
     ["/admin/plans", t("plans")],
     ["/admin/claim-codes", t("claimCodes")],
