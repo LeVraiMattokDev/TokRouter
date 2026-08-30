@@ -303,19 +303,29 @@ export function ChatShell({
   return (
     <div className="app-chat-shell h-full flex flex-col">
       <header className="app-chat-header flex items-center gap-3 border-b-2 border-ink bg-card px-3 py-2.5 sm:px-4 sm:py-3">
-        <label
-          htmlFor="sidebar-toggle"
+        <button
+          type="button"
           aria-label={t("openMenu")}
           className="lg:!hidden nb-btn bg-yellow px-3 py-1.5 cursor-pointer font-bold shrink-0"
+          onClick={() => {
+            const toggle = document.getElementById("sidebar-toggle") as HTMLInputElement | null;
+            if (toggle) toggle.checked = !toggle.checked;
+          }}
         >
           ☰
-        </label>
+        </button>
         <p className="min-w-0 flex-1 truncate text-sm font-black sm:text-base">
           {title || t("newChat")}
         </p>
       </header>
 
-      <div className="app-chat-scroll flex-1 overflow-y-auto">
+      <div
+        className="app-chat-scroll flex-1 overflow-y-auto"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
+        aria-busy={streaming}
+      >
         {messages.length === 0 ? (
           <div className="app-chat-empty h-full flex flex-col items-center justify-center px-4 py-8 text-center">
             <div className="w-full max-w-xl">
@@ -387,7 +397,9 @@ export function ChatShell({
                         />
                       </>
                     ) : (
-                      <span className="thinking-bubble" />
+                      <span className="thinking-bubble" role="status">
+                        <span className="sr-only">{t("thinking")}</span>
+                      </span>
                     )}
                     </div>
                   </div>
@@ -402,7 +414,7 @@ export function ChatShell({
 
       <footer className="app-chat-composer-region bg-paper px-3 pb-3 pt-2 sm:px-4 sm:pb-4">
         {error && (
-          <div className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-bold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div role="alert" className="max-w-3xl mx-auto mb-3 nb-flat bg-pink px-4 py-2.5 text-sm font-bold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span>{error}</span>
             {(errorCode === "daily_limit_reached" || errorCode === "insufficient_credits" || errorCode === "subscription_required" || errorCode === "message_too_long") && (
               <Link

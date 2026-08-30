@@ -32,6 +32,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicKeySet'
+  /api/v1/pinllm/permissions:
+    get:
+      summary: Authorize a sensitive local PinLLM tool action
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: capability
+          in: query
+          required: true
+          schema: { type: string, const: local_tools }
+        - name: action
+          in: query
+          required: true
+          schema: { type: string, enum: [create_file, edit_file, apply_patch, move_path, delete_path, execute_command, git_commit, plugin_tool] }
+      responses:
+        '200':
+          description: Permission decision. The request never includes a path, command, or workspace content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolPermission'
+        '401':
+          $ref: '#/components/responses/InvalidApiKey'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: Permission service unavailable. Clients must deny the sensitive action.
 components:
   securitySchemes:
     bearerAuth:
@@ -90,6 +117,14 @@ components:
               keyId: { type: string }
               algorithm: { type: string, const: Ed25519 }
               publicKey: { type: string, description: base64url raw Ed25519 public key, JWK x value }
+    ToolPermission:
+      type: object
+      required: [contractVersion, allowed, expiresAt, reasonCode]
+      properties:
+        contractVersion: { type: integer, const: 1 }
+        allowed: { type: boolean }
+        expiresAt: { type: integer, format: int64, description: Unix milliseconds }
+        reasonCode: { type: string, enum: [pin_code_entitled, pin_code_not_entitled] }
     OpenAIError:
       type: object
       properties:

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/lib/session";
 import { AccountDropdown } from "@/components/account-dropdown";
+import { LocaleSwitch } from "@/components/locale-switch";
 import { GITHUB_URL } from "@/lib/product-marketing";
 
 export async function Header({ locale }: { locale: string }) {
@@ -52,17 +53,17 @@ export async function Header({ locale }: { locale: string }) {
             </div>
           </details>
           <details className="nav-popover">
-            <summary>Developers<span aria-hidden="true">⌄</span></summary>
+            <summary>{fr ? "Développeurs" : "Developers"}<span aria-hidden="true">⌄</span></summary>
             <div className="nav-popover-panel">
               {developerLinks.map(([href, label]) => <Link href={href} key={href}>{label}</Link>)}
             </div>
           </details>
-          <Link href="/pricing" className="nav-direct-link">Pricing</Link>
+          <Link href="/pricing" className="nav-direct-link">{fr ? "Tarifs" : "Pricing"}</Link>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="nav-direct-link">GitHub<span className="sr-only"> opens in a new tab</span></a>
         </nav>
 
         <div className="nav-actions">
-          <Link href="/" locale={locale === "fr" ? "en" : "fr"} className="locale-switch" aria-label={fr ? "Switch to English" : "Passer en français"}>{fr ? "EN" : "FR"}</Link>
+          <LocaleSwitch locale={locale} />
           <Link href="/chat" className="nb-btn bg-blue primary-nav-cta">{fr ? "Essayer le chat" : "Try the chat"}</Link>
           {session ? (
             <AccountDropdown isAdmin={session.user.role === "admin"} translations={{ account: tNav("account"), settings: tNav("settings"), admin: tNav("admin"), logout: tNav("logout") }} />
@@ -72,8 +73,9 @@ export async function Header({ locale }: { locale: string }) {
           <details className="mobile-nav">
             <summary aria-label={fr ? "Ouvrir le menu" : "Open menu"}>Menu</summary>
             <div>
-              {[...productLinks.map(([href, label]) => [href, label] as const), ...solutionLinks, ...developerLinks, ["/pricing", "Pricing"] as const].map(([href, label]) => <Link href={href} key={`${href}-${label}`}>{label}</Link>)}
+              {[...productLinks.map(([href, label]) => [href, label] as const), ...solutionLinks, ...developerLinks, ["/pricing", fr ? "Tarifs" : "Pricing"] as const].map(([href, label]) => <Link href={href} key={`${href}-${label}`}>{label}</Link>)}
               <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub ↗</a>
+              {!session && <Link href="/login">{tNav("login")}</Link>}
               {!session && <Link href="/register" className="bg-yellow">{fr ? "Créer un compte" : "Create account"}</Link>}
             </div>
           </details>

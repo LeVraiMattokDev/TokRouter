@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 const scenarios = {
   en: [
@@ -24,6 +24,7 @@ const profiles = ["Auto", "Fast", "Balanced", "Best", "Cheap", "Code", "Research
 export function AutoModelDemo({ locale }: { locale: string }) {
   const language = locale === "fr" ? "fr" : "en";
   const [selected, setSelected] = useState(0);
+  const id = useId();
   const current = scenarios[language][selected];
 
   return (
@@ -34,14 +35,37 @@ export function AutoModelDemo({ locale }: { locale: string }) {
             key={scenario.task}
             type="button"
             role="tab"
+            id={`${id}-tab-${index}`}
+            aria-controls={`${id}-panel`}
             aria-selected={selected === index}
+            tabIndex={selected === index ? 0 : -1}
             onClick={() => setSelected(index)}
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              const last = scenarios[language].length - 1;
+              const next = event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? last
+                  : event.key === 'ArrowRight'
+                    ? (index + 1) % (last + 1)
+                    : (index - 1 + last + 1) % (last + 1);
+              setSelected(next);
+              const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+              tabs?.[next]?.focus();
+            }}
           >
             {scenario.task}
           </button>
         ))}
       </div>
-      <div className="auto-demo-panel" role="tabpanel">
+      <div
+        className="auto-demo-panel"
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-tab-${selected}`}
+      >
         <div className="auto-prompt-card">
           <span className="routing-label">Prompt</span>
           <strong>{current.detail}</strong>

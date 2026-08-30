@@ -12,12 +12,12 @@ export function Footer({ locale }: { locale: string }) {
       links: [["/pinllm", "PinLLM"], ["/tokrouter", "TokRouter"], ["/pincode", "PinCode"], ["/models", fr ? "Modèles" : "Models"]],
     },
     {
-      title: "Developers",
+      title: fr ? "Développeurs" : "Developers",
       links: [["/developers", fr ? "Vue développeur" : "Developer overview"], ["/docs", "Documentation"], ["/developers#api", "API"], ["/developers#mcp", "MCP"]],
     },
     {
       title: fr ? "Entreprise" : "Company",
-      links: [["/pricing", "Pricing"], ["/teams", "Teams"], ["/about", fr ? "À propos" : "About"], ["/changelog", "Changelog"], ["/status", "Status"]],
+      links: [["/pricing", fr ? "Tarifs" : "Pricing"], ["/teams", fr ? "Équipes" : "Teams"], ["/about", fr ? "À propos" : "About"], ["/changelog", fr ? "Journal des versions" : "Changelog"], ["/status", fr ? "Statut" : "Status"]],
     },
     {
       title: fr ? "Confiance" : "Trust",
@@ -44,7 +44,7 @@ export function Footer({ locale }: { locale: string }) {
       </div>
       <div className="footer-legal-row">
         <p>© 2026 PinStudio. TokRouter + PinLLM.</p>
-        <p>One AI workspace. Every model.</p>
+        <p>{fr ? "Un espace de travail, plusieurs modèles." : "One workspace, multiple models."}</p>
         <a href="mailto:contact@mattok.ch">contact@mattok.ch</a>
       </div>
     </footer>

@@ -16,11 +16,17 @@ export type DocumentationFile = {
 };
 
 export function parseFrontmatter(source: string) {
-  if (!source.startsWith("---\n")) return { metadata: {} as Record<string, unknown>, content: source };
-  const end = source.indexOf("\n---\n", 4);
-  if (end === -1) return { metadata: {} as Record<string, unknown>, content: source };
+  // Les guides peuvent venir de Git avec des fins de ligne LF ou CRLF.
+  // Normaliser ici garde le parseur, le tri par langue et les résumés stables
+  // quel que soit l'OS qui a créé le fichier.
+  const normalized = source.replace(/\r\n?/g, "\n");
+  if (!normalized.startsWith("---\n")) {
+    return { metadata: {} as Record<string, unknown>, content: normalized };
+  }
+  const end = normalized.indexOf("\n---\n", 4);
+  if (end === -1) return { metadata: {} as Record<string, unknown>, content: normalized };
   const metadata: Record<string, unknown> = {};
-  for (const line of source.slice(4, end).split("\n")) {
+  for (const line of normalized.slice(4, end).split("\n")) {
     const separator = line.indexOf(":");
     if (separator === -1) continue;
     const key = line.slice(0, separator).trim();
@@ -30,7 +36,7 @@ export function parseFrontmatter(source: string) {
     // à une chaîne littérale ensuite (voir `metadataBoolean`).
     try { metadata[key] = JSON.parse(value); } catch { metadata[key] = value; }
   }
-  return { metadata, content: source.slice(end + 5).trimStart() };
+  return { metadata, content: normalized.slice(end + 5).trimStart() };
 }
 
 /** Lit un champ de frontmatter comme booléen, qu'il ait été parsé en `false`

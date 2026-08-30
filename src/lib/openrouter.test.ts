@@ -1,10 +1,36 @@
 import { describe, expect, it } from "vitest";
 import {
+  customModelNeedsExplicitPricing,
   estimateDisplayRates,
   supportsImageInput,
   supportsReasoning,
   supportsToolCalling,
 } from "./openrouter";
+
+describe("custom provider billing preflight", () => {
+  it("requires an explicit price before a custom provider can be called", () => {
+    expect(customModelNeedsExplicitPricing({
+      providerId: "provider-id",
+      promptCreditPrice: null,
+      completionCreditPrice: null,
+    })).toBe(true);
+    expect(customModelNeedsExplicitPricing({
+      providerId: "provider-id",
+      promptCreditPrice: "1.25",
+      completionCreditPrice: null,
+    })).toBe(true);
+    expect(customModelNeedsExplicitPricing({
+      providerId: "provider-id",
+      promptCreditPrice: "1.25",
+      completionCreditPrice: "4.5",
+    })).toBe(false);
+    expect(customModelNeedsExplicitPricing({
+      providerId: null,
+      promptCreditPrice: null,
+      completionCreditPrice: null,
+    })).toBe(false);
+  });
+});
 
 describe("estimateDisplayRates", () => {
   it("applies the margin on the catalog price when no custom price is set", () => {

@@ -15,6 +15,14 @@ describe("parseFrontmatter", () => {
     expect(metadata).toEqual({});
     expect(content).toBe("# Just a doc\n");
   });
+
+  it("parses CRLF frontmatter without leaking metadata into the summary", () => {
+    const { metadata, content } = parseFrontmatter(
+      '---\r\ntitle: "Getting started"\r\nlocale: "en"\r\norder: 3\r\n---\r\n\r\n# Getting started\r\n',
+    );
+    expect(metadata).toMatchObject({ title: "Getting started", locale: "en", order: 3 });
+    expect(content).toBe("# Getting started\n");
+  });
 });
 
 describe("metadataBoolean (regression: admin unpublishing a doc must actually unpublish it)", () => {
