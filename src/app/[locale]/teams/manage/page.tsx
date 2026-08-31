@@ -36,6 +36,17 @@ function monthLabel(month: string, locale: string): string {
   });
 }
 
+/** « 2026-08-30 » → « 30 août », sans l'année : la fenêtre fait 30 jours. */
+function dayLabel(day: string, locale: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  if (!year || !month || !date) return day;
+  return new Date(Date.UTC(year, month - 1, date)).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
 export default async function TeamManagePage({
   searchParams,
 }: {
@@ -163,6 +174,8 @@ export default async function TeamManagePage({
     <TeamStats
       spentThisMonth={formatNumber(stats.spentThisMonth, locale, 2)}
       requestsThisMonth={formatNumber(stats.requestsThisMonth, locale, 0)}
+      activeMembersLabel={`${formatNumber(stats.totals.activeMembers, locale, 0)} / ${formatNumber(stats.memberCount, locale, 0)}`}
+      avgCostLabel={formatNumber(stats.avgCreditsPerRequest, locale, 3)}
       byMember={stats.byMember.map((m) => ({
         userId: m.userId,
         name: m.name,
@@ -171,6 +184,31 @@ export default async function TeamManagePage({
         spentLabel: formatNumber(m.spent, locale, 2),
         requests: m.requests,
         requestsLabel: formatNumber(m.requests, locale, 0),
+        lastActiveLabel: m.lastActiveAt
+          ? m.lastActiveAt.toLocaleDateString(locale, { day: "numeric", month: "short" })
+          : t("neverActive"),
+      }))}
+      byDay={stats.byDay.map((d) => ({
+        day: d.day,
+        dayLabel: dayLabel(d.day, locale),
+        requests: d.requests,
+        creditsLabel: formatNumber(d.credits, locale, 2),
+      }))}
+      bySource={stats.bySource.map((s) => ({
+        source: s.source,
+        label: s.source === "api" ? t("sourceApi") : t("sourceWeb"),
+        requests: s.requests,
+        requestsLabel: formatNumber(s.requests, locale, 0),
+      }))}
+      idle={stats.idle.map((m) => ({
+        userId: m.userId,
+        name: m.name,
+        email: m.email,
+        joinedLabel: m.joinedAt.toLocaleDateString(locale, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
       }))}
       byModel={stats.byModel.map((m) => ({
         modelId: m.modelId,
@@ -187,6 +225,14 @@ export default async function TeamManagePage({
       }))}
       labels={{
         statsHeading: t("statsHeading"),
+        statActiveMembers: t("statActiveMembers"),
+        statAvgCost: t("statAvgCost"),
+        statsActivity: t("statsActivity"),
+        statsSource: t("statsSource"),
+        statsIdle: t("statsIdle"),
+        statsIdleHint: t("statsIdleHint"),
+        colLastActive: t("colLastActive"),
+        colDay: t("colDay"),
         statsHint: t("statsHint"),
         statsEmpty: t("statsEmpty"),
         statSpent: t("statSpent"),

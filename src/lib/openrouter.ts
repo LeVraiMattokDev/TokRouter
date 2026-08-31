@@ -447,16 +447,7 @@ export async function recordUsageAndDebit(opts: {
   const { userId, apiKeyId, source, modelId, usage } = opts;
   const costUsd = usage.cost ?? 0;
   const credits = await calculateCredits(modelId, usage);
-  await db.insert(usageRecords).values({
-    userId,
-    modelId,
-    apiKeyId: apiKeyId ?? null,
-    source,
-    promptTokens: usage.prompt_tokens ?? 0,
-    completionTokens: usage.completion_tokens ?? 0,
-    costUsd: costUsd.toFixed(10),
-    creditsCharged: credits.toFixed(8),
-  });
+
   // Un accès "gratuit" (non payant, modèle marqué accès gratuit) reste
   // gratuit. Toute autre situation (abonné ou crédits disponibles) débite
   // le solde, y compris sur un modèle à accès gratuit consommé par un
@@ -474,7 +465,23 @@ export async function recordUsageAndDebit(opts: {
 
   // Le payeur est redéterminé selon la même règle que le contrôle d'accès,
   // pour que la cagnotte débitée soit celle qui a autorisé la requête.
+  //
+  // Il est résolu **avant** d'écrire la ligne d'usage : c'est elle qui porte
+  // l'équipe payeuse, et c'est ce qui rend la consommation d'équipe mesurable
+  // sans la confondre avec l'activité personnelle des mêmes personnes.
   const account = await resolveSpendingAccount(userId, isPaying);
+
+  await db.insert(usageRecords).values({
+    userId,
+    teamId: account.kind === "team" ? account.teamId : null,
+    modelId,
+    apiKeyId: apiKeyId ?? null,
+    source,
+    promptTokens: usage.prompt_tokens ?? 0,
+    completionTokens: usage.completion_tokens ?? 0,
+    costUsd: costUsd.toFixed(10),
+    creditsCharged: credits.toFixed(8),
+  });
 
   if (account.kind === "team") {
     await debitTeamCredits({

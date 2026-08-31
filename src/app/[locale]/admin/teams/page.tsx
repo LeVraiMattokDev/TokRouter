@@ -6,6 +6,11 @@ import { formatNumber } from "@/lib/numbers";
 import { isTeamActive } from "@/lib/teams";
 import { AdminTeamsManager } from "@/components/admin/teams-manager";
 import { TeamApplicationsManager } from "@/components/admin/team-applications-manager";
+import { AdminTeamsUsage } from "@/components/admin/teams-usage";
+import { teamsOverview } from "@/lib/team-stats";
+
+/** Même fenêtre que le panneau des équipes, pour que les chiffres se comparent. */
+const USAGE_WINDOW_DAYS = 30;
 
 export default async function AdminTeamsPage() {
   const locale = await getLocale();
@@ -60,8 +65,42 @@ export default async function AdminTeamsPage() {
     .orderBy(desc(teamApplications.createdAt))
     .limit(50);
 
+  const usage = await teamsOverview(USAGE_WINDOW_DAYS);
+
   return (
     <div className="space-y-8">
+      <div>
+        <h2 className="text-xl font-semibold">Utilisation des équipes</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted">
+          Ce que les équipes consomment réellement, sur {USAGE_WINDOW_DAYS} jours. Seules
+          les requêtes payées par la cagnotte d’une équipe sont comptées : la
+          consommation personnelle de ses membres n’en fait pas partie. Cliquer sur une
+          équipe ouvre son détail.
+        </p>
+        <div className="mt-4">
+          <AdminTeamsUsage
+            windowDays={USAGE_WINDOW_DAYS}
+            rows={usage.map((u) => ({
+              teamId: u.teamId,
+              name: u.name,
+              status: u.status,
+              balance: formatNumber(u.creditBalance, locale, 2),
+              seats: u.seats,
+              memberCount: u.memberCount,
+              activeMembers: u.activeMembers,
+              requests: u.requests,
+              requestsLabel: formatNumber(u.requests, locale, 0),
+              credits: u.credits,
+              creditsLabel: formatNumber(u.credits, locale, 2),
+              lastActiveLabel: u.lastActiveAt
+                ? u.lastActiveAt.toLocaleDateString(locale, { day: "numeric", month: "short" })
+                : "jamais",
+              href: `/admin/teams/${u.teamId}`,
+            }))}
+          />
+        </div>
+      </div>
+
       <div>
         <h2 className="text-xl font-semibold">Demandes d’ouverture</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted">
