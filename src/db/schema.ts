@@ -114,6 +114,17 @@ export const plans = pgTable("plans", {
   stripePriceId: text("stripe_price_id").notNull(),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
+  /**
+   * `individual` : abonnement personnel, une souscription par personne.
+   * `team` : offre d'équipe. `priceCents` et `creditsPerMonth` s'entendent
+   * alors **par siège**, et la quantité Stripe suit le nombre de membres.
+   *
+   * Un seul catalogue plutôt que deux tables : les deux sortes de plan
+   * partagent produit Stripe, marge, crédits et — surtout — le mapping de
+   * droits PinLLM déjà versionné dans `pinllm_plan_entitlements`. Une offre
+   * d'équipe y déclare simplement l'édition `team`.
+   */
+  kind: text("kind").notNull().default("individual"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -135,6 +146,124 @@ export const subscriptions = pgTable(
   (t) => [index("subscriptions_user_idx").on(t.userId)],
 );
 
+// ---------------------------------------------------------------------------
+// Équipes
+// ---------------------------------------------------------------------------
+
+/**
+ * Une équipe est l'unité de facturation ET de consommation : elle porte son
+ * propre abonnement Stripe, facturé au siège, et une cagnotte de crédits
+ * commune où puisent ses membres.
+ *
+ * La cagnotte vit ici plutôt que d'être répartie sur les membres : un crédit
+ * alloué nominativement à quelqu'un qui part en vacances est un crédit perdu
+ * pour l'équipe. Le contrôle passe par un plafond mensuel facultatif par
+ * membre (`teamMembers.monthlyCapCredits`), qui limite sans immobiliser.
+ */
+export const teams = pgTable(
+  "teams",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    planId: uuid("plan_id").references(() => plans.id),
+    stripeCustomerId: text("stripe_customer_id"),
+    stripeSubscriptionId: text("stripe_subscription_id").unique(),
+    // active | past_due | canceled | inactive — miroir de l'abonnement Stripe.
+    status: text("status").notNull().default("inactive"),
+    currentPeriodEnd: timestamp("current_period_end"),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    /**
+     * Sièges facturés. Tenu à jour depuis le nombre de membres : c'est la
+     * quantité envoyée à Stripe, et la source de vérité reste la table
+     * `team_members` (voir `syncTeamSeats`).
+     */
+    seats: integer("seats").notNull().default(1),
+    creditBalance: numeric("credit_balance", { precision: 16, scale: 8 })
+      .notNull()
+      .default("0"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("teams_owner_idx").on(t.ownerId)],
+);
+
+/**
+ * Appartenance et rôle. Le vocabulaire est celui de PinLLM (`Owner`, `Admin`,
+ * `Member`, `Viewer`) pour qu'un rôle ne change pas de nom entre le site et
+ * l'application.
+ */
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member"), // owner | admin | member | viewer
+    /** Plafond mensuel de consommation, en crédits. `null` = pas de plafond. */
+    monthlyCapCredits: numeric("monthly_cap_credits", { precision: 16, scale: 8 }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    // Une personne n'appartient qu'une fois à une équipe donnée.
+    uniqueIndex("team_members_team_user_idx").on(t.teamId, t.userId),
+    // Une personne n'appartient qu'à une seule équipe : la facturation et la
+    // cagnotte deviendraient ambiguës autrement (quelle équipe débiter ?).
+    uniqueIndex("team_members_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * Invitation par lien à usage unique. Le code n'est jamais stocké en clair —
+ * même discipline que les clés API : la base seule ne doit pas permettre de
+ * rejoindre une équipe.
+ */
+export const teamInvites = pgTable(
+  "team_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull().unique(),
+    codePrefix: text("code_prefix").notNull(),
+    role: text("role").notNull().default("member"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at").notNull(),
+    usedAt: timestamp("used_at"),
+    usedBy: text("used_by").references(() => user.id, { onDelete: "set null" }),
+    revokedAt: timestamp("revoked_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("team_invites_team_idx").on(t.teamId, t.createdAt)],
+);
+
+/**
+ * Journal d'audit d'équipe (feature code `auditLogs`). Ne consigne que des
+ * actions d'administration — jamais de contenu de conversation.
+ */
+export const teamAuditLogs = pgTable(
+  "team_audit_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    /** Cible lisible (e-mail d'un membre, nom d'un plan), jamais un secret. */
+    target: text("target"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("team_audit_team_idx").on(t.teamId, t.createdAt)],
+);
+
 // Ledger de crédits : chaque mouvement (grant, usage, ajustement) est tracé.
 export const creditTransactions = pgTable(
   "credit_transactions",
@@ -143,6 +272,14 @@ export const creditTransactions = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /**
+     * Renseigné quand le mouvement porte sur la cagnotte d'une équipe. Le
+     * ledger reste unique : une écriture d'équipe garde son `userId`, ce qui
+     * permet à la fois de débiter le solde commun et de savoir qui a
+     * consommé — c'est ce qui rend le plafond mensuel par membre calculable
+     * sans table d'usage parallèle.
+     */
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "cascade" }),
     // Positif = crédit, négatif = débit
     amount: numeric("amount", { precision: 16, scale: 8 }).notNull(),
     type: text("type").notNull(), // grant | usage | adjustment
@@ -151,7 +288,12 @@ export const creditTransactions = pgTable(
     ref: text("ref").unique(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("credit_tx_user_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("credit_tx_user_idx").on(t.userId, t.createdAt),
+    index("credit_tx_team_idx").on(t.teamId, t.createdAt),
+    // Le plafond par membre se lit sur (équipe, membre, période).
+    index("credit_tx_team_member_idx").on(t.teamId, t.userId, t.createdAt),
+  ],
 );
 
 // ---------------------------------------------------------------------------
