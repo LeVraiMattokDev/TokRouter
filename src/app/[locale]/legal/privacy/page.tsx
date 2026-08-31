@@ -345,8 +345,8 @@ export default async function PrivacyPage({
         </h2>
         <p>
           {isFr
-            ? "TokRouter met en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données : chiffrement TLS en transit, hachage des mots de passe (bcrypt), accès restreint aux données, surveillance continue. En cas de violation de données à risque, nous vous notifierons ainsi qu'à la CNIL dans les 72 heures."
-            : "TokRouter implements appropriate technical and organizational measures to protect your data: TLS encryption in transit, password hashing (bcrypt), restricted data access, continuous monitoring. In case of a high-risk data breach, we will notify you and the relevant supervisory authority within 72 hours."}
+            ? "TokRouter met en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données : chiffrement TLS en transit, hachage des mots de passe (scrypt), accès restreint aux données, surveillance continue. En cas de violation de données à risque, nous vous notifierons ainsi qu'à la CNIL dans les 72 heures."
+            : "TokRouter implements appropriate technical and organizational measures to protect your data: TLS encryption in transit, password hashing (scrypt), restricted data access, continuous monitoring. In case of a high-risk data breach, we will notify you and the relevant supervisory authority within 72 hours."}
         </p>
       </section>
 

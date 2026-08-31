@@ -4,6 +4,51 @@ import { usageRecords } from "@/db/schema";
 import { getAccessStatus } from "./session";
 import { getFreeTierCharLimit, getFreeTierMsgLimit } from "./settings";
 
+function charLimitError(charLimit: number, format: "openai" | "anthropic" | "web") {
+  const errorMsg =
+    format === "web"
+      ? `Message trop long. La version gratuite est limitée à ${charLimit} caractères.`
+      : `Message too long. The free tier is limited to ${charLimit} characters.`;
+  if (format === "anthropic") {
+    return import("./anthropic-compat").then(({ anthropicError }) =>
+      anthropicError(400, "invalid_request_error", errorMsg),
+    );
+  }
+  return import("./openrouter").then(({ openAiError }) =>
+    openAiError(400, errorMsg, "message_too_long"),
+  );
+}
+
+/**
+ * Applique la limite de caractères de la version gratuite au prompt **complet**,
+ * pièces jointes comprises.
+ *
+ * `checkFreeTierLimits` s'exécute avant l'extraction des fichiers et ne peut
+ * donc mesurer que le texte saisi. Or le texte extrait des pièces jointes est
+ * concaténé au même prompt : à raison de 8 fichiers et 80 000 caractères
+ * extraits chacun, un message « vide » accompagné de fichiers atteignait 640 000
+ * caractères, soit plusieurs centaines de fois la limite annoncée — et sur un
+ * modèle en accès gratuit, sans le moindre débit. La limite ne tenait que tant
+ * qu'on n'y joignait rien.
+ *
+ * Ce second contrôle a lieu après extraction, quand la taille réelle est enfin
+ * connue. Il ne compte pas de message supplémentaire : le quota journalier
+ * reste celui vérifié en amont.
+ */
+export async function checkFreeTierPromptLength(
+  userId: string,
+  prompt: string,
+  format: "openai" | "anthropic" | "web" = "web",
+): Promise<Response | null> {
+  const { isPaying } = await getAccessStatus(userId);
+  const { hasFunding } = await import("./teams");
+  if (await hasFunding(userId, isPaying)) return null;
+
+  const charLimit = await getFreeTierCharLimit();
+  if (prompt.length > charLimit) return charLimitError(charLimit, format);
+  return null;
+}
+
 /**
  * Checks if the user is on the free tier (not subscribed AND no credit
  * balance). If so, enforces the configurable messages/day limit and

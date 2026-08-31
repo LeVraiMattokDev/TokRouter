@@ -9,6 +9,7 @@ import {
 import { db } from "@/db";
 import { conversations, usageRecords } from "@/db/schema";
 import { groupConversationsByDate } from "@/lib/dates";
+import { getFreeTierMsgLimit } from "@/lib/settings";
 import { Link, redirect } from "@/i18n/navigation";
 import {
   getAccessStatus,
@@ -48,7 +49,13 @@ export default async function ChatLayout({
   // l'équipe paie serait faux, et l'inviterait à s'abonner pour rien.
   const funding = await resolveSpendingAccount(userId, isPaying);
 
-  let freeTierMsgsLeft = 5;
+  // La limite vient du réglage d'administration, jamais d'une constante : elle
+  // était écrite « 5 » en dur ici alors que `checkFreeTierLimits` applique
+  // `getFreeTierMsgLimit()`. Dès que l'admin changeait la valeur, le compteur
+  // affiché et la limite réellement appliquée divergeaient — l'interface
+  // annonçant des messages restants que le serveur refusait, ou l'inverse.
+  const freeTierMsgLimit = await getFreeTierMsgLimit();
+  let freeTierMsgsLeft = freeTierMsgLimit;
   if (funding.kind === "free") {
     const startOfToday = new Date();
     startOfToday.setUTCHours(0, 0, 0, 0);
@@ -61,7 +68,7 @@ export default async function ChatLayout({
           gt(usageRecords.createdAt, startOfToday),
         ),
       );
-    freeTierMsgsLeft = Math.max(0, 5 - (row?.count ?? 0));
+    freeTierMsgsLeft = Math.max(0, freeTierMsgLimit - (row?.count ?? 0));
   }
 
   const convs = await db

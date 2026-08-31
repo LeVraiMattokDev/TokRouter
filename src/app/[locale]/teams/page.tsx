@@ -17,7 +17,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     ? "Une cagnotte de crédits commune, des rôles, des invitations par lien et un plafond mensuel par membre. Tarif par siège, ouverture sur candidature."
     : "One shared credit pool, roles, invite links and a monthly cap per member. Priced per seat, opened by application.";
   return {
-    title: "Équipes | TokRouter",
+    // Le titre suit la locale comme la description : « Équipes | TokRouter »
+    // était servi tel quel aux visiteurs anglophones, jusque dans l'onglet du
+    // navigateur et les résultats de recherche.
+    //
+    // Sans suffixe de marque non plus : la mise en page racine applique déjà
+    // `template: "%s | TokRouter + PinLLM"`. L'ajouter ici donnait
+    // « Équipes | TokRouter | TokRouter + PinLLM ». Les autres pages portent
+    // encore ce doublon, à reprendre d'un seul tenant.
+    title: fr ? "Équipes" : "Teams",
     description,
     alternates: { canonical: locale === "fr" ? "/teams" : `/${locale}/teams` },
     openGraph: {
@@ -53,7 +61,7 @@ export default async function TeamsPage({ params }: { params: Promise<{ locale: 
   const [membership, application] = session
     ? await Promise.all([
         getTeamMembership(session.user.id).catch(() => null),
-        getMyTeamApplication(session.user.id).catch(() => null),
+        getMyTeamApplication().catch(() => null),
       ])
     : [null, null];
 

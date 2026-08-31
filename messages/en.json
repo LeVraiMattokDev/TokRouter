@@ -400,6 +400,7 @@
     "attachFileNoImages": "Attach a file. Images require a compatible model.",
     "imagesNotSupported": "{model} doesn't support images. Documents and text files are still accepted.",
     "fileTooLarge": "A file is larger than 20 MB. The combined limit is 40 MB.",
+    "messageTooLong": "Message too long. The free plan is limited to {limit} characters.",
     "filesTotalTooLarge": "The selection is larger than 40 MB in total. Some files were not added.",
     "tooManyFiles": "You can attach up to 8 files per message.",
     "startStepAsk": "Simply describe the result you want.",
@@ -489,7 +490,8 @@
     "deleteAccount": "Delete my account",
     "deleteAccountConfirm": "Confirm deletion",
     "deleteAccountExplain": "Your account will be deactivated immediately (logged out, API keys revoked, subscription cancelled) then permanently deleted after 14 days. Contact support before then to cancel the deletion.",
-    "deleteAccountDone": "Account deactivated. Redirecting…"
+    "deleteAccountDone": "Account deactivated. Redirecting…",
+    "deleteAccountBack": "Back"
   },
   "admin": {
     "title": "Administration",

@@ -150,6 +150,66 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
   });
 }
 
+/**
+ * Crédite une recharge à la carte, personnelle ou d'équipe.
+ *
+ * Le contrôle de `payment_status` n'est pas une précaution de confort :
+ * `checkout.session.completed` marque la fin du tunnel de paiement, pas
+ * l'encaissement. Pour tout moyen de paiement différé — prélèvement SEPA,
+ * Bacs, boleto, OXXO — Stripe émet cet événement avec `payment_status:
+ * "unpaid"` et ne confirme le paiement que plus tard, par
+ * `checkout.session.async_payment_succeeded` (ou l'abandonne par
+ * `async_payment_failed`). Créditer dès `completed` livrait donc les crédits
+ * avant l'argent, sans reprise si le prélèvement échouait. Aucun
+ * `payment_method_types` n'étant fixé à la création de la session, ce sont les
+ * réglages du compte Stripe qui décident des moyens proposés : le code ne peut
+ * pas supposer que seule la carte est possible.
+ *
+ * `no_payment_required` couvre la session à zéro (coupon de 100 %), qui est
+ * bien acquittée.
+ *
+ * Les deux événements passent ici, et l'idempotence tient au `ref` unique bâti
+ * sur l'id de session : le second passage n'accorde rien de plus.
+ */
+async function grantCheckoutTopup(cs: Stripe.Checkout.Session) {
+  if (cs.mode !== "payment") return;
+  if (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required") {
+    console.info(
+      `Checkout ${cs.id} non encaissé (payment_status=${cs.payment_status}) : crédits différés jusqu'à confirmation.`,
+    );
+    return;
+  }
+
+  const userId = cs.metadata?.userId;
+  if (!userId) return;
+
+  // Recharge d'équipe : la cagnotte commune, pas le solde de la personne qui a
+  // payé. Les deux métadonnées sont distinctes précisément pour que ce choix ne
+  // repose pas sur une devinette.
+  const teamCredits = Number(cs.metadata?.teamTopupCredits);
+  const topupTeamId = cs.metadata?.teamId;
+  if (topupTeamId && teamCredits > 0) {
+    await grantTeamCredits({
+      teamId: topupTeamId,
+      actorId: userId,
+      amount: teamCredits,
+      description: `Recharge de ${teamCredits.toFixed(2)} crédits`,
+      ref: `team-topup:${cs.id}`,
+    });
+    return;
+  }
+
+  const credits = Number(cs.metadata?.topupCredits);
+  if (credits > 0) {
+    await grantCredits({
+      userId,
+      amount: credits,
+      description: `Recharge de ${credits.toFixed(2)} crédits`,
+      ref: `topup:${cs.id}`,
+    });
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (isDevMode()) {
     return NextResponse.json(
@@ -185,36 +245,14 @@ export async function POST(req: NextRequest) {
       case "invoice.paid":
         await handleInvoicePaid(event.data.object as Stripe.Invoice);
         break;
+      // `completed` signale la fin du tunnel Checkout, pas l'encaissement.
+      // `async_payment_succeeded` est l'événement qui arrive plus tard pour les
+      // moyens de paiement différés — voir `grantCheckoutTopup`.
+      case "checkout.session.async_payment_succeeded":
       case "checkout.session.completed": {
-        // Recharge de crédits à la carte (paiement unique)
         const cs = event.data.object as Stripe.Checkout.Session;
-        const userId = cs.metadata?.userId;
+        await grantCheckoutTopup(cs);
 
-        // Recharge d'équipe : la cagnotte commune, pas le solde de la
-        // personne qui a payé. Les deux métadonnées sont distinctes
-        // précisément pour que ce choix ne repose pas sur une devinette.
-        const teamCredits = Number(cs.metadata?.teamTopupCredits);
-        const topupTeamId = cs.metadata?.teamId;
-        if (cs.mode === "payment" && topupTeamId && userId && teamCredits > 0) {
-          await grantTeamCredits({
-            teamId: topupTeamId,
-            actorId: userId,
-            amount: teamCredits,
-            description: `Recharge de ${teamCredits.toFixed(2)} crédits`,
-            ref: `team-topup:${cs.id}`,
-          });
-          break;
-        }
-
-        const credits = Number(cs.metadata?.topupCredits);
-        if (cs.mode === "payment" && userId && credits > 0) {
-          await grantCredits({
-            userId,
-            amount: credits,
-            description: `Recharge de ${credits.toFixed(2)} crédits`,
-            ref: `topup:${cs.id}`,
-          });
-        }
         // Migration d'un abonnement local (dev ou attribué par un admin) : le
         // nouvel abonnement Stripe est créé et facturé, on désactive seulement
         // l'ancien record local après Checkout réussi.

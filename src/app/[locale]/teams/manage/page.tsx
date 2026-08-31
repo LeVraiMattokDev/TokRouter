@@ -66,7 +66,7 @@ export default async function TeamManagePage({
   // équipe ne s'ouvre plus en libre service — elle porte un abonnement facturé
   // au siège et une cagnotte partagée, son ouverture est une décision.
   if (!membership) {
-    const application = await getMyTeamApplication(userId);
+    const application = await getMyTeamApplication();
     return (
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
         <div>

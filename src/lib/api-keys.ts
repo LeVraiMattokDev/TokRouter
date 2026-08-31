@@ -63,11 +63,31 @@ export async function verifyApiKey(rawKey: string) {
   const row = result?.apiKey;
   if (!row) return null;
 
-  // Une clé API reste valable tant que son propriétaire est abonné ou
-  // dispose d'un solde de crédits (réclamé via un code, par exemple).
+  // Une clé API reste valable tant que son propriétaire est abonné, dispose
+  // d'un solde de crédits (réclamé via un code, par exemple), ou appartient à
+  // une équipe qui paie pour lui.
+  //
+  // L'appartenance à une équipe compte ici, et c'est essentiel : `getAccessStatus`
+  // ne regarde que l'abonnement et le solde *personnels*. Un membre financé par
+  // la cagnotte de son équipe est donc `isPaying: false`, et la ligne suivante
+  // — un `delete`, pas une révocation — détruisait définitivement toutes ses
+  // clés dès son premier appel. `checkModelAndBalance` accepte pourtant ces
+  // mêmes requêtes (`if (teamDecision?.allowed) return null`) : les deux
+  // fonctions se contredisaient, et c'est la destructrice qui s'exécutait en
+  // premier.
+  //
+  // On ne teste délibérément pas `canSpendFromTeam` : un membre temporairement
+  // au plafond mensuel, ou dont l'équipe est à sec, doit se voir refuser *la
+  // requête* par `checkModelAndBalance` avec le motif exact — pas perdre ses
+  // clés. La question posée ici est « cette personne a-t-elle encore le droit
+  // de détenir une clé ? », pas « peut-elle payer cet appel-ci ? ».
   const { getAccessStatus } = await import("./session");
-  const { isPaying } = await getAccessStatus(row.userId);
-  if (!isPaying) {
+  const { getTeamMembership } = await import("./teams");
+  const [{ isPaying }, membership] = await Promise.all([
+    getAccessStatus(row.userId),
+    getTeamMembership(row.userId),
+  ]);
+  if (!isPaying && !membership) {
     await db.delete(apiKeys).where(eq(apiKeys.userId, row.userId));
     return null;
   }

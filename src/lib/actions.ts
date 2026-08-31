@@ -1108,6 +1108,22 @@ export async function deleteOwnAccountAction() {
       "Retirez d'abord votre rôle administrateur avant de supprimer votre compte.",
     );
   }
+
+  // Une équipe sans propriétaire est une impasse : lui seul peut transférer la
+  // propriété, changer d'offre ou résilier (`teamCan.manageBilling` et
+  // `manageTeam` exigent « owner »). Son compte anonymisé au bout de 14 jours,
+  // l'équipe gardait sa cagnotte, ses membres et surtout son abonnement Stripe
+  // actif, que plus personne n'avait le droit d'arrêter. Même logique que le
+  // garde sur le rôle administrateur juste au-dessus : on refuse et on dit quoi
+  // faire d'abord, plutôt que de laisser créer une situation irréparable.
+  const { getTeamMembership } = await import("./teams");
+  const membership = await getTeamMembership(user.id);
+  if (membership?.role === "owner") {
+    throw new Error(
+      `Vous êtes propriétaire de l'équipe « ${membership.teamName} ». Transférez la propriété à un autre membre, ou supprimez l'équipe, avant de supprimer votre compte.`,
+    );
+  }
+
   const deletionScheduledFor = await scheduleAccountDeletion(user.id);
   revalidatePath("/settings");
   return { deletionScheduledFor: deletionScheduledFor.toISOString() };
