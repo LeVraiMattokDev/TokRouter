@@ -102,22 +102,70 @@
     "faqTitle": "Frequently asked questions",
     "faqSubtitle": "Answers grounded in how the product actually works.",
     "faqItems": [
-      { "q": "What is a credit?", "a": "A credit is TokRouter's internal billing unit. It pays for requests sent to AI models, in chat as well as via the API." },
-      { "q": "What is it worth?", "a": "1 credit = 1 US dollar (USD) of billed consumption. That value is fixed, regardless of the model used." },
-      { "q": "Do credits expire?", "a": "Credits included in a subscription do not roll over to the next month if unused. Credits bought as a top-up do not expire as long as the account stays active." },
-      { "q": "Can I buy credits without a subscription?", "a": "No: one-time credit top-ups are currently reserved for accounts with an active subscription. A balance obtained another way (a claim code) remains usable without a subscription." },
-      { "q": "What margin does TokRouter apply?", "a": "A {margin}% margin is applied on the exact cost billed by the model provider, for every request. This rate is public." },
-      { "q": "Is VAT included?", "a": "Displayed prices are in euros, tax included." },
-      { "q": "What happens when a model's price changes?", "a": "The catalog is resynced by the TokRouter team from the provider; the rate applied is always the one shown on the Models page at the time of the request." },
-      { "q": "Can I use the OpenAI SDK?", "a": "Yes. The API is compatible with the official OpenAI SDK: just change the base URL and API key." },
-      { "q": "Does streaming work?", "a": "Yes, in chat as well as via the API (stream: true), as Server-Sent Events." },
-      { "q": "Does tool calling work?", "a": "Yes, in both the OpenAI format (tools, tool_calls) and the Anthropic format (tool_use, tool_result)." },
-      { "q": "Are images supported?", "a": "Yes, if the chosen model supports vision — check the corresponding column on the Models page." },
-      { "q": "Does TokRouter store prompts?", "a": "Web chat conversations are stored so they stay in your history. API calls (/api/v1) don't store message content: only token volumes and cost are kept." },
-      { "q": "Do providers use the data for training?", "a": "That depends on the policy of the chosen model's provider, which TokRouter does not directly control. Check the relevant provider's policy before sending sensitive data." },
-      { "q": "Can I set a maximum budget?", "a": "Not yet as a self-service feature — it's in the works. Your usage is visible in real time under Settings → Usage, and access is automatically cut off once your balance hits zero." },
-      { "q": "What happens when a provider is unavailable?", "a": "The request fails with the error returned by the provider and your credits are not charged: billing only happens after a successful response. There is no automatic fallback to another model yet." },
-      { "q": "How do I delete my account and data?", "a": "From Settings → Danger zone, in one click. The account is deactivated immediately, then permanently deleted after 14 days." }
+      {
+        "q": "What is a credit?",
+        "a": "A credit is TokRouter's internal billing unit. It pays for requests sent to AI models, in chat as well as via the API."
+      },
+      {
+        "q": "What is it worth?",
+        "a": "1 credit = 1 US dollar (USD) of billed consumption. That value is fixed, regardless of the model used."
+      },
+      {
+        "q": "Do credits expire?",
+        "a": "Credits included in a subscription do not roll over to the next month if unused. Credits bought as a top-up do not expire as long as the account stays active."
+      },
+      {
+        "q": "Can I buy credits without a subscription?",
+        "a": "No: one-time credit top-ups are currently reserved for accounts with an active subscription. A balance obtained another way (a claim code) remains usable without a subscription."
+      },
+      {
+        "q": "What margin does TokRouter apply?",
+        "a": "A {margin}% margin is applied on the exact cost billed by the model provider, for every request. This rate is public."
+      },
+      {
+        "q": "Is VAT included?",
+        "a": "Displayed prices are in euros, tax included."
+      },
+      {
+        "q": "What happens when a model's price changes?",
+        "a": "The catalog is resynced by the TokRouter team from the provider; the rate applied is always the one shown on the Models page at the time of the request."
+      },
+      {
+        "q": "Can I use the OpenAI SDK?",
+        "a": "Yes. The API is compatible with the official OpenAI SDK: just change the base URL and API key."
+      },
+      {
+        "q": "Does streaming work?",
+        "a": "Yes, in chat as well as via the API (stream: true), as Server-Sent Events."
+      },
+      {
+        "q": "Does tool calling work?",
+        "a": "Yes, in both the OpenAI format (tools, tool_calls) and the Anthropic format (tool_use, tool_result)."
+      },
+      {
+        "q": "Are images supported?",
+        "a": "Yes, if the chosen model supports vision — check the corresponding column on the Models page."
+      },
+      {
+        "q": "Does TokRouter store prompts?",
+        "a": "Web chat conversations are stored so they stay in your history. API calls (/api/v1) don't store message content: only token volumes and cost are kept."
+      },
+      {
+        "q": "Do providers use the data for training?",
+        "a": "That depends on the policy of the chosen model's provider, which TokRouter does not directly control. Check the relevant provider's policy before sending sensitive data."
+      },
+      {
+        "q": "Can I set a maximum budget?",
+        "a": "Not yet as a self-service feature — it's in the works. Your usage is visible in real time under Settings → Usage, and access is automatically cut off once your balance hits zero."
+      },
+      {
+        "q": "What happens when a provider is unavailable?",
+        "a": "The request fails with the error returned by the provider and your credits are not charged: billing only happens after a successful response. There is no automatic fallback to another model yet."
+      },
+      {
+        "q": "How do I delete my account and data?",
+        "a": "From Settings → Danger zone, in one click. The account is deactivated immediately, then permanently deleted after 14 days."
+      }
     ]
   },
   "auth": {
@@ -509,6 +557,12 @@
     "planPrice": "Price (€/month)",
     "planCredits": "Credits/month",
     "planActive": "Active",
+    "teams": "Teams",
+    "planKind": "Kind",
+    "planKindIndividual": "Individual",
+    "planKindTeam": "Team",
+    "planPerSeatSuffix": "per seat",
+    "planPerSeatHint": "For a team offer, price and credits are per seat: the billed quantity follows the number of members.",
     "claimCodes": "Codes",
     "createClaimCode": "Create code",
     "claimCodeCode": "Code",
@@ -615,5 +669,84 @@
     "retrying": "Retrying…",
     "tableLabel": "Model catalog and pricing",
     "scrollHint": "On small screens, scroll the table horizontally."
+  },
+  "teams": {
+    "title": "Team",
+    "noTeamLead": "A team shares a credit pool, roles and an audit log. Create your own or join one with an invite link.",
+    "createHeading": "Create a team",
+    "createHint": "You become its owner: only you will be able to manage billing and transfer ownership.",
+    "teamName": "Team name",
+    "teamNamePlaceholder": "e.g. PinStudio",
+    "createSubmit": "Create the team",
+    "joinHeading": "Join a team",
+    "joinHint": "Got an invite link? It takes you straight in.",
+    "joinLink": "Enter a code",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
+    "balance": "Credit pool",
+    "plan": "Plan",
+    "noPlan": "No plan",
+    "status": "Status",
+    "statusActive": "Active",
+    "statusInactive": "Inactive",
+    "renewsOn": "renews on",
+    "membersHeading": "Members",
+    "membersHint": "Spending shown is for the current month, from the shared pool. A cap limits a member without locking credits away.",
+    "colMember": "Member",
+    "colRole": "Role",
+    "colCap": "Monthly cap",
+    "colSpent": "Spent this month",
+    "colJoined": "Joined",
+    "noCap": "none",
+    "setCap": "Set",
+    "clearCap": "Clear",
+    "capPlaceholder": "none",
+    "remove": "Remove",
+    "removeConfirm": "Remove this member from the team?",
+    "you": "you",
+    "roleOwner": "Owner",
+    "roleAdmin": "Admin",
+    "roleMember": "Member",
+    "roleViewer": "Viewer",
+    "invitesHeading": "Invitations",
+    "invitesHint": "Each link works once and expires after 14 days.",
+    "inviteRole": "Granted role",
+    "inviteCreate": "Generate a link",
+    "inviteShownOnce": "Copy this link now: it will never be shown again.",
+    "inviteCopy": "Copy",
+    "inviteCopied": "Copied",
+    "inviteExpires": "expires",
+    "inviteRevoke": "Revoke",
+    "invitesEmpty": "No pending invitations.",
+    "auditHeading": "Audit log",
+    "auditHint": "Administrative actions only — no conversation content.",
+    "auditEmpty": "Nothing to show yet.",
+    "renameHeading": "Rename the team",
+    "rename": "Rename",
+    "leaveHeading": "Leave the team",
+    "leaveHint": "You will lose access to the shared pool.",
+    "leave": "Leave",
+    "leaveConfirm": "Leave this team?",
+    "errorGeneric": "Could not complete. Please try again.",
+    "errorForbidden": "Your role does not allow this action.",
+    "errorNameRequired": "A name is required.",
+    "errorAlreadyInATeam": "You already belong to a team.",
+    "errorOwnerCannotLeave": "The owner cannot leave their team: transfer ownership first.",
+    "joinTitle": "Join a team",
+    "joinLead": "Enter the code you received. It works only once.",
+    "joinCodeLabel": "Invite code",
+    "joinCodePlaceholder": "tinv_…",
+    "joinSubmit": "Join",
+    "joinSuccess": "You joined",
+    "joinGoToTeam": "Open the team",
+    "joinErrorUnknown": "This code matches no invitation. Check it was copied in full.",
+    "joinErrorUsed": "This invitation has already been used. Ask for a new one.",
+    "joinErrorRevoked": "This invitation was revoked by the team.",
+    "joinErrorExpired": "This invitation has expired. Ask for a new one.",
+    "joinErrorAlreadyInATeam": "You already belong to a team. Leave it before joining another.",
+    "joinErrorTeamFull": "This team has no seat available.",
+    "settingsHeading": "Team",
+    "settingsHint": "Share a credit pool, roles and an audit log.",
+    "settingsOpen": "Manage the team",
+    "settingsCreate": "Create or join a team"
   }
 }

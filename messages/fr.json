@@ -102,22 +102,70 @@
     "faqTitle": "Questions fréquentes",
     "faqSubtitle": "Réponses fondées sur le fonctionnement réel du produit.",
     "faqItems": [
-      { "q": "Qu'est-ce qu'un crédit ?", "a": "Un crédit est l'unité de facturation interne de TokRouter. Il sert à payer les requêtes envoyées aux modèles d'IA, dans le chat comme via l'API." },
-      { "q": "Quelle est sa valeur ?", "a": "1 crédit = 1 dollar américain (USD) de consommation facturée. C'est une valeur fixe, indépendante du modèle utilisé." },
-      { "q": "Les crédits expirent-ils ?", "a": "Les crédits inclus dans un abonnement ne sont pas reportés au mois suivant s'ils ne sont pas utilisés. Les crédits achetés en recharge n'expirent pas tant que le compte reste actif." },
-      { "q": "Puis-je acheter des crédits sans abonnement ?", "a": "Non : la recharge de crédits à la carte est aujourd'hui réservée aux comptes avec un abonnement actif. Un solde obtenu autrement (code de réclamation) reste utilisable sans abonnement." },
-      { "q": "Quelle marge TokRouter applique-t-il ?", "a": "Une marge de {margin}% est appliquée sur le coût exact facturé par le fournisseur de modèles, pour chaque requête. Ce taux est public." },
-      { "q": "La TVA est-elle incluse ?", "a": "Les prix affichés sont en euros, toutes taxes comprises (TTC)." },
-      { "q": "Que se passe-t-il lorsqu'un modèle change de prix ?", "a": "Le catalogue est resynchronisé par l'équipe TokRouter depuis le fournisseur ; le tarif appliqué est toujours celui visible sur la page Modèles au moment de la requête." },
-      { "q": "Puis-je utiliser le SDK OpenAI ?", "a": "Oui. L'API est compatible avec le SDK OpenAI officiel : changez simplement l'URL de base et la clé API." },
-      { "q": "Le streaming fonctionne-t-il ?", "a": "Oui, sur le chat comme sur l'API (stream: true), en Server-Sent Events." },
-      { "q": "Le tool calling fonctionne-t-il ?", "a": "Oui, au format OpenAI (tools, tool_calls) comme au format Anthropic (tool_use, tool_result)." },
-      { "q": "Les images sont-elles prises en charge ?", "a": "Oui, si le modèle choisi prend en charge la vision — vérifiez la colonne correspondante sur la page Modèles." },
-      { "q": "TokRouter conserve-t-il les prompts ?", "a": "Les conversations du chat web sont enregistrées pour rester accessibles dans votre historique. Les appels via l'API (/api/v1) ne stockent pas le contenu des messages : seuls les volumes de tokens et le coût sont conservés." },
-      { "q": "Les fournisseurs utilisent-ils les données pour l'entraînement ?", "a": "Cela dépend de la politique du fournisseur du modèle choisi, sur laquelle TokRouter n'a pas de contrôle direct. Vérifiez la politique du fournisseur concerné avant d'envoyer des données sensibles." },
-      { "q": "Puis-je définir un budget maximum ?", "a": "Pas encore en libre-service — c'est en préparation. Votre consommation est visible en temps réel dans Paramètres → Utilisation, et l'accès est automatiquement coupé dès que le solde atteint zéro." },
-      { "q": "Que se passe-t-il lorsqu'un fournisseur est indisponible ?", "a": "La requête échoue avec l'erreur renvoyée par le fournisseur et vos crédits ne sont pas débités : la facturation n'a lieu qu'après une réponse réussie. Il n'y a pas encore de bascule automatique vers un autre modèle." },
-      { "q": "Comment supprimer mon compte et mes données ?", "a": "Depuis Paramètres → Zone dangereuse, en un clic. Le compte est désactivé immédiatement puis supprimé définitivement après 14 jours." }
+      {
+        "q": "Qu'est-ce qu'un crédit ?",
+        "a": "Un crédit est l'unité de facturation interne de TokRouter. Il sert à payer les requêtes envoyées aux modèles d'IA, dans le chat comme via l'API."
+      },
+      {
+        "q": "Quelle est sa valeur ?",
+        "a": "1 crédit = 1 dollar américain (USD) de consommation facturée. C'est une valeur fixe, indépendante du modèle utilisé."
+      },
+      {
+        "q": "Les crédits expirent-ils ?",
+        "a": "Les crédits inclus dans un abonnement ne sont pas reportés au mois suivant s'ils ne sont pas utilisés. Les crédits achetés en recharge n'expirent pas tant que le compte reste actif."
+      },
+      {
+        "q": "Puis-je acheter des crédits sans abonnement ?",
+        "a": "Non : la recharge de crédits à la carte est aujourd'hui réservée aux comptes avec un abonnement actif. Un solde obtenu autrement (code de réclamation) reste utilisable sans abonnement."
+      },
+      {
+        "q": "Quelle marge TokRouter applique-t-il ?",
+        "a": "Une marge de {margin}% est appliquée sur le coût exact facturé par le fournisseur de modèles, pour chaque requête. Ce taux est public."
+      },
+      {
+        "q": "La TVA est-elle incluse ?",
+        "a": "Les prix affichés sont en euros, toutes taxes comprises (TTC)."
+      },
+      {
+        "q": "Que se passe-t-il lorsqu'un modèle change de prix ?",
+        "a": "Le catalogue est resynchronisé par l'équipe TokRouter depuis le fournisseur ; le tarif appliqué est toujours celui visible sur la page Modèles au moment de la requête."
+      },
+      {
+        "q": "Puis-je utiliser le SDK OpenAI ?",
+        "a": "Oui. L'API est compatible avec le SDK OpenAI officiel : changez simplement l'URL de base et la clé API."
+      },
+      {
+        "q": "Le streaming fonctionne-t-il ?",
+        "a": "Oui, sur le chat comme sur l'API (stream: true), en Server-Sent Events."
+      },
+      {
+        "q": "Le tool calling fonctionne-t-il ?",
+        "a": "Oui, au format OpenAI (tools, tool_calls) comme au format Anthropic (tool_use, tool_result)."
+      },
+      {
+        "q": "Les images sont-elles prises en charge ?",
+        "a": "Oui, si le modèle choisi prend en charge la vision — vérifiez la colonne correspondante sur la page Modèles."
+      },
+      {
+        "q": "TokRouter conserve-t-il les prompts ?",
+        "a": "Les conversations du chat web sont enregistrées pour rester accessibles dans votre historique. Les appels via l'API (/api/v1) ne stockent pas le contenu des messages : seuls les volumes de tokens et le coût sont conservés."
+      },
+      {
+        "q": "Les fournisseurs utilisent-ils les données pour l'entraînement ?",
+        "a": "Cela dépend de la politique du fournisseur du modèle choisi, sur laquelle TokRouter n'a pas de contrôle direct. Vérifiez la politique du fournisseur concerné avant d'envoyer des données sensibles."
+      },
+      {
+        "q": "Puis-je définir un budget maximum ?",
+        "a": "Pas encore en libre-service — c'est en préparation. Votre consommation est visible en temps réel dans Paramètres → Utilisation, et l'accès est automatiquement coupé dès que le solde atteint zéro."
+      },
+      {
+        "q": "Que se passe-t-il lorsqu'un fournisseur est indisponible ?",
+        "a": "La requête échoue avec l'erreur renvoyée par le fournisseur et vos crédits ne sont pas débités : la facturation n'a lieu qu'après une réponse réussie. Il n'y a pas encore de bascule automatique vers un autre modèle."
+      },
+      {
+        "q": "Comment supprimer mon compte et mes données ?",
+        "a": "Depuis Paramètres → Zone dangereuse, en un clic. Le compte est désactivé immédiatement puis supprimé définitivement après 14 jours."
+      }
     ]
   },
   "auth": {
@@ -509,6 +557,12 @@
     "planPrice": "Prix (€/mois)",
     "planCredits": "Crédits/mois",
     "planActive": "Actif",
+    "teams": "Équipes",
+    "planKind": "Type",
+    "planKindIndividual": "Personnelle",
+    "planKindTeam": "Équipe",
+    "planPerSeatSuffix": "par siège",
+    "planPerSeatHint": "Pour une offre d’équipe, le prix et les crédits s’entendent par siège : la quantité facturée suit le nombre de membres.",
     "claimCodes": "Codes",
     "createClaimCode": "Créer un code",
     "claimCodeCode": "Code",
@@ -615,5 +669,84 @@
     "retrying": "Nouvelle tentative…",
     "tableLabel": "Catalogue des modèles et tarifs",
     "scrollHint": "Sur petit écran, faites défiler le tableau horizontalement."
+  },
+  "teams": {
+    "title": "Équipe",
+    "noTeamLead": "Une équipe partage une cagnotte de crédits, des rôles et un journal d’audit. Créez la vôtre ou rejoignez-en une avec un lien d’invitation.",
+    "createHeading": "Créer une équipe",
+    "createHint": "Vous en devenez propriétaire : vous seul pourrez gérer la facturation et transférer la propriété.",
+    "teamName": "Nom de l’équipe",
+    "teamNamePlaceholder": "ex : PinStudio",
+    "createSubmit": "Créer l’équipe",
+    "joinHeading": "Rejoindre une équipe",
+    "joinHint": "Vous avez reçu un lien d’invitation ? Il vous fera entrer directement.",
+    "joinLink": "Saisir un code",
+    "seats": "{count, plural, one {# siège} other {# sièges}}",
+    "balance": "Cagnotte",
+    "plan": "Offre",
+    "noPlan": "Aucune offre",
+    "status": "Statut",
+    "statusActive": "Active",
+    "statusInactive": "Inactive",
+    "renewsOn": "renouvellement le",
+    "membersHeading": "Membres",
+    "membersHint": "La consommation affichée est celle du mois en cours, sur la cagnotte commune. Un plafond limite un membre sans lui immobiliser de crédits.",
+    "colMember": "Membre",
+    "colRole": "Rôle",
+    "colCap": "Plafond mensuel",
+    "colSpent": "Consommé ce mois",
+    "colJoined": "Arrivé le",
+    "noCap": "aucun",
+    "setCap": "Fixer",
+    "clearCap": "Retirer",
+    "capPlaceholder": "aucun",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer ce membre de l’équipe ?",
+    "you": "vous",
+    "roleOwner": "Propriétaire",
+    "roleAdmin": "Administrateur",
+    "roleMember": "Membre",
+    "roleViewer": "Observateur",
+    "invitesHeading": "Invitations",
+    "invitesHint": "Chaque lien ne sert qu’une fois et expire au bout de 14 jours.",
+    "inviteRole": "Rôle accordé",
+    "inviteCreate": "Générer un lien",
+    "inviteShownOnce": "Copiez ce lien maintenant : il ne sera plus jamais affiché.",
+    "inviteCopy": "Copier",
+    "inviteCopied": "Copié",
+    "inviteExpires": "expire le",
+    "inviteRevoke": "Révoquer",
+    "invitesEmpty": "Aucune invitation en attente.",
+    "auditHeading": "Journal d’audit",
+    "auditHint": "Actions d’administration uniquement — aucun contenu de conversation.",
+    "auditEmpty": "Rien à afficher pour l’instant.",
+    "renameHeading": "Renommer l’équipe",
+    "rename": "Renommer",
+    "leaveHeading": "Quitter l’équipe",
+    "leaveHint": "Vous perdrez l’accès à la cagnotte commune.",
+    "leave": "Quitter",
+    "leaveConfirm": "Quitter cette équipe ?",
+    "errorGeneric": "Opération impossible. Réessayez.",
+    "errorForbidden": "Votre rôle ne permet pas cette action.",
+    "errorNameRequired": "Le nom est requis.",
+    "errorAlreadyInATeam": "Vous appartenez déjà à une équipe.",
+    "errorOwnerCannotLeave": "Le propriétaire ne peut pas quitter son équipe : transférez d’abord la propriété.",
+    "joinTitle": "Rejoindre une équipe",
+    "joinLead": "Saisissez le code reçu. Il ne fonctionne qu’une seule fois.",
+    "joinCodeLabel": "Code d’invitation",
+    "joinCodePlaceholder": "tinv_…",
+    "joinSubmit": "Rejoindre",
+    "joinSuccess": "Vous avez rejoint",
+    "joinGoToTeam": "Ouvrir l’équipe",
+    "joinErrorUnknown": "Ce code ne correspond à aucune invitation. Vérifiez qu’il a été copié en entier.",
+    "joinErrorUsed": "Cette invitation a déjà servi. Demandez-en une nouvelle.",
+    "joinErrorRevoked": "Cette invitation a été révoquée par l’équipe.",
+    "joinErrorExpired": "Cette invitation a expiré. Demandez-en une nouvelle.",
+    "joinErrorAlreadyInATeam": "Vous appartenez déjà à une équipe. Quittez-la avant d’en rejoindre une autre.",
+    "joinErrorTeamFull": "Cette équipe n’a plus de siège disponible.",
+    "settingsHeading": "Équipe",
+    "settingsHint": "Partagez une cagnotte de crédits, des rôles et un journal d’audit.",
+    "settingsOpen": "Gérer l’équipe",
+    "settingsCreate": "Créer ou rejoindre une équipe"
   }
 }

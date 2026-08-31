@@ -37,6 +37,7 @@ export default async function AdminLayout({
     ["/admin/changelog", "Changelog"],
     ["/admin/subprocessors", "Sous-traitants"],
     ["/admin/plans", t("plans")],
+    ["/admin/teams", t("teams")],
     ["/admin/claim-codes", t("claimCodes")],
     ["/admin/settings", t("settings")],
     ["/admin/maintenance", "Maintenance"],

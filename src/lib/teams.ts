@@ -10,53 +10,25 @@ import {
   teams,
 } from "@/db/schema";
 import { isPayingPeriod } from "./billing-period";
+// `export … from` réexporte sans introduire les noms ici : ce module les
+// utilise aussi, il lui faut donc un import à part entière.
+import { isTeamRole, teamCan, type InvitableRole, type TeamRole } from "./team-roles";
 
-/**
- * Rôles, du plus large au plus restreint. L'ordre porte la hiérarchie : un
- * rôle peut tout ce que peuvent les suivants.
- *
- * Le vocabulaire est celui de PinLLM pour qu'un rôle ne change pas de nom
- * entre le site et l'application desktop.
- */
-export const TEAM_ROLES = ["owner", "admin", "member", "viewer"] as const;
-export type TeamRole = (typeof TEAM_ROLES)[number];
-
-/** Rôles qu'une invitation peut accorder : on ne s'invite pas propriétaire. */
-export const INVITABLE_ROLES = ["admin", "member", "viewer"] as const;
-export type InvitableRole = (typeof INVITABLE_ROLES)[number];
-
-export function isTeamRole(value: string): value is TeamRole {
-  return (TEAM_ROLES as readonly string[]).includes(value);
-}
-
-export function isInvitableRole(value: string): value is InvitableRole {
-  return (INVITABLE_ROLES as readonly string[]).includes(value);
-}
-
-const RANK: Record<TeamRole, number> = { owner: 0, admin: 1, member: 2, viewer: 3 };
-
-/** `true` si `role` est au moins aussi large que `minimum`. */
-export function roleAtLeast(role: TeamRole, minimum: TeamRole): boolean {
-  return RANK[role] <= RANK[minimum];
-}
-
-/**
- * Capacités dérivées du rôle. Centralisées ici plutôt que testées à la main
- * dans chaque écran : une règle d'autorisation dispersée finit toujours par
- * diverger d'un endroit à l'autre.
- */
-export const teamCan = {
-  /** Inviter, retirer un membre, changer un rôle, fixer un plafond. */
-  manageMembers: (role: TeamRole) => roleAtLeast(role, "admin"),
-  /** Changer d'offre, résilier, accéder au portail de facturation. */
-  manageBilling: (role: TeamRole) => role === "owner",
-  /** Renommer l'équipe, la supprimer. */
-  manageTeam: (role: TeamRole) => role === "owner",
-  /** Lire le journal d'audit et la consommation détaillée. */
-  viewAudit: (role: TeamRole) => roleAtLeast(role, "admin"),
-  /** Consommer la cagnotte. Un `viewer` observe, il ne dépense pas. */
-  spend: (role: TeamRole) => roleAtLeast(role, "member"),
-};
+// Le vocabulaire des rôles et les capacités vivent dans le module pur
+// `team-roles.ts` : ce fichier-ci importe `src/db`, qui ouvre un client
+// Postgres au chargement. Un composant `"use client"` qui en tirerait une
+// seule valeur embarquerait le driver dans le bundle navigateur et ferait
+// échouer le build sur `net`, `tls`, `fs` — c'est arrivé. Réexporté ici pour
+// que le code serveur n'ait qu'une adresse à connaître.
+export {
+  TEAM_ROLES,
+  INVITABLE_ROLES,
+  isTeamRole,
+  isInvitableRole,
+  roleAtLeast,
+  teamCan,
+} from './team-roles';
+export type { TeamRole, InvitableRole } from './team-roles';
 
 export type TeamMembership = {
   teamId: string;
