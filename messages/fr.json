@@ -132,6 +132,8 @@
     "haveAccount": "Déjà un compte ?",
     "invalidCredentials": "Email ou mot de passe incorrect",
     "registerError": "Impossible de créer le compte",
+    "connectionError": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+    "emailAlreadyUsed": "Un compte existe déjà avec cette adresse.",
     "nameRequired": "Le nom est requis.",
     "emailInvalid": "Email invalide.",
     "passwordTooShort": "8 caractères minimum.",

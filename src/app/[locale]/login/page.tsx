@@ -55,21 +55,30 @@ export default function LoginPage() {
 
     setLoading(true);
     setServerError(null);
-    const { error } = await authClient.signIn.email({ email: email.trim(), password });
-    setLoading(false);
-    if (error) {
-      // Un compte dont l'adresse n'est pas confirmée renvoie un 403 dédié :
-      // afficher « identifiants invalides » enverrait la personne réinitialiser
-      // un mot de passe pourtant correct.
-      if (error.status === 403) {
-        setAwaitingVerification(true);
+    // `signIn.email` peut rejeter (réseau coupé, délai dépassé, 5xx) et pas
+    // seulement renvoyer `{ error }`. Sans ce `try`, l'exception laissait le
+    // bouton figé sur son libellé de chargement, indéfiniment et sans le
+    // moindre message : de l'extérieur, le site paraissait simplement mort.
+    try {
+      const { error } = await authClient.signIn.email({ email: email.trim(), password });
+      if (error) {
+        // Un compte dont l'adresse n'est pas confirmée renvoie un 403 dédié :
+        // afficher « identifiants invalides » enverrait la personne réinitialiser
+        // un mot de passe pourtant correct.
+        if (error.status === 403) {
+          setAwaitingVerification(true);
+          return;
+        }
+        setServerError(t("invalidCredentials"));
         return;
       }
-      setServerError(t("invalidCredentials"));
-      return;
+      router.push("/chat");
+      router.refresh();
+    } catch {
+      setServerError(t("connectionError"));
+    } finally {
+      setLoading(false);
     }
-    router.push("/chat");
-    router.refresh();
   }
 
   const hasErrors = Object.keys(errors).length > 0;
