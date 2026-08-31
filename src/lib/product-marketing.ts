@@ -26,8 +26,13 @@ export const PRODUCT_STATUS = {
   compareMerge: "coming-soon",
   localRouting: "coming-soon",
   workspaces: "coming-soon",
-  teams: "coming-soon",
-  auditLogs: "coming-soon",
+  // Équipes livrées côté TokRouter : création, rôles, invitations par lien,
+  // cagnotte partagée, plafonds par membre, journal d'audit et facturation au
+  // siège. `beta` et non `available` tant que le parcours de paiement n'a pas
+  // tourné sur un vrai compte Stripe — l'annoncer disponible avant serait la
+  // promesse que ce registre existe justement pour éviter.
+  teams: "beta",
+  auditLogs: "beta",
 } as const satisfies Record<string, ProductStatus>;
 
 export const PINLLM_PRICING = {

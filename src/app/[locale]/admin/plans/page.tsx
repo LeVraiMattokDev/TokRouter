@@ -17,6 +17,7 @@ export default async function AdminPlansPage() {
       currency: plans.currency,
       creditsPerMonth: plans.creditsPerMonth,
       active: plans.active,
+      kind: plans.kind,
       subscriptionCount: sql<number>`count(${subscriptions.id})::int`,
     })
     .from(plans)
@@ -38,6 +39,7 @@ export default async function AdminPlansPage() {
         creditsRaw: Number(p.creditsPerMonth).toString(),
         credits: Number(p.creditsPerMonth).toLocaleString(locale),
         active: p.active,
+        kind: p.kind === "team" ? ("team" as const) : ("individual" as const),
         hasSubscriptions: p.subscriptionCount > 0,
       }))}
       labels={{
@@ -46,6 +48,11 @@ export default async function AdminPlansPage() {
         planPrice: t("planPrice"),
         planCredits: t("planCredits"),
         planActive: t("planActive"),
+        planKind: t("planKind"),
+        kindIndividual: t("planKindIndividual"),
+        kindTeam: t("planKindTeam"),
+        perSeatSuffix: t("planPerSeatSuffix"),
+        perSeatHint: t("planPerSeatHint"),
         save: t("save"),
         delete: t("delete"),
         deleteConfirm: t("deletePlanConfirm"),

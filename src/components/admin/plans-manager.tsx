@@ -7,7 +7,10 @@ import {
   setPlanActiveAction,
   updatePlanAction,
 } from "@/lib/actions";
+import { createTeamPlanAction, setPlanKindAction } from "@/lib/team-actions";
 import { useRouter } from "@/i18n/navigation";
+
+type PlanKind = "individual" | "team";
 
 type PlanRow = {
   id: string;
@@ -18,6 +21,7 @@ type PlanRow = {
   creditsRaw: string;
   credits: string;
   active: boolean;
+  kind: PlanKind;
   hasSubscriptions: boolean;
 };
 
@@ -27,6 +31,11 @@ type Labels = {
   planPrice: string;
   planCredits: string;
   planActive: string;
+  planKind: string;
+  kindIndividual: string;
+  kindTeam: string;
+  perSeatSuffix: string;
+  perSeatHint: string;
   save: string;
   delete: string;
   deleteConfirm: string;
@@ -45,20 +54,34 @@ export function PlansManager({
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [credits, setCredits] = useState("");
+  const [kind, setKind] = useState<PlanKind>("individual");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isTeam = kind === "team";
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await createPlanAction({
-        name,
-        description,
-        priceEuros: Number(price),
-        creditsPerMonth: Number(credits),
-      });
+      // Une offre d'équipe crée un produit Stripe distinct, dont la quantité
+      // suivra le nombre de sièges — d'où deux actions et non un paramètre.
+      if (isTeam) {
+        await createTeamPlanAction({
+          name,
+          description,
+          pricePerSeatEuros: Number(price),
+          creditsPerSeatPerMonth: Number(credits),
+        });
+      } else {
+        await createPlanAction({
+          name,
+          description,
+          priceEuros: Number(price),
+          creditsPerMonth: Number(credits),
+        });
+      }
       setName("");
       setDescription("");
       setPrice("");
@@ -91,8 +114,22 @@ export function PlansManager({
           />
         </div>
         <div>
+          <label className="block text-xs font-medium uppercase mb-1" htmlFor="plan-kind">
+            {labels.planKind}
+          </label>
+          <select
+            id="plan-kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value === "team" ? "team" : "individual")}
+            className="nb-input w-full"
+          >
+            <option value="individual">{labels.kindIndividual}</option>
+            <option value="team">{labels.kindTeam}</option>
+          </select>
+        </div>
+        <div>
           <label className="block text-xs font-medium uppercase mb-1">
-            {labels.planPrice} (€)
+            {labels.planPrice} (€){isTeam ? ` ${labels.perSeatSuffix}` : ""}
           </label>
           <input
             required
@@ -107,7 +144,7 @@ export function PlansManager({
         </div>
         <div>
           <label className="block text-xs font-medium uppercase mb-1">
-            {labels.planCredits}
+            {labels.planCredits}{isTeam ? ` ${labels.perSeatSuffix}` : ""}
           </label>
           <input
             required
@@ -120,6 +157,11 @@ export function PlansManager({
             placeholder="100"
           />
         </div>
+        {/* La confusion « par siège / au total » est la source d'erreur
+            évidente sur une offre d'équipe : on la lève à l'écran. */}
+        {isTeam && (
+          <p className="md:col-span-5 text-xs text-muted">{labels.perSeatHint}</p>
+        )}
         <div className="md:col-span-5">
           <label className="block text-xs font-medium uppercase mb-1">
             Description
@@ -150,6 +192,7 @@ export function PlansManager({
           <thead>
             <tr className="text-left border-b border-ink">
               <th className="py-2 font-semibold">{labels.planName}</th>
+              <th className="py-2 font-semibold">{labels.planKind}</th>
               <th className="py-2 text-right font-semibold">{labels.planPrice}</th>
               <th className="py-2 text-right font-semibold">{labels.planCredits}</th>
               <th className="py-2 text-right font-semibold">{labels.planActive}</th>
@@ -216,9 +259,15 @@ function PlanCard({
           {plan.active ? "✓" : "✕"}
         </span>
       </div>
-      <div className="flex items-center gap-4 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="nb-tag text-xs">
+          {plan.kind === "team" ? labels.kindTeam : labels.kindIndividual}
+        </span>
         <span className="font-mono font-medium">{plan.price}</span>
         <span className="text-muted">{plan.credits} crédits</span>
+        {plan.kind === "team" && (
+          <span className="w-full text-xs text-muted">{labels.perSeatSuffix}</span>
+        )}
       </div>
       <div className="flex items-center gap-2 text-xs">
         <label className="flex items-center gap-1.5">
@@ -272,6 +321,7 @@ function PlanTableRow({
   const [price, setPrice] = useState(plan.priceEuros);
   const [credits, setCredits] = useState(plan.creditsRaw);
   const [active, setActive] = useState(plan.active);
+  const [kind, setKind] = useState<PlanKind>(plan.kind);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -327,6 +377,25 @@ function PlanTableRow({
           className="nb-input mt-2 w-full text-sm"
         />
         {error && <p className="mt-2 text-xs font-medium text-red">{error}</p>}
+      </td>
+      <td className="py-2 pr-2">
+        <select
+          value={kind}
+          aria-label={labels.planKind}
+          onChange={async (e) => {
+            const next = e.target.value === "team" ? "team" : "individual";
+            setKind(next);
+            await setPlanKindAction(plan.id, next);
+            router.refresh();
+          }}
+          className="nb-input text-xs"
+        >
+          <option value="individual">{labels.kindIndividual}</option>
+          <option value="team">{labels.kindTeam}</option>
+        </select>
+        {kind === "team" && (
+          <p className="mt-1 text-xs text-muted">{labels.perSeatSuffix}</p>
+        )}
       </td>
       <td className="py-2 text-right">
         <input

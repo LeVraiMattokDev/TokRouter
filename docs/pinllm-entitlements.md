@@ -38,3 +38,19 @@ Never put a private signing key in PinLLM.
 ## Commercial mapping
 
 TokRouter consumption plans do not grant PinLLM rights automatically. An administrator must create an active mapping in **Admin → PinLLM**. Every change creates a new version and deactivates the previous mapping.
+
+## Rights inherited from a team
+
+A member of a paying team inherits the rights of their team's plan, through the same mechanism as a personal subscription: the team plan's active mapping is what counts, and a team plan without a mapping grants nothing.
+
+Every member receives the same `featureCodes`, a `viewer` included: they occupy a billed seat, those codes only unlock read surfaces, and their inability to spend the shared pool is enforced separately server-side. A team that is unpaid, cancelled, or past its period grants nothing.
+
+### Combined with a personal subscription
+
+Both can coexist — someone pays for TokRouter personally and joins their employer's team. The signed document then carries the **union of the rights**:
+
+- `featureCodes`: the union of both lists. Neither catalogue contains the other, so letting one source win would take away a feature the person already pays for;
+- `edition`: the higher-ranked of the two (`free` < `pro` < `team`). This is a label only — `featureCodes` remains the sole authority on the client;
+- `expiresAt`: capped by the **earliest** period end among the contributing sources, so a right is never asserted beyond what grants it.
+
+No field was added to the contract: the version stays `2026-08-1` and already-deployed clients read this document unchanged.

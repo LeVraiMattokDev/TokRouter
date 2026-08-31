@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { plans, subscriptions, apiKeys } from "@/db/schema";
+import { plans, subscriptions, apiKeys, teams } from "@/db/schema";
 import { grantCredits } from "@/lib/credits";
+import { grantTeamCredits } from "@/lib/teams";
 import { isDevMode } from "@/lib/dev-mode";
 import { getStripe } from "@/lib/stripe";
 
@@ -18,7 +19,35 @@ function periodEnd(sub: Stripe.Subscription): Date | null {
   return ts ? new Date(ts * 1000) : null;
 }
 
+/**
+ * Abonnement d'équipe : l'état vit sur `teams`, pas sur `subscriptions`, et
+ * la quantité de l'abonnement est le nombre de sièges facturés. On la recopie
+ * dans `teams.seats` pour que l'écran affiche ce qui est réellement facturé,
+ * même si un siège a été ajusté depuis le tableau de bord Stripe.
+ */
+async function upsertTeamSubscription(sub: Stripe.Subscription, teamId: string) {
+  const seats = sub.items?.data?.[0]?.quantity ?? undefined;
+  await db
+    .update(teams)
+    .set({
+      planId: sub.metadata?.planId || null,
+      stripeSubscriptionId: sub.id,
+      status: sub.status,
+      currentPeriodEnd: periodEnd(sub),
+      cancelAtPeriodEnd: sub.cancel_at_period_end ?? false,
+      ...(seats ? { seats } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(teams.id, teamId));
+}
+
 async function upsertSubscription(sub: Stripe.Subscription) {
+  const teamId = sub.metadata?.teamId;
+  if (teamId) {
+    await upsertTeamSubscription(sub, teamId);
+    return;
+  }
+
   const userId = sub.metadata?.userId;
   const planId = sub.metadata?.planId;
   if (!userId) {
@@ -79,9 +108,10 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
   const sub = await getStripe().subscriptions.retrieve(subId);
   await upsertSubscription(sub);
 
+  const teamId = sub.metadata?.teamId;
   const userId = sub.metadata?.userId;
   const planId = sub.metadata?.planId;
-  if (!userId || !planId) return;
+  if (!planId || (!userId && !teamId)) return;
 
   const [plan] = await db
     .select()
@@ -90,9 +120,30 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     .limit(1);
   if (!plan) return;
 
+  if (teamId) {
+    // Offre d'équipe : `creditsPerMonth` s'entend par siège, la cagnotte
+    // reçoit donc le produit par la quantité réellement facturée — celle de
+    // la facture, pas celle que nous croyons connaître.
+    const seats = sub.items?.data?.[0]?.quantity ?? 1;
+    const [owner] = await db
+      .select({ ownerId: teams.ownerId })
+      .from(teams)
+      .where(eq(teams.id, teamId))
+      .limit(1);
+    if (!owner) return;
+    await grantTeamCredits({
+      teamId,
+      actorId: owner.ownerId,
+      amount: Number(plan.creditsPerMonth) * seats,
+      description: `Crédits mensuels — ${plan.name}, ${seats} siège(s)`,
+      ref: `invoice:${invoice.id}`,
+    });
+    return;
+  }
+
   // Idempotent grâce à ref = id de facture
   await grantCredits({
-    userId,
+    userId: userId!,
     amount: Number(plan.creditsPerMonth),
     description: `Crédits mensuels — plan ${plan.name}`,
     ref: `invoice:${invoice.id}`,

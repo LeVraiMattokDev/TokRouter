@@ -9,6 +9,7 @@ import { daysAgo } from "@/lib/dates";
 import { isDevMode } from "@/lib/dev-mode";
 import { getPricingConfig } from "@/lib/pricing";
 import { getAccessStatus, getSession, getUserWithBalance } from "@/lib/session";
+import { getTeamMembership } from "@/lib/teams";
 import { ApiKeysManager } from "@/components/api-keys-manager";
 import { BuyCredits } from "@/components/buy-credits";
 import { CancelSubscriptionButton } from "@/components/cancel-subscription-button";
@@ -33,6 +34,8 @@ export default async function SettingsPage({
   const userId = session!.user.id;
 
   const t = await getTranslations("settings");
+  const tTeams = await getTranslations("teams");
+  const membership = await getTeamMembership(userId);
   const { topup } = await searchParams;
   const user = await getUserWithBalance(userId);
   const { topupCentsPerCredit: centsPerCredit, topupMinEuros, topupMaxEuros } =
@@ -194,6 +197,20 @@ export default async function SettingsPage({
           ) : (
             sub && <PortalButton label={t("manageSubscription")} />
           )}
+        </div>
+      </section>
+
+      <section className="nb-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-semibold text-lg">{tTeams("settingsHeading")}</h2>
+            <p className="mt-1 text-sm font-medium text-muted">
+              {membership ? membership.teamName : tTeams("settingsHint")}
+            </p>
+          </div>
+          <Link href="/teams/manage" className="nb-btn">
+            {membership ? tTeams("settingsOpen") : tTeams("settingsCreate")}
+          </Link>
         </div>
       </section>
 
