@@ -188,8 +188,25 @@ export async function POST(req: NextRequest) {
       case "checkout.session.completed": {
         // Recharge de crédits à la carte (paiement unique)
         const cs = event.data.object as Stripe.Checkout.Session;
-        const credits = Number(cs.metadata?.topupCredits);
         const userId = cs.metadata?.userId;
+
+        // Recharge d'équipe : la cagnotte commune, pas le solde de la
+        // personne qui a payé. Les deux métadonnées sont distinctes
+        // précisément pour que ce choix ne repose pas sur une devinette.
+        const teamCredits = Number(cs.metadata?.teamTopupCredits);
+        const topupTeamId = cs.metadata?.teamId;
+        if (cs.mode === "payment" && topupTeamId && userId && teamCredits > 0) {
+          await grantTeamCredits({
+            teamId: topupTeamId,
+            actorId: userId,
+            amount: teamCredits,
+            description: `Recharge de ${teamCredits.toFixed(2)} crédits`,
+            ref: `team-topup:${cs.id}`,
+          });
+          break;
+        }
+
+        const credits = Number(cs.metadata?.topupCredits);
         if (cs.mode === "payment" && userId && credits > 0) {
           await grantCredits({
             userId,

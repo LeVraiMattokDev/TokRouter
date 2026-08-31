@@ -8,6 +8,9 @@ export type ApplicationRow = {
   id: string;
   companyName: string;
   companySize: string | null;
+  requestedSeats: number | null;
+  website: string | null;
+  contactName: string | null;
   useCase: string;
   applicantName: string;
   applicantEmail: string;
@@ -16,7 +19,13 @@ export type ApplicationRow = {
   createdAt: string;
 };
 
-export function TeamApplicationsManager({ applications }: { applications: ApplicationRow[] }) {
+export function TeamApplicationsManager({
+  applications,
+  teamPlans,
+}: {
+  applications: ApplicationRow[];
+  teamPlans: { id: string; name: string }[];
+}) {
   const pending = applications.filter((a) => a.status === "pending");
   const decided = applications.filter((a) => a.status !== "pending");
 
@@ -27,7 +36,7 @@ export function TeamApplicationsManager({ applications }: { applications: Applic
           Aucune demande en attente.
         </div>
       ) : (
-        pending.map((a) => <PendingCard key={a.id} application={a} />)
+        pending.map((a) => <PendingCard key={a.id} application={a} teamPlans={teamPlans} />)
       )}
 
       {decided.length > 0 && (
@@ -58,9 +67,18 @@ export function TeamApplicationsManager({ applications }: { applications: Applic
   );
 }
 
-function PendingCard({ application }: { application: ApplicationRow }) {
+function PendingCard({
+  application,
+  teamPlans,
+}: {
+  application: ApplicationRow;
+  teamPlans: { id: string; name: string }[];
+}) {
   const router = useRouter();
   const [note, setNote] = useState("");
+  // L'offre est choisie au moment d'accepter : la facturation est ainsi en
+  // place dès l'ouverture, le propriétaire n'a plus qu'à payer.
+  const [planId, setPlanId] = useState(teamPlans[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +86,12 @@ function PendingCard({ application }: { application: ApplicationRow }) {
     setBusy(true);
     setError(null);
     try {
-      await reviewTeamApplicationAction(application.id, decision, note);
+      await reviewTeamApplicationAction(
+        application.id,
+        decision,
+        note,
+        decision === "approved" ? planId || null : null,
+      );
       router.refresh();
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : "";
@@ -98,6 +121,46 @@ function PendingCard({ application }: { application: ApplicationRow }) {
       </div>
 
       <p className="whitespace-pre-line text-sm leading-relaxed">{application.useCase}</p>
+
+      {(application.website || application.requestedSeats !== null) && (
+        <p className="flex flex-wrap items-center gap-3 text-xs text-muted">
+          {application.website && (
+            <a
+              href={application.website}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-link"
+            >
+              {application.website}
+            </a>
+          )}
+          {application.requestedSeats !== null && (
+            <span>
+              {application.requestedSeats} siège
+              {application.requestedSeats > 1 ? "s" : ""} demandé
+              {application.requestedSeats > 1 ? "s" : ""}
+            </span>
+          )}
+        </p>
+      )}
+
+      <label className="block text-sm font-medium">
+        Offre rattachée à l’ouverture
+        <select
+          value={planId}
+          onChange={(e) => setPlanId(e.target.value)}
+          className="nb-input mt-1 w-full"
+        >
+          {/* Sans offre l’équipe existe mais reste inactive : légitime si le
+              tarif se décide plus tard, à ne pas subir par défaut. */}
+          <option value="">Aucune pour l’instant</option>
+          {teamPlans.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <label className="block text-sm font-medium">
         Motif (montré au candidat en cas de refus)

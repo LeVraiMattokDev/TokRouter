@@ -52,3 +52,47 @@ export async function sendEmail(opts: {
   const mailer = await getTransporter();
   await mailer.sendMail({ from, to, subject, html, text });
 }
+
+export type SmtpCheck =
+  | { configured: false }
+  | { configured: true; ok: true; host: string; port: number; secure: boolean; authenticated: boolean }
+  | { configured: true; ok: false; host: string; port: number; error: string };
+
+/**
+ * Teste la connexion SMTP sans envoyer de message.
+ *
+ * Indispensable avant d'activer SMTP en production : `sendEmail` **propage**
+ * ses erreurs, et il est appelé pendant l'inscription (envoi du lien de
+ * confirmation). Un hôte injoignable ou un mot de passe erroné ferait donc
+ * échouer toute création de compte en 500 — et le formulaire afficherait une
+ * erreur générique sans rapport avec la vraie cause.
+ *
+ * `verify()` ouvre la connexion, négocie TLS et tente l'authentification si
+ * des identifiants sont fournis. C'est exactement ce que fera le premier envoi
+ * réel, sans déranger personne.
+ */
+export async function verifySmtp(): Promise<SmtpCheck> {
+  if (!isSmtpConfigured()) return { configured: false };
+
+  const host = process.env.SMTP_HOST!;
+  const port = Number(process.env.SMTP_PORT ?? 587);
+  const secure = process.env.SMTP_SECURE === "true";
+
+  try {
+    const mailer = await getTransporter();
+    await mailer.verify();
+    return {
+      configured: true,
+      ok: true,
+      host,
+      port,
+      secure,
+      authenticated: !!process.env.SMTP_USER,
+    };
+  } catch (error) {
+    // Le message d'erreur SMTP peut contenir l'hôte et le nom d'utilisateur,
+    // jamais le mot de passe. On le tronque et on ne l'expose qu'à un admin.
+    const message = error instanceof Error ? error.message : String(error);
+    return { configured: true, ok: false, host, port, error: message.slice(0, 200) };
+  }
+}

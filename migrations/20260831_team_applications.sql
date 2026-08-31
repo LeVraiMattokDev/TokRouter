@@ -33,4 +33,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS "team_applications_pending_user_idx"
   ON "team_applications"("user_id")
   WHERE "status" = 'pending';
 
+
+-- Informations complémentaires demandées au candidat : le nombre de sièges
+-- souhaité conditionne la facturation à l'ouverture, le site permet de
+-- vérifier rapidement que l'entreprise existe.
+ALTER TABLE "team_applications"
+  ADD COLUMN IF NOT EXISTS "requested_seats" integer,
+  ADD COLUMN IF NOT EXISTS "contact_name" text,
+  ADD COLUMN IF NOT EXISTS "website" text;
+
 COMMIT;

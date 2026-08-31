@@ -165,42 +165,25 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
         })}</div>}
       </section>
 
-      {/* Les offres d'équipe ont leur propre section : leur prix s'entend par
-          siège, et leur mettre le même bouton « choisir » qu'un abonnement
-          personnel laisserait croire qu'on y souscrit seul, à ce tarif-là.
-          Elles mènent à la candidature, pas au paiement. */}
+      {/* Les équipes ont leur propre page. Les mélanger ici revenait à poser
+          un tarif par siège à côté de tarifs par personne, dans la même
+          grille : la première lecture est forcément fausse. On renvoie donc
+          vers /teams plutôt que de dupliquer un catalogue. */}
       {teamPlans.length > 0 && (
-        <section className="marketing-section" aria-label={fr ? "Offres équipe" : "Team plans"}>
+        <section className="marketing-section" aria-label={fr ? "Équipes" : "Teams"}>
           <div className="centered-section-copy">
             <span className="eyebrow">{fr ? "Pour les équipes" : "For teams"}</span>
-            <h2>{fr ? "Une cagnotte, plusieurs personnes." : "One pool, several people."}</h2>
+            <h2>{fr ? "Vous êtes plusieurs ?" : "Working as a team?"}</h2>
             <p>
               {fr
-                ? "Les offres d’équipe se tarifient par siège : la cagnotte est commune et chaque membre peut recevoir un plafond mensuel. Une équipe ne s’ouvre pas en libre service — vous déposez une demande, nous répondons."
-                : "Team plans are priced per seat: the credit pool is shared and each member can be given a monthly cap. Teams are not self-serve — you apply, and we get back to you."}
+                ? "Les équipes se tarifient par siège et partagent une cagnotte de crédits commune, avec des rôles et un plafond mensuel par membre. Tout est sur leur page dédiée."
+                : "Teams are priced per seat and share one credit pool, with roles and a monthly cap per member. It all lives on their own page."}
             </p>
-          </div>
-          <div className="current-plan-grid">
-            {teamPlans.map((plan) => (
-              <article key={plan.id} className="current-plan-card">
-                <header><h3>{plan.name}</h3></header>
-                {plan.description && <p>{plan.description}</p>}
-                <strong>
-                  {(plan.priceCents / 100).toLocaleString(numberLocale, {
-                    style: "currency",
-                    currency: plan.currency.toUpperCase(),
-                  })}
-                  <small>{fr ? "/siège/mois" : "/seat/month"}</small>
-                </strong>
-                <span>
-                  {Number(plan.creditsPerMonth).toLocaleString(numberLocale)}{" "}
-                  {fr ? "crédits par siège" : "credits per seat"}
-                </span>
-                <Link href="/teams/manage" className="nb-btn bg-blue">
-                  {fr ? "Demander une équipe" : "Apply for a team"}
-                </Link>
-              </article>
-            ))}
+            <p className="mt-6">
+              <Link href="/teams" className="nb-btn nb-btn-lg bg-yellow">
+                {fr ? "Voir les offres équipe" : "See team plans"} →
+              </Link>
+            </p>
           </div>
         </section>
       )}

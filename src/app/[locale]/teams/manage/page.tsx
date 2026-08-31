@@ -19,7 +19,9 @@ import {
   teamCan,
   type TeamRole,
 } from "@/lib/teams";
+import { getPricingConfig } from "@/lib/pricing";
 import { TeamWorkspace } from "@/components/teams/team-workspace";
+import { TeamTopUp } from "@/components/teams/team-topup";
 import { ApplyTeamForm } from "@/components/teams/apply-team-form";
 
 export const metadata: Metadata = {
@@ -53,7 +55,12 @@ async function monthlySpendByMember(teamId: string): Promise<Map<string, number>
   return new Map(rows.map((r) => [r.userId, Number(r.spent)]));
 }
 
-export default async function TeamManagePage() {
+export default async function TeamManagePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topup?: string }>;
+}) {
+  const { topup } = await searchParams;
   const locale = await getLocale();
   setRequestLocale(locale);
   const session = await getSession();
@@ -91,8 +98,15 @@ export default async function TeamManagePage() {
             applySubmit: t("applySubmit"),
             companyLabel: t("companyLabel"),
             companyPlaceholder: t("companyPlaceholder"),
+            websiteLabel: t("websiteLabel"),
+            websitePlaceholder: t("websitePlaceholder"),
+            contactLabel: t("contactLabel"),
+            contactPlaceholder: t("contactPlaceholder"),
             sizeLabel: t("sizeLabel"),
             sizePlaceholder: t("sizePlaceholder"),
+            seatsLabel: t("seatsLabel"),
+            seatsPlaceholder: t("seatsPlaceholder"),
+            seatsHint: t("seatsHint"),
             useCaseLabel: t("useCaseLabel"),
             useCasePlaceholder: t("useCasePlaceholder"),
             pendingHeading: t("pendingHeading"),
@@ -155,6 +169,7 @@ export default async function TeamManagePage() {
     : [];
 
   const audit = canViewAudit ? await listTeamAudit(membership.teamId, 40) : [];
+  const topupConfig = await getPricingConfig();
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -258,6 +273,26 @@ export default async function TeamManagePage() {
           inviteAdmin: membership.role === "owner",
         }}
       />
+
+      {teamCan.manageBilling(membership.role) && (
+        <TeamTopUp
+          centsPerCredit={topupConfig.topupCentsPerCredit}
+          minEuros={topupConfig.topupMinEuros}
+          maxEuros={topupConfig.topupMaxEuros}
+          success={topup === "success"}
+          labels={{
+            topupHeading: t("topupHeading"),
+            topupHint: t("topupHint"),
+            topupAmount: t("topupAmount"),
+            topupRange: t("topupRange"),
+            topupYouGet: t("topupYouGet"),
+            topupSubmit: t("topupSubmit"),
+            topupSuccess: t("topupSuccess"),
+            genericError: t("genericError"),
+            connectionError: t("connectionError"),
+          }}
+        />
+      )}
     </main>
   );
 }

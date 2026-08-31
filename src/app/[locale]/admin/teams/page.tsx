@@ -45,6 +45,9 @@ export default async function AdminTeamsPage() {
       id: teamApplications.id,
       companyName: teamApplications.companyName,
       companySize: teamApplications.companySize,
+      requestedSeats: teamApplications.requestedSeats,
+      website: teamApplications.website,
+      contactName: teamApplications.contactName,
       useCase: teamApplications.useCase,
       status: teamApplications.status,
       reviewNote: teamApplications.reviewNote,
@@ -71,6 +74,9 @@ export default async function AdminTeamsPage() {
               id: a.id,
               companyName: a.companyName,
               companySize: a.companySize,
+              requestedSeats: a.requestedSeats,
+              website: a.website,
+              contactName: a.contactName,
               useCase: a.useCase,
               applicantName: a.applicantName,
               applicantEmail: a.applicantEmail,
@@ -78,6 +84,7 @@ export default async function AdminTeamsPage() {
               reviewNote: a.reviewNote,
               createdAt: a.createdAt.toLocaleDateString(locale),
             }))}
+            teamPlans={teamPlans}
           />
         </div>
       </div>
