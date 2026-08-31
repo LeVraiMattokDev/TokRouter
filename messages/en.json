@@ -796,6 +796,17 @@
     "spendFromTeamHint": "Your requests are charged to the team's shared credit.",
     "spendFromPersonal": "My personal balance",
     "spendFromPersonalHint": "Your requests are charged to your own credit.",
-    "spendFromFallback": "The other source stays available as a fallback: if the one you picked cannot cover a request, it goes through on the other. This setting never blocks you."
+    "spendFromFallback": "The other source stays available as a fallback: if the one you picked cannot cover a request, it goes through on the other. This setting never blocks you.",
+    "statActiveMembers": "Active members",
+    "statAvgCost": "Avg cost per request",
+    "statsActivity": "Activity (30 days)",
+    "statsSource": "Channel used",
+    "sourceWeb": "Chat",
+    "sourceApi": "API",
+    "statsIdle": "Idle seats",
+    "statsIdleHint": "These members have used nothing in the last 30 days. An unused seat is still billed.",
+    "colLastActive": "Last active",
+    "colDay": "Day",
+    "neverActive": "never"
   }
 }

@@ -638,6 +638,12 @@ export const usageRecords = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    // Équipe qui a **payé** cette requête, `null` si elle a été payée par le
+    // solde personnel. C'est ce qui rend la consommation d'équipe mesurable :
+    // recouper par « membres de l'équipe » comptait aussi ce que ces mêmes
+    // personnes consomment sur leur compte perso, et faisait passer l'activité
+    // de la plateforme pour celle de l'équipe.
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
     modelId: text("model_id").notNull(),
     apiKeyId: uuid("api_key_id").references(() => apiKeys.id, {
       onDelete: "set null",
@@ -654,6 +660,7 @@ export const usageRecords = pgTable(
   (t) => [
     index("usage_user_idx").on(t.userId, t.createdAt),
     index("usage_model_idx").on(t.modelId, t.createdAt),
+    index("usage_team_idx").on(t.teamId, t.createdAt),
   ],
 );
 

@@ -12,6 +12,7 @@ export type MemberSpendRow = {
   spent: number;
   requests: number;
   requestsLabel: string;
+  lastActiveLabel: string;
 };
 
 export type ModelUsageRow = {
@@ -23,31 +24,46 @@ export type ModelUsageRow = {
 };
 
 export type MonthPoint = { month: string; monthLabel: string; spent: number; spentLabel: string };
+export type DayPoint = { day: string; dayLabel: string; requests: number; creditsLabel: string };
+export type SourceRow = { source: string; label: string; requests: number; requestsLabel: string };
+export type IdleRow = { userId: string; name: string; email: string; joinedLabel: string };
 
 /**
  * Statistiques d'équipe.
  *
- * Une seule figure — l'évolution mensuelle — parce qu'une trajectoire ne se lit
- * pas dans un tableau de six lignes. Le reste est tabulaire : au-delà de
- * quelques membres ou modèles, un tableau reste lisible là où un graphique
- * multiplierait les couleurs sans rien apprendre.
+ * Trois questions, dans cet ordre : combien ça coûte, à quel rythme on s'en
+ * sert, et qui s'en sert. Les figures sont réservées à ce qui est une
+ * trajectoire — l'activité quotidienne et la dépense mensuelle ; le reste est
+ * tabulaire, parce qu'au-delà de quelques lignes un graphique multiplierait les
+ * couleurs sans rien apprendre.
  */
 export function TeamStats({
   labels,
   spentThisMonth,
   requestsThisMonth,
+  activeMembersLabel,
+  avgCostLabel,
   byMember,
   byModel,
   byMonth,
+  byDay,
+  bySource,
+  idle,
 }: {
   labels: Labels;
   spentThisMonth: string;
   requestsThisMonth: string;
+  activeMembersLabel: string;
+  avgCostLabel: string;
   byMember: MemberSpendRow[];
   byModel: ModelUsageRow[];
   byMonth: MonthPoint[];
+  byDay: DayPoint[];
+  bySource: SourceRow[];
+  idle: IdleRow[];
 }) {
-  const empty = byMember.length === 0 && byModel.length === 0 && byMonth.length === 0;
+  const empty = byMember.length === 0 && byModel.length === 0;
+  const hasActivity = byDay.some((d) => d.requests > 0);
 
   return (
     <section className="nb-card p-5">
@@ -56,18 +72,28 @@ export function TeamStats({
         <p className="mt-1 text-sm leading-relaxed text-muted">{labels.statsHint}</p>
       </div>
 
-      {/* Deux nombres de tête — une valeur unique n'est pas un graphique — et
-          la tendance à côté, à sa taille : cinq ou six points ne méritent pas
-          toute la largeur de la carte, ils y flotteraient. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[1fr_auto]">
-        {/* Les deux nombres s'empilent en face de la figure : côte à côte tous
-            les trois, ils laissaient un vide sous les tuiles, plus courtes. */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          <StatTile label={labels.statSpent} value={spentThisMonth} accent />
-          <StatTile label={labels.statRequests} value={requestsThisMonth} />
-        </div>
-        {byMonth.length > 1 && <MonthlyTrend points={byMonth} labels={labels} />}
+      {/* Quatre nombres de tête : ce que ça coûte, à quel volume, par combien
+          de personnes, et à quel prix unitaire. Les trois premiers seuls
+          laissaient croire qu'une hausse de dépense était une hausse d'usage. */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label={labels.statSpent} value={spentThisMonth} accent />
+        <StatTile label={labels.statRequests} value={requestsThisMonth} />
+        <StatTile label={labels.statActiveMembers} value={activeMembersLabel} />
+        <StatTile label={labels.statAvgCost} value={avgCostLabel} />
       </div>
+
+      {(hasActivity || byMonth.length > 1) && (
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_auto]">
+          {hasActivity ? (
+            <DailyActivity points={byDay} labels={labels} />
+          ) : (
+            <div />
+          )}
+          {byMonth.length > 1 && <MonthlyTrend points={byMonth} labels={labels} />}
+        </div>
+      )}
+
+      {bySource.length > 0 && <SourceSplit rows={bySource} labels={labels} />}
 
       {empty ? (
         <p className="mt-5 text-sm text-muted">{labels.statsEmpty}</p>
@@ -77,6 +103,8 @@ export function TeamStats({
           {byModel.length > 0 && <ModelTable rows={byModel} labels={labels} />}
         </>
       )}
+
+      {idle.length > 0 && <IdleSeats rows={idle} labels={labels} />}
     </section>
   );
 }
@@ -91,6 +119,101 @@ function StatTile({ label, value, accent }: { label: string; value: string; acce
         {value}
       </p>
     </div>
+  );
+}
+
+/**
+ * Activité jour par jour.
+ *
+ * Trente colonnes : on n'étiquette que les extrémités, sinon l'axe devient une
+ * bouillie illisible. Les jours creux sont tracés à zéro et non sautés — une
+ * série qui omet les trous transforme deux pics distants de trois semaines en
+ * une progression continue.
+ */
+function DailyActivity({ points, labels }: { points: DayPoint[]; labels: Labels }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const max = Math.max(...points.map((p) => p.requests), 0);
+
+  return (
+    <figure className="nb-flat w-full p-4">
+      <figcaption className="text-xs font-medium uppercase tracking-[0.08em] text-muted">
+        {labels.statsActivity}
+      </figcaption>
+
+      <div className="mt-3 flex gap-2">
+        <div
+          aria-hidden="true"
+          className="flex h-20 flex-col justify-between text-right font-mono text-[9px] leading-none text-muted"
+        >
+          <span>{max}</span>
+          <span>0</span>
+        </div>
+        <div className="relative h-20 flex-1">
+          <div aria-hidden="true" className="absolute inset-0">
+            <div className="absolute inset-x-0 top-0 border-t border-border" />
+            <div className="absolute inset-x-0 top-1/2 border-t border-border" />
+            <div className="absolute inset-x-0 bottom-0 border-t border-border-strong" />
+          </div>
+          <div className="relative flex h-full items-end justify-between gap-px">
+            {points.map((p, i) => {
+              const height =
+                max > 0 ? Math.max((p.requests / max) * 100, p.requests > 0 ? 3 : 0) : 0;
+              return (
+                <div
+                  key={p.day}
+                  className="flex h-full flex-1 flex-col justify-end"
+                  onMouseEnter={() => setHovered(i)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setHovered(i)}
+                  onBlur={() => setHovered(null)}
+                  tabIndex={0}
+                  aria-label={`${p.dayLabel} : ${p.requests}`}
+                >
+                  <div
+                    className={`w-full rounded-t ${
+                      hovered === i ? "bg-accent-hover" : "bg-accent"
+                    }`}
+                    style={{ height: `${height}%` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Seules les bornes sont étiquetées ; le point survolé s'annonce à
+          droite plutôt que sur la colonne, trop étroite pour porter un texte. */}
+      <div className="mt-1.5 flex items-baseline justify-between pl-[calc(0.5rem+1.6rem)] text-[9px] text-muted">
+        <span>{points[0]?.dayLabel}</span>
+        <span className="font-mono">
+          {hovered !== null
+            ? `${points[hovered].dayLabel} · ${points[hovered].requests} · ${points[hovered].creditsLabel}`
+            : ""}
+        </span>
+        <span>{points[points.length - 1]?.dayLabel}</span>
+      </div>
+
+      <table className="sr-only">
+        <caption>{labels.statsActivity}</caption>
+        <thead>
+          <tr>
+            <th>{labels.colDay}</th>
+            <th>{labels.colRequests}</th>
+            <th>{labels.colCredits}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((p) => (
+            <tr key={p.day}>
+              <td>{p.dayLabel}</td>
+              <td>{p.requests}</td>
+              <td>{p.creditsLabel}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
   );
 }
 
@@ -214,6 +337,50 @@ function MonthlyTrend({ points, labels }: { points: MonthPoint[]; labels: Labels
   );
 }
 
+/**
+ * Chat contre API : une seule barre segmentée plutôt que deux camemberts.
+ * Sur deux ou trois catégories, la comparaison de longueurs se lit
+ * instantanément là où des secteurs demandent un effort.
+ */
+function SourceSplit({ rows, labels }: { rows: SourceRow[]; labels: Labels }) {
+  const total = rows.reduce((s, r) => s + r.requests, 0);
+  if (total === 0) return null;
+
+  return (
+    <div className="mt-6">
+      <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-muted">
+        {labels.statsSource}
+      </h3>
+      <div
+        aria-hidden="true"
+        className="mt-2 flex h-2 w-full overflow-hidden rounded-sm bg-accent-wash"
+      >
+        {rows.map((r, i) => (
+          <span
+            key={r.source}
+            className={i === 0 ? "block bg-accent" : "block bg-accent-hover"}
+            style={{ width: `${(r.requests / total) * 100}%` }}
+          />
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+        {rows.map((r, i) => (
+          <li key={r.source} className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={`inline-block h-2 w-2 rounded-sm ${
+                i === 0 ? "bg-accent" : "bg-accent-hover"
+              }`}
+            />
+            <span>{r.label}</span>
+            <span className="font-mono tabular-nums">{r.requestsLabel}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function MemberTable({ rows, labels }: { rows: MemberSpendRow[]; labels: Labels }) {
   const max = Math.max(...rows.map((r) => r.spent), 0);
   return (
@@ -222,10 +389,11 @@ function MemberTable({ rows, labels }: { rows: MemberSpendRow[]; labels: Labels 
         {labels.statsByMember}
       </h3>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="border-b border-border-strong text-left">
               <th className="py-2 font-medium">{labels.colMember}</th>
+              <th className="py-2 text-right font-medium">{labels.colLastActive}</th>
               <th className="py-2 text-right font-medium">{labels.colRequests}</th>
               <th className="py-2 text-right font-medium">{labels.colSpent}</th>
             </tr>
@@ -236,6 +404,9 @@ function MemberTable({ rows, labels }: { rows: MemberSpendRow[]; labels: Labels 
                 <td className="py-2 pr-3">
                   <p className="font-medium">{r.name}</p>
                   <p className="text-xs text-muted">{r.email}</p>
+                </td>
+                <td className="py-2 pr-3 text-right text-xs text-muted align-middle">
+                  {r.lastActiveLabel}
                 </td>
                 <td className="py-2 pr-3 text-right font-mono tabular-nums align-middle">
                   {r.requestsLabel}
@@ -295,6 +466,31 @@ function ModelTable({ rows, labels }: { rows: ModelUsageRow[]; labels: Labels })
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Sièges payés que personne n'utilise. C'est l'indicateur le plus actionnable
+ * du lot : il se traduit directement en sièges à retirer, ou en gens à
+ * accompagner. Masqué quand la liste est vide, pour ne pas meubler.
+ */
+function IdleSeats({ rows, labels }: { rows: IdleRow[]; labels: Labels }) {
+  return (
+    <div className="mt-6 border-t border-border pt-4">
+      <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-muted">
+        {labels.statsIdle}
+      </h3>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{labels.statsIdleHint}</p>
+      <ul className="mt-2 space-y-1 text-sm">
+        {rows.map((r) => (
+          <li key={r.userId} className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium">{r.name}</span>
+            <span className="text-xs text-muted">{r.email}</span>
+            <span className="text-xs text-muted">· {r.joinedLabel}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

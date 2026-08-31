@@ -796,6 +796,17 @@
     "spendFromTeamHint": "Vos requêtes sont débitées du crédit partagé de l'équipe.",
     "spendFromPersonal": "Mon solde personnel",
     "spendFromPersonalHint": "Vos requêtes sont débitées de votre propre crédit.",
-    "spendFromFallback": "L'autre fonds reste un repli : si celui que vous avez choisi ne peut pas payer, la requête passe quand même sur l'autre. Ce réglage ne vous bloque jamais."
+    "spendFromFallback": "L'autre fonds reste un repli : si celui que vous avez choisi ne peut pas payer, la requête passe quand même sur l'autre. Ce réglage ne vous bloque jamais.",
+    "statActiveMembers": "Membres actifs",
+    "statAvgCost": "Coût moyen par requête",
+    "statsActivity": "Activité (30 jours)",
+    "statsSource": "Canal utilisé",
+    "sourceWeb": "Chat",
+    "sourceApi": "API",
+    "statsIdle": "Sièges inactifs",
+    "statsIdleHint": "Ces membres n’ont rien consommé sur les 30 derniers jours. Un siège inutilisé reste facturé.",
+    "colLastActive": "Dernière activité",
+    "colDay": "Jour",
+    "neverActive": "jamais"
   }
 }
