@@ -747,6 +747,21 @@
     "settingsHeading": "Équipe",
     "settingsHint": "Partagez une cagnotte de crédits, des rôles et un journal d’audit.",
     "settingsOpen": "Gérer l’équipe",
-    "settingsCreate": "Créer ou rejoindre une équipe"
+    "settingsCreate": "Créer ou rejoindre une équipe",
+    "applyHeading": "Demander l’ouverture d’une équipe",
+    "applyHint": "Les équipes ne s’ouvrent pas en libre service : décrivez votre entreprise et votre usage, nous répondons rapidement.",
+    "applySubmit": "Envoyer la demande",
+    "companyLabel": "Entreprise",
+    "companyPlaceholder": "ex : PinStudio SA",
+    "sizeLabel": "Taille (facultatif)",
+    "sizePlaceholder": "ex : 5–20 personnes",
+    "useCaseLabel": "Votre usage",
+    "useCasePlaceholder": "Ce que votre équipe compte faire avec TokRouter et PinLLM.",
+    "pendingHeading": "Demande en cours d’examen",
+    "pendingHint": "Nous revenons vers vous dès qu’une décision est prise. Inutile de renvoyer le formulaire.",
+    "rejectedHeading": "Demande précédente refusée",
+    "errorCompanyRequired": "Le nom de l’entreprise est requis.",
+    "errorUseCaseTooShort": "Décrivez votre usage en quelques phrases (20 caractères minimum).",
+    "errorAlreadyPending": "Vous avez déjà une demande en cours d’examen."
   }
 }

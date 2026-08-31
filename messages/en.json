@@ -747,6 +747,21 @@
     "settingsHeading": "Team",
     "settingsHint": "Share a credit pool, roles and an audit log.",
     "settingsOpen": "Manage the team",
-    "settingsCreate": "Create or join a team"
+    "settingsCreate": "Create or join a team",
+    "applyHeading": "Apply to open a team",
+    "applyHint": "Teams are not self-serve: describe your company and your use case, and we will get back to you shortly.",
+    "applySubmit": "Send application",
+    "companyLabel": "Company",
+    "companyPlaceholder": "e.g. PinStudio Ltd",
+    "sizeLabel": "Size (optional)",
+    "sizePlaceholder": "e.g. 5–20 people",
+    "useCaseLabel": "Your use case",
+    "useCasePlaceholder": "What your team plans to do with TokRouter and PinLLM.",
+    "pendingHeading": "Application under review",
+    "pendingHint": "We will get back to you as soon as a decision is made. No need to resubmit.",
+    "rejectedHeading": "Previous application declined",
+    "errorCompanyRequired": "A company name is required.",
+    "errorUseCaseTooShort": "Describe your use case in a few sentences (20 characters minimum).",
+    "errorAlreadyPending": "You already have an application under review."
   }
 }

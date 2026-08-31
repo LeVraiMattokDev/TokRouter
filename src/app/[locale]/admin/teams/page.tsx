@@ -1,10 +1,11 @@
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { getLocale, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
-import { plans, teamMembers, teams, user as userTable } from "@/db/schema";
+import { plans, teamApplications, teamMembers, teams, user as userTable } from "@/db/schema";
 import { formatNumber } from "@/lib/numbers";
 import { isTeamActive } from "@/lib/teams";
 import { AdminTeamsManager } from "@/components/admin/teams-manager";
+import { TeamApplicationsManager } from "@/components/admin/team-applications-manager";
 
 export default async function AdminTeamsPage() {
   const locale = await getLocale();
@@ -39,8 +40,48 @@ export default async function AdminTeamsPage() {
       .orderBy(asc(plans.sortOrder), asc(plans.priceCents)),
   ]);
 
+  const applications = await db
+    .select({
+      id: teamApplications.id,
+      companyName: teamApplications.companyName,
+      companySize: teamApplications.companySize,
+      useCase: teamApplications.useCase,
+      status: teamApplications.status,
+      reviewNote: teamApplications.reviewNote,
+      createdAt: teamApplications.createdAt,
+      applicantName: userTable.name,
+      applicantEmail: userTable.email,
+    })
+    .from(teamApplications)
+    .innerJoin(userTable, eq(teamApplications.userId, userTable.id))
+    .orderBy(desc(teamApplications.createdAt))
+    .limit(50);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <div>
+        <h2 className="text-xl font-semibold">Demandes d’ouverture</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted">
+          Une équipe ne s’ouvre pas en libre service. Accepter une demande crée l’équipe
+          immédiatement, avec le candidat pour propriétaire.
+        </p>
+        <div className="mt-4">
+          <TeamApplicationsManager
+            applications={applications.map((a) => ({
+              id: a.id,
+              companyName: a.companyName,
+              companySize: a.companySize,
+              useCase: a.useCase,
+              applicantName: a.applicantName,
+              applicantEmail: a.applicantEmail,
+              status: a.status as "pending" | "approved" | "rejected",
+              reviewNote: a.reviewNote,
+              createdAt: a.createdAt.toLocaleDateString(locale),
+            }))}
+          />
+        </div>
+      </div>
+
       <div>
         <h2 className="text-xl font-semibold">Équipes</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted">
@@ -48,23 +89,28 @@ export default async function AdminTeamsPage() {
           ajustement manuel est tracé dans le ledger et dans le journal d’audit de
           l’équipe.
         </p>
+        <div className="mt-4">
+          <AdminTeamsManager
+            teams={rows.map((r) => ({
+              id: r.id,
+              name: r.name,
+              ownerEmail: r.ownerEmail,
+              planId: r.planId,
+              planName: r.planName,
+              status: r.status,
+              active: isTeamActive({
+                status: r.status,
+                currentPeriodEnd: r.currentPeriodEnd,
+              }),
+              seats: r.seats,
+              memberCount: r.memberCount,
+              balance: formatNumber(Number(r.creditBalance), locale, 2),
+              createdAt: r.createdAt.toLocaleDateString(locale),
+            }))}
+            teamPlans={teamPlans}
+          />
+        </div>
       </div>
-      <AdminTeamsManager
-        teams={rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          ownerEmail: r.ownerEmail,
-          planId: r.planId,
-          planName: r.planName,
-          status: r.status,
-          active: isTeamActive({ status: r.status, currentPeriodEnd: r.currentPeriodEnd }),
-          seats: r.seats,
-          memberCount: r.memberCount,
-          balance: formatNumber(Number(r.creditBalance), locale, 2),
-          createdAt: r.createdAt.toLocaleDateString(locale),
-        }))}
-        teamPlans={teamPlans}
-      />
     </div>
   );
 }

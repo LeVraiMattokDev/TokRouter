@@ -33,6 +33,16 @@ export async function POST(req: NextRequest) {
   if (!plan) {
     return NextResponse.json({ error: "plan introuvable" }, { status: 404 });
   }
+  // Une offre d'équipe se tarifie par siège : souscrite ici, elle facturerait
+  // un tarif d'équipe à une personne seule et lui créditerait un forfait prévu
+  // pour plusieurs. Le `planId` vient du client, ce contrôle est donc la seule
+  // barrière — l'absence de l'offre dans la page ne prouve rien.
+  if (plan.kind !== "individual") {
+    return NextResponse.json(
+      { error: "Cette offre est réservée aux équipes." },
+      { status: 400 },
+    );
+  }
 
   // Mode dev : paiement simulé — abonnement actif 30 jours + crédits immédiats
   if (isDevMode()) {

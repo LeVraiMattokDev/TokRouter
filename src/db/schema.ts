@@ -191,6 +191,45 @@ export const teams = pgTable(
 );
 
 /**
+ * Candidature pour ouvrir une équipe. Une équipe ne se crée pas en libre
+ * service : une entreprise postule, un administrateur décide.
+ *
+ * La candidature est conservée après décision — c'est la trace de qui a
+ * ouvert quelle équipe et sur quel motif, ce qu'une simple suppression
+ * effacerait.
+ */
+export const teamApplications = pgTable(
+  "team_applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyName: text("company_name").notNull(),
+    /** Taille annoncée, libre : sert à dimensionner, pas à filtrer. */
+    companySize: text("company_size"),
+    /** Ce que l'entreprise compte faire — le motif de la décision. */
+    useCase: text("use_case").notNull(),
+    status: text("status").notNull().default("pending"), // pending | approved | rejected
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at"),
+    /** Motif du refus, montré au candidat : un « non » sans raison est ingérable. */
+    reviewNote: text("review_note"),
+    /** Équipe ouverte à l'acceptation, s'il y en a une. */
+    teamId: uuid("team_id").references(() => teams.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("team_applications_status_idx").on(t.status, t.createdAt),
+    // Une seule candidature en attente par personne : sans cela, un formulaire
+    // renvoyé deux fois remplit la file d'attente de doublons.
+    uniqueIndex("team_applications_pending_user_idx")
+      .on(t.userId)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
+/**
  * Appartenance et rôle. Le vocabulaire est celui de PinLLM (`Owner`, `Admin`,
  * `Member`, `Viewer`) pour qu'un rôle ne change pas de nom entre le site et
  * l'application.

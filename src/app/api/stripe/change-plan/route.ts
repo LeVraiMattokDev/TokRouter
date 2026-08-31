@@ -43,6 +43,14 @@ export async function POST(req: NextRequest) {
   if (!newPlan) {
     return NextResponse.json({ error: "plan introuvable" }, { status: 404 });
   }
+  // Même barrière que sur le checkout : une offre d'équipe est tarifée par
+  // siège et ne peut pas devenir un abonnement personnel.
+  if (newPlan.kind !== "individual") {
+    return NextResponse.json(
+      { error: "Cette offre est réservée aux équipes." },
+      { status: 400 },
+    );
+  }
 
   // Trouver l'abonnement actif de l'utilisateur
   const [sub] = await db

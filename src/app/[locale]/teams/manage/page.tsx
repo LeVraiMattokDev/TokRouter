@@ -11,6 +11,7 @@ import {
 import { redirect } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/numbers";
 import { getSession } from "@/lib/session";
+import { getMyTeamApplication } from "@/lib/team-actions";
 import {
   getTeamMembership,
   isTeamActive,
@@ -19,7 +20,7 @@ import {
   type TeamRole,
 } from "@/lib/teams";
 import { TeamWorkspace } from "@/components/teams/team-workspace";
-import { CreateTeamForm } from "@/components/teams/create-team-form";
+import { ApplyTeamForm } from "@/components/teams/apply-team-form";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -62,27 +63,48 @@ export default async function TeamManagePage() {
   const userId = session!.user.id;
   const membership = await getTeamMembership(userId);
 
-  // Pas encore d'équipe : le seul geste possible est d'en créer une ou d'en
-  // rejoindre une.
+  // Pas encore d'équipe : on postule, ou on rejoint avec une invitation. Une
+  // équipe ne s'ouvre plus en libre service — elle porte un abonnement facturé
+  // au siège et une cagnotte partagée, son ouverture est une décision.
   if (!membership) {
+    const application = await getMyTeamApplication(userId);
     return (
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
         <div>
           <h1 className="text-2xl font-semibold sm:text-3xl">{t("title")}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">{t("noTeamLead")}</p>
         </div>
-        <CreateTeamForm
+        <ApplyTeamForm
+          application={
+            application
+              ? {
+                  status: application.status as "pending" | "approved" | "rejected",
+                  companyName: application.companyName,
+                  reviewNote: application.reviewNote,
+                  createdAt: application.createdAt.toLocaleDateString(locale),
+                }
+              : null
+          }
           labels={{
-            heading: t("createHeading"),
-            hint: t("createHint"),
-            nameLabel: t("teamName"),
-            namePlaceholder: t("teamNamePlaceholder"),
-            submit: t("createSubmit"),
+            applyHeading: t("applyHeading"),
+            applyHint: t("applyHint"),
+            applySubmit: t("applySubmit"),
+            companyLabel: t("companyLabel"),
+            companyPlaceholder: t("companyPlaceholder"),
+            sizeLabel: t("sizeLabel"),
+            sizePlaceholder: t("sizePlaceholder"),
+            useCaseLabel: t("useCaseLabel"),
+            useCasePlaceholder: t("useCasePlaceholder"),
+            pendingHeading: t("pendingHeading"),
+            pendingHint: t("pendingHint"),
+            rejectedHeading: t("rejectedHeading"),
             joinHeading: t("joinHeading"),
             joinHint: t("joinHint"),
             joinLink: t("joinLink"),
             errorGeneric: t("errorGeneric"),
-            errorNameRequired: t("errorNameRequired"),
+            errorCompanyRequired: t("errorCompanyRequired"),
+            errorUseCaseTooShort: t("errorUseCaseTooShort"),
+            errorAlreadyPending: t("errorAlreadyPending"),
             errorAlreadyInATeam: t("errorAlreadyInATeam"),
           }}
         />
