@@ -9,6 +9,7 @@ import {
   teamMembers,
   teams,
 } from "@/db/schema";
+import { isPayingPeriod } from "./billing-period";
 
 /**
  * Rôles, du plus large au plus restreint. L'ordre porte la hiérarchie : un
@@ -106,10 +107,17 @@ export async function getTeamMembership(userId: string): Promise<TeamMembership 
   };
 }
 
-/** Une équipe paie-t-elle réellement ? Miroir de `hasActiveSubscription`. */
-export function isTeamActive(team: { status: string; currentPeriodEnd: Date | null }): boolean {
-  if (team.status !== "active" && team.status !== "trialing") return false;
-  return team.currentPeriodEnd === null || team.currentPeriodEnd > new Date();
+/**
+ * Une équipe paie-t-elle réellement ? La règle vit dans `billing-period.ts`,
+ * partagée avec l'émission des droits PinLLM : deux copies d'une règle de
+ * facturation finissent par diverger, et ce jour-là quelqu'un garde des
+ * droits qu'il ne paie plus.
+ */
+export function isTeamActive(
+  team: { status: string; currentPeriodEnd: Date | null },
+  at?: number,
+): boolean {
+  return isPayingPeriod(team.status, team.currentPeriodEnd, at);
 }
 
 function startOfMonth(): Date {

@@ -189,3 +189,191 @@ describe("PinLLM entitlement contract", () => {
     expect(JSON.stringify(keySet)).not.toContain("PRIVATE KEY");
   });
 });
+
+describe("droits hérités d'une équipe", () => {
+  const base = {
+    subjectId: "subject",
+    keyId: "key",
+    signingKeyId: "2026-01",
+    issuedAt: 1_760_000_000_000,
+    defaultExpiresAt: 1_760_000_900_000,
+  };
+  const future = new Date(1_760_100_000_000);
+  const soon = new Date(1_760_000_300_000);
+  const past = new Date(1_759_999_999_000);
+
+  const teamMapping = {
+    edition: "team",
+    featureCodes: ["manualModels", "sharedWorkspaces", "roles", "sharedBudgets", "auditLogs"],
+    version: 7,
+  };
+  const proMapping = {
+    edition: "pro",
+    featureCodes: ["manualModels", "council", "pinCode"],
+    version: 3,
+  };
+
+  const activeTeam = (role: "owner" | "admin" | "member" | "viewer") => ({
+    role,
+    planId: "team-plan",
+    status: "active",
+    currentPeriodEnd: future,
+    cancelAtPeriodEnd: false,
+  });
+
+  it("accorde le plan de l'équipe à un membre, sans abonnement personnel", () => {
+    const { entitlement, mappingVersion } = decidePinllmEntitlement({
+      team: activeTeam("member"),
+      teamMapping,
+      ...base,
+    });
+    expect(mappingVersion).toBe(7);
+    expect(entitlement).toMatchObject({ status: "active", edition: "team" });
+    expect(entitlement.featureCodes).toEqual([
+      "auditLogs",
+      "manualModels",
+      "roles",
+      "sharedBudgets",
+      "sharedWorkspaces",
+    ]);
+  });
+
+  it("donne les mêmes droits à un viewer qu'aux autres membres", () => {
+    // Le viewer occupe un siège facturé et ces codes n'ouvrent que des
+    // surfaces de lecture. Son incapacité à dépenser est garantie ailleurs,
+    // par `teamCan.spend` via `canSpendFromTeam` — pas en lui cachant
+    // l'équipe qu'il est censé observer.
+    const asViewer = decidePinllmEntitlement({ team: activeTeam("viewer"), teamMapping, ...base });
+    const asMember = decidePinllmEntitlement({ team: activeTeam("member"), teamMapping, ...base });
+    expect(asViewer.entitlement).toEqual(asMember.entitlement);
+  });
+
+  it("ignore une équipe impayée et retombe sur l'abonnement personnel", () => {
+    const { entitlement } = decidePinllmEntitlement({
+      subscription: { planId: "solo", status: "active", currentPeriodEnd: future, cancelAtPeriodEnd: false },
+      mapping: proMapping,
+      team: { ...activeTeam("member"), status: "past_due" },
+      teamMapping,
+      ...base,
+    });
+    expect(entitlement).toMatchObject({ status: "active", edition: "pro" });
+    expect(entitlement.featureCodes).not.toContain("auditLogs");
+  });
+
+  it("ne donne rien quand l'équipe est impayée et qu'il n'y a pas d'abonnement personnel", () => {
+    const { entitlement } = decidePinllmEntitlement({
+      team: { ...activeTeam("member"), status: "past_due" },
+      teamMapping,
+      ...base,
+    });
+    expect(entitlement).toMatchObject({
+      status: "inactive",
+      edition: "free",
+      reason: "payment_required",
+    });
+  });
+
+  it("refuse une équipe dont la période est échue", () => {
+    const { entitlement } = decidePinllmEntitlement({
+      team: { ...activeTeam("member"), currentPeriodEnd: past },
+      teamMapping,
+      ...base,
+    });
+    expect(entitlement.status).toBe("inactive");
+  });
+
+  it("ne convertit pas un plan d'équipe sans mapping en droits", () => {
+    const { entitlement, mappingVersion } = decidePinllmEntitlement({
+      team: activeTeam("member"),
+      ...base,
+    });
+    expect(mappingVersion).toBeNull();
+    expect(entitlement).toMatchObject({ status: "inactive", reason: "plan_not_entitled" });
+  });
+
+  it("unit les droits quand équipe et abonnement personnel coexistent", () => {
+    // Les deux catalogues ne se contiennent pas : Pro apporte Council et
+    // PinCode, Team les espaces partagés et l'audit. Faire gagner une source
+    // ferait perdre à la personne une fonction qu'elle paie.
+    const { entitlement } = decidePinllmEntitlement({
+      subscription: { planId: "solo", status: "active", currentPeriodEnd: future, cancelAtPeriodEnd: false },
+      mapping: proMapping,
+      team: activeTeam("member"),
+      teamMapping,
+      ...base,
+    });
+    expect(entitlement.edition).toBe("team");
+    expect(entitlement.featureCodes).toEqual([
+      "auditLogs",
+      "council",
+      "manualModels",
+      "pinCode",
+      "roles",
+      "sharedBudgets",
+      "sharedWorkspaces",
+    ]);
+  });
+
+  it("borne l'expiration sur la première échéance des sources qui contribuent", () => {
+    // Signer l'union jusqu'à la plus lointaine ferait croire au client qu'il
+    // garde, après l'expiration de l'une, des droits qu'elle seule accordait.
+    const { entitlement } = decidePinllmEntitlement({
+      subscription: { planId: "solo", status: "active", currentPeriodEnd: soon, cancelAtPeriodEnd: true },
+      mapping: proMapping,
+      team: activeTeam("member"),
+      teamMapping,
+      ...base,
+    });
+    expect(entitlement.expiresAt).toBe(soon.getTime());
+    expect(entitlement.effectiveAt).toBe(soon.getTime());
+  });
+
+  it("produit un payload d'équipe réellement signable et vérifiable", () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const { entitlement } = decidePinllmEntitlement({
+      team: activeTeam("admin"),
+      teamMapping,
+      ...base,
+    });
+    const signature = signEntitlement(entitlement, privateKey);
+    expect(
+      verify(null, Buffer.from(canonicalizeEntitlement(entitlement)), publicKey, Buffer.from(signature, "base64url")),
+    ).toBe(true);
+
+    // Retirer un droit d'équipe doit invalider la signature.
+    const tampered = {
+      ...entitlement,
+      featureCodes: entitlement.featureCodes.filter((code) => code !== "auditLogs"),
+    };
+    expect(
+      verify(null, Buffer.from(canonicalizeEntitlement(tampered)), publicKey, Buffer.from(signature, "base64url")),
+    ).toBe(false);
+  });
+
+  it("n'expose ni identité, ni équipe, ni facturation dans le document signé", () => {
+    const { entitlement } = decidePinllmEntitlement({
+      team: activeTeam("owner"),
+      teamMapping,
+      ...base,
+    });
+    // Vérifier l'absence de sous-chaînes serait piégeux : « role » apparaît
+    // dans le feature code légitime « roles ». On contrôle donc le jeu de
+    // clés — le contrat n'en admet pas d'autres — puis les valeurs sensibles.
+    expect(Object.keys(entitlement).sort()).toEqual([
+      "contractVersion",
+      "edition",
+      "expiresAt",
+      "featureCodes",
+      "issuedAt",
+      "keyId",
+      "signingKeyId",
+      "status",
+      "subjectId",
+    ]);
+
+    const values = Object.values(entitlement).flat();
+    // Ni l'identifiant du plan d'équipe, ni le rôle, ne doivent transiter.
+    expect(values).not.toContain("team-plan");
+    expect(values).not.toContain("owner");
+  });
+});

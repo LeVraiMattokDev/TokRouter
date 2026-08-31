@@ -1,3 +1,4 @@
+import { isPayingPeriod } from "./billing-period";
 import {
   createHash,
   createHmac,
@@ -14,6 +15,7 @@ import {
   subscriptions,
 } from "@/db/schema";
 import { getPinllmEntitlementTtlSeconds } from "./settings";
+import { getTeamMembership, type TeamRole } from "./teams";
 
 export const PINLLM_CONTRACT_VERSION = "2026-08-1";
 
@@ -250,6 +252,19 @@ export type PinllmSubscriptionSnapshot = {
   cancelAtPeriodEnd: boolean;
 };
 
+/**
+ * Ce que TokRouter sait de l'équipe d'une personne au moment d'émettre le
+ * droit. Même forme qu'un abonnement personnel : une équipe est un
+ * abonnement, simplement payé au siège et partagé.
+ */
+export type PinllmTeamSnapshot = {
+  role: TeamRole;
+  planId: string | null;
+  status: string;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+};
+
 export type PinllmPlanMappingSnapshot = {
   edition: string;
   featureCodes: string[];
@@ -257,74 +272,217 @@ export type PinllmPlanMappingSnapshot = {
 };
 
 /**
+ * Rang des éditions, uniquement pour choisir un libellé quand deux sources
+ * accordent des droits.
+ *
+ * Ce n'est qu'un libellé : côté PinLLM, `featuresForEntitlements`
+ * (`src/lib/features.ts`) renvoie exactement les `featureCodes` reçus et ne
+ * reconstruit jamais de socle implicite depuis le nom de l'édition. Le rang
+ * suit malgré tout le modèle du client, où `TEAM = PRO ∪ {sharedWorkspaces,
+ * roles, sharedBudgets, auditLogs}` — `team` y est bien un sur-ensemble de
+ * `pro`.
+ */
+const EDITION_RANK: Record<PinllmEdition, number> = { free: 0, pro: 1, team: 2 };
+
+/** Droits accordés par une source (abonnement personnel ou équipe). */
+type Grant = {
+  edition: PinllmEdition;
+  featureCodes: string[];
+  /** Fin de la période qui porte ce droit, ou `null` si sans échéance connue. */
+  periodEnd: number | null;
+  /** Date de fin annoncée (résiliation programmée), sinon `null`. */
+  endsAt: number | null;
+  mappingVersion: number;
+};
+
+/**
+ * Une période couvre-t-elle l'instant considéré ?
+ *
+ * L'instant est un paramètre, et non `Date.now()`, pour que la politique
+ * reste une fonction pure : c'est ce qui permet de la tester sans base et
+ * sans horloge. `isTeamActive` (`src/lib/teams.ts`) applique la même règle
+ * sur l'heure courante — les deux doivent rester en phase.
+ */
+// La règle « cette source paie-t-elle à cet instant ? » vit dans
+// `billing-period.ts`, partagée avec l'accès aux équipes. Ce module reste
+// évaluable sans base : `billing-period` est pur et n'importe rien.
+const periodCovers = isPayingPeriod;
+
+/** Traduit une source payante + son mapping en droits, ou `null` si elle n'en donne aucun. */
+function grantFrom(
+  source: { planId: string | null; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean } | undefined,
+  mapping: PinllmPlanMappingSnapshot | undefined,
+  at: number,
+): Grant | null {
+  if (!source || !mapping) return null;
+  if (!source.planId) return null;
+  if (!periodCovers(source.status, source.currentPeriodEnd, at)) return null;
+
+  assertEdition(mapping.edition);
+  return {
+    edition: mapping.edition,
+    featureCodes: mapping.featureCodes,
+    periodEnd: source.currentPeriodEnd?.getTime() ?? null,
+    endsAt:
+      source.cancelAtPeriodEnd && source.currentPeriodEnd
+        ? source.currentPeriodEnd.getTime()
+        : null,
+    mappingVersion: mapping.version,
+  };
+}
+
+/**
  * Politique pure, testable sans base : ni solde, ni plan TokRouter, ni statut
  * Stripe ne sont convertis implicitement en édition PinLLM. Seul un mapping
  * actif explicitement fourni peut donner un entitlement `active`.
+ *
+ * **Cumul équipe + abonnement personnel.** Les deux peuvent coexister : on
+ * paie TokRouter à titre personnel et on rejoint l'équipe de son employeur.
+ * La règle retenue est l'**union des droits**, jamais un arbitrage où l'une
+ * des sources écraserait l'autre :
+ *
+ * - `featureCodes` : union des deux listes. C'est la seule règle défendable,
+ *   puisque ces codes sont ce qui ouvre réellement les fonctions côté client
+ *   et que les deux catalogues ne se contiennent pas l'un l'autre — Pro
+ *   apporte Council ou PinCode, Team apporte les espaces partagés et l'audit.
+ *   Faire gagner une source ferait perdre à quelqu'un une fonction qu'il
+ *   paie ;
+ * - `edition` : la mieux classée des deux, simple libellé (voir
+ *   `EDITION_RANK`) ;
+ * - `expiresAt` : borné par la **première** échéance parmi les sources qui
+ *   contribuent. Signer l'union jusqu'à la plus lointaine ferait croire au
+ *   client qu'il conserve, après l'expiration de l'une, des droits qu'elle
+ *   seule accordait.
  */
 export function decidePinllmEntitlement(input: {
   subscription?: PinllmSubscriptionSnapshot;
   mapping?: PinllmPlanMappingSnapshot;
+  team?: PinllmTeamSnapshot;
+  teamMapping?: PinllmPlanMappingSnapshot;
   subjectId: string;
   keyId: string;
   signingKeyId: string;
   issuedAt: number;
   defaultExpiresAt: number;
 }): { entitlement: PinllmUnsignedEntitlement; mappingVersion: number | null } {
-  const { subscription } = input;
-  const validSubscription = Boolean(
-    subscription &&
-    (subscription.status === "active" || subscription.status === "trialing") &&
-    (!subscription.currentPeriodEnd || subscription.currentPeriodEnd > new Date(input.issuedAt)),
+  const { subscription, team } = input;
+  const at = input.issuedAt;
+
+  const personalGrant = grantFrom(subscription, input.mapping, at);
+
+  /**
+   * Tout membre d'une équipe payante hérite des droits du plan de l'équipe,
+   * **y compris un `viewer`**. Trois raisons : il occupe un siège facturé au
+   * même titre que les autres ; ces codes n'ouvrent que des surfaces de
+   * lecture dans l'application, jamais un droit de dépense ; et la dépense
+   * est refusée indépendamment côté serveur par `canSpendFromTeam`, qui
+   * s'appuie sur `teamCan.spend`. Lui refuser les codes ne l'empêcherait donc
+   * de rien dépenser — cela lui cacherait seulement l'équipe qu'il est censé
+   * observer.
+   */
+  const teamGrant = grantFrom(team, input.teamMapping, at);
+
+  const grants = [personalGrant, teamGrant].filter((grant): grant is Grant => grant !== null);
+
+  if (grants.length === 0) {
+    // Aucune source ne donne de droit. La raison décrit en priorité la
+    // situation personnelle quand un abonnement existe, sinon celle de
+    // l'équipe : c'est celle sur laquelle la personne peut agir.
+    const hasPersonalPlanWithoutMapping =
+      subscription?.planId &&
+      periodCovers(subscription.status, subscription.currentPeriodEnd, at) &&
+      !input.mapping;
+    const hasTeamPlanWithoutMapping =
+      team?.planId &&
+      periodCovers(team.status, team.currentPeriodEnd, at) &&
+      !input.teamMapping;
+
+    if (hasPersonalPlanWithoutMapping || hasTeamPlanWithoutMapping) {
+      return {
+        entitlement: inactiveEntitlement(
+          input.subjectId,
+          input.keyId,
+          input.signingKeyId,
+          input.issuedAt,
+          input.defaultExpiresAt,
+          "plan_not_entitled",
+        ),
+        mappingVersion: null,
+      };
+    }
+
+    const reasonSource = subscription ?? team;
+    return {
+      entitlement: inactiveEntitlement(
+        input.subjectId,
+        input.keyId,
+        input.signingKeyId,
+        input.issuedAt,
+        input.defaultExpiresAt,
+        inactiveReasonForSubscription(reasonSource?.status),
+        reasonSource?.currentPeriodEnd?.getTime() ?? input.issuedAt,
+      ),
+      mappingVersion: null,
+    };
+  }
+
+  const edition = grants.reduce<PinllmEdition>(
+    (best, grant) => (EDITION_RANK[grant.edition] > EDITION_RANK[best] ? grant.edition : best),
+    "free",
   );
 
-  if (!validSubscription || !subscription?.planId) {
-    return {
-      entitlement: inactiveEntitlement(
-        input.subjectId,
-        input.keyId,
-        input.signingKeyId,
-        input.issuedAt,
-        input.defaultExpiresAt,
-        inactiveReasonForSubscription(subscription?.status),
-        subscription?.currentPeriodEnd?.getTime() ?? input.issuedAt,
-      ),
-      mappingVersion: null,
-    };
-  }
+  const periodEnds = grants
+    .map((grant) => grant.periodEnd)
+    .filter((value): value is number => value !== null);
+  const expiresAt = Math.min(input.defaultExpiresAt, ...periodEnds);
 
-  if (!input.mapping) {
-    return {
-      entitlement: inactiveEntitlement(
-        input.subjectId,
-        input.keyId,
-        input.signingKeyId,
-        input.issuedAt,
-        input.defaultExpiresAt,
-        "plan_not_entitled",
-      ),
-      mappingVersion: null,
-    };
-  }
+  const endings = grants
+    .map((grant) => grant.endsAt)
+    .filter((value): value is number => value !== null);
 
-  assertEdition(input.mapping.edition);
-  const subscriptionExpiry = subscription.currentPeriodEnd?.getTime() ?? input.defaultExpiresAt;
   return {
     entitlement: {
       contractVersion: PINLLM_CONTRACT_VERSION,
       status: "active",
-      edition: input.mapping.edition,
-      featureCodes: normalizeFeatureCodes(input.mapping.featureCodes),
+      edition,
+      featureCodes: normalizeFeatureCodes(grants.flatMap((grant) => grant.featureCodes)),
       issuedAt: input.issuedAt,
-      expiresAt: Math.min(input.defaultExpiresAt, subscriptionExpiry),
+      expiresAt,
       subjectId: input.subjectId,
       keyId: input.keyId,
       signingKeyId: input.signingKeyId,
-      ...(subscription.cancelAtPeriodEnd && subscription.currentPeriodEnd
-        ? { effectiveAt: subscription.currentPeriodEnd.getTime() }
-        : {}),
+      ...(endings.length > 0 ? { effectiveAt: Math.min(...endings) } : {}),
     },
-    mappingVersion: input.mapping.version,
+    // L'audit ne porte qu'une version : celle de l'équipe quand elle
+    // contribue, car c'est la décision commerciale la plus englobante.
+    mappingVersion: (teamGrant ?? personalGrant)?.mappingVersion ?? null,
   };
+}
+
+/**
+ * Mapping commercial actif d'un plan, ou `undefined`.
+ *
+ * Un plan sans mapping ne donne aucun droit : c'est la règle du contrat, un
+ * plan de consommation TokRouter ne devient pas une licence PinLLM sans
+ * décision explicite. Vaut pour un plan d'équipe comme pour un plan
+ * personnel.
+ */
+async function activeMappingForPlan(
+  planId: string | null,
+): Promise<PinllmPlanMappingSnapshot | undefined> {
+  if (!planId) return undefined;
+  const [row] = await db
+    .select()
+    .from(pinllmPlanEntitlements)
+    .where(
+      and(
+        eq(pinllmPlanEntitlements.planId, planId),
+        eq(pinllmPlanEntitlements.active, true),
+      ),
+    )
+    .limit(1);
+  if (!row) return undefined;
+  return { edition: row.edition, featureCodes: row.featureCodes, version: row.version };
 }
 
 export async function issuePinllmEntitlement(input: {
@@ -352,31 +510,29 @@ export async function issuePinllmEntitlement(input: {
     .orderBy(desc(subscriptions.updatedAt))
     .limit(1);
 
-  let mapping: PinllmPlanMappingSnapshot | undefined;
-  if (subscription?.planId) {
-    const [mappingRow] = await db
-      .select()
-      .from(pinllmPlanEntitlements)
-      .where(
-        and(
-          eq(pinllmPlanEntitlements.planId, subscription.planId),
-          eq(pinllmPlanEntitlements.active, true),
-        ),
-      )
-      .limit(1);
+  // L'appartenance à une équipe est lue par la même source de vérité que le
+  // reste du produit : une seule règle décide de « quelle équipe » et « quel
+  // rôle », ici comme dans le chat ou l'API.
+  const membership = await getTeamMembership(input.userId);
 
-    if (mappingRow) {
-      mapping = {
-        edition: mappingRow.edition,
-        featureCodes: mappingRow.featureCodes,
-        version: mappingRow.version,
-      };
-    }
-  }
+  const [mapping, teamMapping] = await Promise.all([
+    activeMappingForPlan(subscription?.planId ?? null),
+    activeMappingForPlan(membership?.planId ?? null),
+  ]);
 
   const { entitlement: unsigned, mappingVersion } = decidePinllmEntitlement({
     subscription,
     mapping,
+    team: membership
+      ? {
+          role: membership.role,
+          planId: membership.planId,
+          status: membership.status,
+          currentPeriodEnd: membership.currentPeriodEnd,
+          cancelAtPeriodEnd: membership.cancelAtPeriodEnd,
+        }
+      : undefined,
+    teamMapping,
     subjectId,
     keyId,
     signingKeyId: active.keyId,
