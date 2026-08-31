@@ -17,7 +17,7 @@ complet. Interface FR/EN.
 
 L'interface de chat prend en charge les usages suivants :
 
-- envoi d'images aux modèles vision et création d'images via l'outil serveur OpenRouter ;
+- envoi d'images aux modèles vision ;
 - extraction de PDF, DOCX, PPTX, XLSX, ODT, ODS, ODP, ZIP et de nombreux formats de texte ou de code ;
 - rendu Markdown enrichi, téléchargement des blocs de code et preview isolée pour HTML, CSS, JavaScript et SVG ;
 - export des réponses en PDF, DOCX, Markdown, texte et HTML ;

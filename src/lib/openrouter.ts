@@ -235,7 +235,6 @@ export async function getEnabledModelOptions(isPaying: boolean = true) {
       category: models.category,
       supportsImages: models.supportsImages,
       supportsReasoning: models.supportsReasoning,
-      canGenerateImages: sql<boolean>`${models.providerId} is null`,
     })
     .from(models)
     .where(and(...conditions))
