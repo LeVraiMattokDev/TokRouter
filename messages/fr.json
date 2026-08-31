@@ -762,6 +762,22 @@
     "rejectedHeading": "Demande précédente refusée",
     "errorCompanyRequired": "Le nom de l’entreprise est requis.",
     "errorUseCaseTooShort": "Décrivez votre usage en quelques phrases (20 caractères minimum).",
-    "errorAlreadyPending": "Vous avez déjà une demande en cours d’examen."
+    "errorAlreadyPending": "Vous avez déjà une demande en cours d’examen.",
+    "topupHeading": "Recharger la cagnotte",
+    "topupHint": "Les crédits achetés s’ajoutent au solde commun, en plus de ceux accordés à chaque échéance.",
+    "topupAmount": "Montant",
+    "topupRange": "Entre 10 et 500 €.",
+    "topupYouGet": "Vous obtenez",
+    "topupSubmit": "Recharger",
+    "topupSuccess": "Recharge effectuée. Le solde est à jour.",
+    "connectionError": "Connexion impossible. Vérifiez votre réseau.",
+    "genericError": "L’opération a échoué. Réessayez.",
+    "websiteLabel": "Site web (facultatif)",
+    "websitePlaceholder": "https://exemple.ch",
+    "contactLabel": "Interlocuteur (facultatif)",
+    "contactPlaceholder": "Prénom et nom",
+    "seatsLabel": "Sièges souhaités (facultatif)",
+    "seatsPlaceholder": "5",
+    "seatsHint": "C’est le nombre de sièges qui sera facturé à l’ouverture. Il reste modifiable ensuite : une arrivée ou un départ ajuste la facture au prorata."
   }
 }

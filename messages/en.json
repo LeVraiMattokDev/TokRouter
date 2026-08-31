@@ -762,6 +762,22 @@
     "rejectedHeading": "Previous application declined",
     "errorCompanyRequired": "A company name is required.",
     "errorUseCaseTooShort": "Describe your use case in a few sentences (20 characters minimum).",
-    "errorAlreadyPending": "You already have an application under review."
+    "errorAlreadyPending": "You already have an application under review.",
+    "topupHeading": "Top up the pool",
+    "topupHint": "Purchased credits add to the shared balance, on top of those granted at each billing cycle.",
+    "topupAmount": "Amount",
+    "topupRange": "Between €10 and €500.",
+    "topupYouGet": "You get",
+    "topupSubmit": "Top up",
+    "topupSuccess": "Top-up complete. The balance is up to date.",
+    "connectionError": "Could not connect. Check your network.",
+    "genericError": "The operation failed. Please try again.",
+    "websiteLabel": "Website (optional)",
+    "websitePlaceholder": "https://example.com",
+    "contactLabel": "Contact (optional)",
+    "contactPlaceholder": "First and last name",
+    "seatsLabel": "Seats wanted (optional)",
+    "seatsPlaceholder": "5",
+    "seatsHint": "This is the number of seats billed when the team opens. It stays adjustable afterwards: a join or a leave changes the invoice pro rata."
   }
 }

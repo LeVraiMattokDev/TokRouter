@@ -56,6 +56,9 @@ function revalidateTeamViews() {
 export async function applyForTeamAction(input: {
   companyName: string;
   companySize?: string;
+  requestedSeats?: number | string;
+  contactName?: string;
+  website?: string;
   useCase: string;
 }) {
   const user = await requireUser();
@@ -63,6 +66,12 @@ export async function applyForTeamAction(input: {
   const useCase = input.useCase.trim().slice(0, 1000);
   if (!companyName) throw new Error("COMPANY_REQUIRED");
   if (useCase.length < 20) throw new Error("USE_CASE_TOO_SHORT");
+
+  // Le nombre de sièges conditionne la facturation à l'ouverture : une valeur
+  // absurde se corrige ici plutôt que de remonter jusqu'à Stripe.
+  const seatsRaw = Number(input.requestedSeats);
+  const requestedSeats =
+    Number.isFinite(seatsRaw) && seatsRaw >= 1 ? Math.min(Math.round(seatsRaw), 500) : null;
 
   const existing = await getTeamMembership(user.id);
   if (existing) throw new Error("ALREADY_IN_A_TEAM");
@@ -83,6 +92,9 @@ export async function applyForTeamAction(input: {
     userId: user.id,
     companyName,
     companySize: input.companySize?.trim().slice(0, 40) || null,
+    requestedSeats,
+    contactName: input.contactName?.trim().slice(0, 80) || null,
+    website: input.website?.trim().slice(0, 200) || null,
     useCase,
   });
   revalidateTeamViews();
@@ -100,6 +112,13 @@ export async function reviewTeamApplicationAction(
   applicationId: string,
   decision: "approved" | "rejected",
   note?: string,
+  /**
+   * Offre rattachée à l'acceptation. Choisie ici, la facturation est en place
+   * dès l'ouverture : le propriétaire n'a plus qu'à payer. Sans elle, l'équipe
+   * existe mais reste `inactive` et ne peut rien consommer — état légitime si
+   * l'offre se décide plus tard, mais qu'il vaut mieux ne pas subir par défaut.
+   */
+  planId?: string | null,
 ) {
   await requireAdmin();
   const reviewer = await requireUser();
@@ -135,7 +154,15 @@ export async function reviewTeamApplicationAction(
   const teamId = await db.transaction(async (tx) => {
     const [team] = await tx
       .insert(teams)
-      .values({ name: application.companyName, ownerId: application.userId, seats: 1 })
+      .values({
+        name: application.companyName,
+        ownerId: application.userId,
+        // Un seul membre à l'ouverture : le propriétaire. Les sièges demandés
+        // servent à choisir l'offre, pas à facturer des places vides — la
+        // quantité suivra les arrivées réelles (`syncTeamSubscriptionQuantity`).
+        seats: 1,
+        planId: planId || null,
+      })
       .returning({ id: teams.id });
     await tx.insert(teamMembers).values({
       teamId: team.id,
@@ -159,7 +186,9 @@ export async function reviewTeamApplicationAction(
     teamId,
     actorId: reviewer.id,
     action: "team.created_from_application",
-    target: application.companyName,
+    target: planId
+      ? `${application.companyName} → ${planId}`
+      : application.companyName,
   });
   revalidatePath("/admin/teams");
   revalidateTeamViews();
@@ -639,4 +668,24 @@ export async function startTeamSubscriptionAction(planId: string) {
   });
   revalidateTeamViews();
   return { url };
+}
+
+/**
+ * Envoie un e-mail de test à l'administrateur connecté.
+ *
+ * Le vrai test de SMTP n'est pas la connexion mais la remise : un serveur
+ * peut accepter la connexion et refuser l'expéditeur, ou faire disparaître le
+ * message. Envoyer réellement est le seul moyen de le savoir.
+ */
+export async function sendTestEmailAction() {
+  await requireAdmin();
+  const user = await requireUser();
+  const { sendEmail } = await import("./mailer");
+  const now = new Date().toISOString();
+  await sendEmail({
+    to: user.email,
+    subject: "Test SMTP TokRouter",
+    text: `Cet e-mail confirme que l'envoi SMTP fonctionne.\n\nÉmis le ${now}.`,
+    html: `<p>Cet e-mail confirme que l'envoi SMTP fonctionne.</p><p>Émis le ${now}.</p>`,
+  });
 }

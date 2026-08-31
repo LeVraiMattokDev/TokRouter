@@ -208,6 +208,12 @@ export const teamApplications = pgTable(
     companyName: text("company_name").notNull(),
     /** Taille annoncée, libre : sert à dimensionner, pas à filtrer. */
     companySize: text("company_size"),
+    /** Nombre de sièges souhaité : c'est ce qui sera facturé à l'ouverture. */
+    requestedSeats: integer("requested_seats"),
+    /** Interlocuteur, si différent du compte qui postule. */
+    contactName: text("contact_name"),
+    /** Site de l'entreprise : le moyen le plus rapide de vérifier qu'elle existe. */
+    website: text("website"),
     /** Ce que l'entreprise compte faire — le motif de la décision. */
     useCase: text("use_case").notNull(),
     status: text("status").notNull().default("pending"), // pending | approved | rejected

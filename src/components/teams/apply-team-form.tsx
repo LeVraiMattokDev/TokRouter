@@ -22,7 +22,10 @@ export function ApplyTeamForm({
 }) {
   const router = useRouter();
   const [companyName, setCompanyName] = useState("");
+  const [website, setWebsite] = useState("");
+  const [contactName, setContactName] = useState("");
   const [companySize, setCompanySize] = useState("");
+  const [requestedSeats, setRequestedSeats] = useState("");
   const [useCase, setUseCase] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +35,17 @@ export function ApplyTeamForm({
     setBusy(true);
     setError(null);
     try {
-      await applyForTeamAction({ companyName, companySize, useCase });
+      const seats = Number.parseInt(requestedSeats, 10);
+      await applyForTeamAction({
+        companyName,
+        companySize,
+        useCase,
+        contactName,
+        website,
+        // Un champ vide ne doit pas devenir `NaN` puis `0` : c'est le nombre
+        // de sièges qui sera facturé, une valeur fausse coûte de l'argent.
+        requestedSeats: Number.isFinite(seats) && seats > 0 ? seats : undefined,
+      });
       router.refresh();
     } catch (cause) {
       const code = cause instanceof Error ? cause.message : "";
@@ -103,15 +116,60 @@ export function ApplyTeamForm({
         </label>
 
         <label className="block text-sm font-medium">
-          {labels.sizeLabel}
+          {labels.websiteLabel}
           <input
-            name="companySize"
-            value={companySize}
-            onChange={(e) => setCompanySize(e.target.value)}
-            placeholder={labels.sizePlaceholder}
-            maxLength={40}
+            name="website"
+            type="url"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            placeholder={labels.websitePlaceholder}
+            maxLength={200}
             className="nb-input mt-1 w-full"
           />
+        </label>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-medium">
+            {labels.contactLabel}
+            <input
+              name="contactName"
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              placeholder={labels.contactPlaceholder}
+              maxLength={80}
+              className="nb-input mt-1 w-full"
+            />
+          </label>
+
+          <label className="block text-sm font-medium">
+            {labels.sizeLabel}
+            <input
+              name="companySize"
+              value={companySize}
+              onChange={(e) => setCompanySize(e.target.value)}
+              placeholder={labels.sizePlaceholder}
+              maxLength={40}
+              className="nb-input mt-1 w-full"
+            />
+          </label>
+        </div>
+
+        <label className="block text-sm font-medium">
+          {labels.seatsLabel}
+          <input
+            name="requestedSeats"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={500}
+            value={requestedSeats}
+            onChange={(e) => setRequestedSeats(e.target.value)}
+            placeholder={labels.seatsPlaceholder}
+            className="nb-input mt-1 w-full"
+          />
+          <span className="mt-1 block text-xs font-normal text-muted">
+            {labels.seatsHint}
+          </span>
         </label>
 
         <label className="block text-sm font-medium">
