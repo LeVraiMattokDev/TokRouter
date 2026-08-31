@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { teamMembers, teams, teamInvites } from "@/db/schema";
+import { teamApplications, teamMembers, teams, teamInvites } from "@/db/schema";
 import { isDevMode } from "./dev-mode";
 import { getSession, isAdmin, requireUser } from "./session";
 import { getStripe } from "./stripe";
@@ -46,38 +46,135 @@ function revalidateTeamViews() {
 // Cycle de vie de l'équipe
 // ---------------------------------------------------------------------------
 
-export async function createTeamAction(name: string) {
+/**
+ * Postuler pour ouvrir une équipe.
+ *
+ * Une équipe ne se crée plus en libre service : elle porte un abonnement
+ * facturé au siège et une cagnotte partagée, et son ouverture est une
+ * décision commerciale. L'entreprise candidate, un administrateur tranche.
+ */
+export async function applyForTeamAction(input: {
+  companyName: string;
+  companySize?: string;
+  useCase: string;
+}) {
   const user = await requireUser();
-  const trimmed = name.trim().slice(0, 60);
-  if (!trimmed) throw new Error("NAME_REQUIRED");
+  const companyName = input.companyName.trim().slice(0, 80);
+  const useCase = input.useCase.trim().slice(0, 1000);
+  if (!companyName) throw new Error("COMPANY_REQUIRED");
+  if (useCase.length < 20) throw new Error("USE_CASE_TOO_SHORT");
 
-  // Une personne n'appartient qu'à une seule équipe. La contrainte unique en
-  // base est la vraie garantie ; ce contrôle sert à renvoyer une erreur
-  // lisible plutôt qu'une violation de contrainte brute.
   const existing = await getTeamMembership(user.id);
   if (existing) throw new Error("ALREADY_IN_A_TEAM");
+
+  const [pending] = await db
+    .select({ id: teamApplications.id })
+    .from(teamApplications)
+    .where(
+      and(
+        eq(teamApplications.userId, user.id),
+        eq(teamApplications.status, "pending"),
+      ),
+    )
+    .limit(1);
+  if (pending) throw new Error("APPLICATION_PENDING");
+
+  await db.insert(teamApplications).values({
+    userId: user.id,
+    companyName,
+    companySize: input.companySize?.trim().slice(0, 40) || null,
+    useCase,
+  });
+  revalidateTeamViews();
+}
+
+/**
+ * Décision de l'administrateur.
+ *
+ * Une acceptation **ouvre l'équipe séance tenante**, avec le candidat pour
+ * propriétaire : laisser un état « accepté mais pas encore créé » obligerait
+ * la personne à revenir cliquer, et laisserait une candidature acceptée sans
+ * équipe si elle ne le faisait jamais.
+ */
+export async function reviewTeamApplicationAction(
+  applicationId: string,
+  decision: "approved" | "rejected",
+  note?: string,
+) {
+  await requireAdmin();
+  const reviewer = await requireUser();
+
+  const [application] = await db
+    .select()
+    .from(teamApplications)
+    .where(eq(teamApplications.id, applicationId))
+    .limit(1);
+  if (!application) throw new Error("NOT_FOUND");
+  if (application.status !== "pending") throw new Error("ALREADY_REVIEWED");
+
+  if (decision === "rejected") {
+    await db
+      .update(teamApplications)
+      .set({
+        status: "rejected",
+        reviewedBy: reviewer.id,
+        reviewedAt: new Date(),
+        reviewNote: note?.trim().slice(0, 500) || null,
+      })
+      .where(eq(teamApplications.id, applicationId));
+    revalidatePath("/admin/teams");
+    revalidateTeamViews();
+    return;
+  }
+
+  // Le candidat a pu rejoindre une autre équipe entre-temps : la contrainte
+  // « une seule équipe par personne » l'emporte sur la décision.
+  const alreadyMember = await getTeamMembership(application.userId);
+  if (alreadyMember) throw new Error("APPLICANT_ALREADY_IN_A_TEAM");
 
   const teamId = await db.transaction(async (tx) => {
     const [team] = await tx
       .insert(teams)
-      .values({ name: trimmed, ownerId: user.id, seats: 1 })
+      .values({ name: application.companyName, ownerId: application.userId, seats: 1 })
       .returning({ id: teams.id });
     await tx.insert(teamMembers).values({
       teamId: team.id,
-      userId: user.id,
+      userId: application.userId,
       role: "owner",
     });
+    await tx
+      .update(teamApplications)
+      .set({
+        status: "approved",
+        reviewedBy: reviewer.id,
+        reviewedAt: new Date(),
+        reviewNote: note?.trim().slice(0, 500) || null,
+        teamId: team.id,
+      })
+      .where(eq(teamApplications.id, applicationId));
     return team.id;
   });
 
   await recordTeamAudit({
     teamId,
-    actorId: user.id,
-    action: "team.created",
-    target: trimmed,
+    actorId: reviewer.id,
+    action: "team.created_from_application",
+    target: application.companyName,
   });
+  revalidatePath("/admin/teams");
   revalidateTeamViews();
   return { teamId };
+}
+
+/** Candidature en cours ou décidée de la personne connectée, s'il y en a une. */
+export async function getMyTeamApplication(userId: string) {
+  const [row] = await db
+    .select()
+    .from(teamApplications)
+    .where(eq(teamApplications.userId, userId))
+    .orderBy(desc(teamApplications.createdAt))
+    .limit(1);
+  return row ?? null;
 }
 
 export async function renameTeamAction(name: string) {

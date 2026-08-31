@@ -24,6 +24,7 @@ type Feature = { label: string; status?: "available" | "beta" | "coming-soon" };
 
 const FALLBACK_PRICING_DATA: Awaited<ReturnType<typeof getPublicPricingData>> = {
   plans: [],
+  teamPlans: [],
   config: {
     marginPercent: 30,
     topupCentsPerCredit: 100,
@@ -60,7 +61,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   ]);
   const pricingUnavailable = !pricingResult.ok;
   const subscription = session ? await getUserSubscription(session.user.id).catch(() => null) : null;
-  const { plans: activePlans, config } = pricingResult.data;
+  const { plans: activePlans, teamPlans, config } = pricingResult.data;
 
   // Les libellés descriptifs se traduisent ; les noms de produit et les
   // acronymes (TokRouter Auto, PinCode, MCP, BYOK) restent tels quels. Le
@@ -163,6 +164,46 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
           return <article key={plan.id} className="current-plan-card"><header><h3>{plan.name}</h3>{isCurrent && <StatusPill status="available" locale={locale} />}</header>{plan.description && <p>{fr ? plan.description : "A currently configured TokRouter API plan."}</p>}<strong>{(plan.priceCents / 100).toLocaleString(numberLocale, { style: "currency", currency: plan.currency.toUpperCase() })}<small>{fr ? "/mois" : "/month"}</small></strong><span>{Number(plan.creditsPerMonth).toLocaleString(numberLocale)} {fr ? "crédits inclus" : "credits included"}</span>{!session ? <Link href="/register?next=/pricing" className="nb-btn bg-blue">{fr ? "Créer un compte" : "Create account"}</Link> : isCurrent ? <span className="current-plan-label">{fr ? "Offre actuelle" : "Current plan"}</span> : <SubscribeButton planId={plan.id} label={fr ? "Choisir cette offre" : "Choose this plan"} variant="subscribe" genericErrorLabel={fr ? "La souscription a échoué. Réessayez." : "Subscription failed. Please try again."} networkErrorLabel={fr ? "Connexion impossible. Vérifiez votre réseau." : "Could not connect. Check your network."} />}</article>;
         })}</div>}
       </section>
+
+      {/* Les offres d'équipe ont leur propre section : leur prix s'entend par
+          siège, et leur mettre le même bouton « choisir » qu'un abonnement
+          personnel laisserait croire qu'on y souscrit seul, à ce tarif-là.
+          Elles mènent à la candidature, pas au paiement. */}
+      {teamPlans.length > 0 && (
+        <section className="marketing-section" aria-label={fr ? "Offres équipe" : "Team plans"}>
+          <div className="centered-section-copy">
+            <span className="eyebrow">{fr ? "Pour les équipes" : "For teams"}</span>
+            <h2>{fr ? "Une cagnotte, plusieurs personnes." : "One pool, several people."}</h2>
+            <p>
+              {fr
+                ? "Les offres d’équipe se tarifient par siège : la cagnotte est commune et chaque membre peut recevoir un plafond mensuel. Une équipe ne s’ouvre pas en libre service — vous déposez une demande, nous répondons."
+                : "Team plans are priced per seat: the credit pool is shared and each member can be given a monthly cap. Teams are not self-serve — you apply, and we get back to you."}
+            </p>
+          </div>
+          <div className="current-plan-grid">
+            {teamPlans.map((plan) => (
+              <article key={plan.id} className="current-plan-card">
+                <header><h3>{plan.name}</h3></header>
+                {plan.description && <p>{plan.description}</p>}
+                <strong>
+                  {(plan.priceCents / 100).toLocaleString(numberLocale, {
+                    style: "currency",
+                    currency: plan.currency.toUpperCase(),
+                  })}
+                  <small>{fr ? "/siège/mois" : "/seat/month"}</small>
+                </strong>
+                <span>
+                  {Number(plan.creditsPerMonth).toLocaleString(numberLocale)}{" "}
+                  {fr ? "crédits par siège" : "credits per seat"}
+                </span>
+                <Link href="/teams/manage" className="nb-btn bg-blue">
+                  {fr ? "Demander une équipe" : "Apply for a team"}
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="marketing-section pricing-disclosure"><h2>{fr ? "Ce qui n’est pas inclus dans le checkout actuel." : "What the current checkout does not include."}</h2><div><p><strong>PinLLM Pro / Team</strong><span>{fr ? "Non disponibles à l’achat." : "Not available for purchase."}</span></p><p><strong>BYOK / Local routing</strong><span>{fr ? "Non implémentés." : "Not implemented."}</span></p><p><strong>Budget controls</strong><span>{fr ? "Non implémentés." : "Not implemented."}</span></p><p><strong>Automatic fallback</strong><span>{fr ? "Non implémenté." : "Not implemented."}</span></p></div></section>
     </main>
