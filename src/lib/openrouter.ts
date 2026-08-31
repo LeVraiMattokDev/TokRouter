@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { models, providers, usageRecords } from "@/db/schema";
 import { decryptSecret } from "./crypto";
 import { debitCredits } from "./credits";
+import { settleStreamOnDisconnect } from "./stream-billing";
 import { getChatBaseCredits, getMarginPercent } from "./settings";
 
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1";
@@ -735,7 +736,11 @@ export async function forwardChatCompletion(
     },
   });
 
-  return new Response(upstream.body!.pipeThrough(transform), {
+  // Passe par `settleStreamOnDisconnect` et non par un `pipeThrough` direct :
+  // sans lui, un client qui raccroche avant le dernier événement SSE — le seul
+  // qui porte l'usage — empêche `flush()` de s'exécuter, et la génération n'est
+  // jamais débitée. Voir `src/lib/stream-billing.ts`.
+  return new Response(settleStreamOnDisconnect(upstream.body!, transform), {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",

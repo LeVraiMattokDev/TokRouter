@@ -7,6 +7,7 @@ import {
   openAIResponseToAnthropic,
   type AnthropicRequest,
 } from "@/lib/anthropic-compat";
+import { settleStreamOnDisconnect } from "@/lib/stream-billing";
 import {
   checkModelAndBalance,
   getBillingConfigurationError,
@@ -202,7 +203,9 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  return new Response(upstream.body!.pipeThrough(transformer), {
+  // Même garantie que la route OpenAI : sans ce drain, un client qui raccroche
+  // avant le dernier événement échappe entièrement à la facturation.
+  return new Response(settleStreamOnDisconnect(upstream.body!, transformer), {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
