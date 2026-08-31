@@ -12,7 +12,16 @@ import {
 import { isPayingPeriod } from "./billing-period";
 // `export … from` réexporte sans introduire les noms ici : ce module les
 // utilise aussi, il lui faut donc un import à part entière.
-import { isTeamRole, teamCan, type InvitableRole, type TeamRole } from "./team-roles";
+import {
+  chooseSpendingAccount,
+  isSpendPreference,
+  isTeamRole,
+  teamCan,
+  type InvitableRole,
+  type SpendPreference,
+  type SpendingAccount,
+  type TeamRole,
+} from "./team-roles";
 
 // Le vocabulaire des rôles et les capacités vivent dans le module pur
 // `team-roles.ts` : ce fichier-ci importe `src/db`, qui ouvre un client
@@ -23,12 +32,20 @@ import { isTeamRole, teamCan, type InvitableRole, type TeamRole } from "./team-r
 export {
   TEAM_ROLES,
   INVITABLE_ROLES,
+  SPEND_PREFERENCES,
   isTeamRole,
   isInvitableRole,
+  isSpendPreference,
   roleAtLeast,
   teamCan,
+  chooseSpendingAccount,
 } from './team-roles';
-export type { TeamRole, InvitableRole } from './team-roles';
+export type {
+  TeamRole,
+  InvitableRole,
+  SpendPreference,
+  SpendingAccount,
+} from './team-roles';
 
 export type TeamMembership = {
   teamId: string;
@@ -38,6 +55,7 @@ export type TeamMembership = {
   seats: number;
   creditBalance: number;
   monthlyCapCredits: number | null;
+  spendFrom: SpendPreference;
   planId: string | null;
   planName: string | null;
   currentPeriodEnd: Date | null;
@@ -59,6 +77,7 @@ export async function getTeamMembership(userId: string): Promise<TeamMembership 
       seats: teams.seats,
       creditBalance: teams.creditBalance,
       monthlyCapCredits: teamMembers.monthlyCapCredits,
+      spendFrom: teamMembers.spendFrom,
       planId: teams.planId,
       planName: plans.name,
       currentPeriodEnd: teams.currentPeriodEnd,
@@ -76,6 +95,7 @@ export async function getTeamMembership(userId: string): Promise<TeamMembership 
     role: isTeamRole(row.role) ? row.role : "viewer",
     creditBalance: Number(row.creditBalance),
     monthlyCapCredits: row.monthlyCapCredits === null ? null : Number(row.monthlyCapCredits),
+    spendFrom: row.spendFrom === "personal" ? "personal" : "team",
   };
 }
 
@@ -150,23 +170,50 @@ export async function canSpendFromTeam(userId: string): Promise<TeamSpendDecisio
  * plafond franchi entre-temps, par exemple) et à débiter une autre cagnotte
  * que celle qui a autorisé la requête.
  *
- * L'équipe paie en priorité : c'est le sens d'une offre d'équipe, le travail
- * fait dans l'organisation est à sa charge. Le solde personnel sert de repli
- * quand l'équipe ne peut pas payer — impayée, à sec, ou plafond du membre
- * atteint — pour ne bloquer personne qui a de quoi payer autrement.
+ * Le membre choisit son fonds principal (`teamMembers.spendFrom`), l'équipe
+ * par défaut : c'est le sens d'une offre d'équipe, le travail fait dans
+ * l'organisation est à sa charge. L'autre fonds reste un **repli** quand le
+ * premier ne peut pas payer — équipe impayée, cagnotte à sec, plafond atteint,
+ * ou solde personnel vide. Le réglage désigne donc qui paie d'habitude, il ne
+ * bloque jamais quelqu'un qui a de quoi payer autrement.
  */
-export type SpendingAccount =
-  | { kind: "team"; teamId: string }
-  | { kind: "user" }
-  | { kind: "free" };
-
 export async function resolveSpendingAccount(
   userId: string,
   personalIsPaying: boolean,
 ): Promise<SpendingAccount> {
-  const decision = await canSpendFromTeam(userId);
-  if (decision?.allowed) return { kind: "team", teamId: decision.teamId };
-  return personalIsPaying ? { kind: "user" } : { kind: "free" };
+  const membership = await getTeamMembership(userId);
+
+  // Hors équipe, rien à arbitrer — inutile d'interroger la cagnotte.
+  if (!membership) {
+    return chooseSpendingAccount({ membership: null, teamCanPay: false, personalIsPaying });
+  }
+
+  const teamDecision = await canSpendFromTeam(userId);
+  return chooseSpendingAccount({
+    membership: {
+      teamId: membership.teamId,
+      spendFrom: isSpendPreference(membership.spendFrom) ? membership.spendFrom : "team",
+    },
+    teamCanPay: teamDecision?.allowed === true,
+    personalIsPaying,
+  });
+}
+
+/**
+ * La personne a-t-elle de quoi payer ses requêtes — par elle-même ou par son
+ * équipe ?
+ *
+ * C'est la seule question que doivent poser les gardes de la version gratuite.
+ * Regarder le seul abonnement personnel plafonnerait à cinq messages par jour
+ * un membre dont l'équipe paie, ce qui viderait l'offre d'équipe de son sens.
+ */
+export async function hasFunding(
+  userId: string,
+  personalIsPaying: boolean,
+): Promise<boolean> {
+  if (personalIsPaying) return true;
+  const account = await resolveSpendingAccount(userId, personalIsPaying);
+  return account.kind !== "free";
 }
 
 /**

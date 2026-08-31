@@ -6,6 +6,7 @@ import { ChatShell } from "@/components/chat-shell";
 import { getEnabledModelOptions } from "@/lib/openrouter";
 import { getAccessStatus, getSession } from "@/lib/session";
 import { getFreeTierCharLimit } from "@/lib/settings";
+import { hasFunding } from "@/lib/teams";
 
 export default async function ConversationPage({
   params,
@@ -55,7 +56,9 @@ export default async function ConversationPage({
   }));
 
   const { isPaying } = await getAccessStatus(session.user.id);
-  const options = await getEnabledModelOptions(isPaying);
+  // Un membre dont l'équipe paie a droit aux mêmes modèles qu'un abonné.
+  const funded = await hasFunding(session.user.id, isPaying);
+  const options = await getEnabledModelOptions(funded);
   const initialModel = options.some((o) => o.id === conv.model)
     ? conv.model
     : (options[0]?.id ?? "");
@@ -68,7 +71,7 @@ export default async function ConversationPage({
       initialMessages={history}
       models={options}
       initialModel={initialModel}
-      isPaying={isPaying}
+      isPaying={funded}
       freeTierCharLimit={charLimit}
     />
   );

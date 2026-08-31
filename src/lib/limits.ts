@@ -16,8 +16,13 @@ export async function checkFreeTierLimits(
   format: "openai" | "anthropic" | "web" = "web",
 ): Promise<Response | null> {
   const { isPaying } = await getAccessStatus(userId);
-  if (isPaying) {
-    return null; // Subscribed or credit-funded users have no free tier limits
+  // Import différé : `teams` tire la couche base de données, et ce module est
+  // aussi chargé par des chemins qui n'ont pas d'équipe à arbitrer.
+  const { hasFunding } = await import("./teams");
+  if (await hasFunding(userId, isPaying)) {
+    // Abonné, crédité, ou couvert par la cagnotte de son équipe : aucune
+    // limite de version gratuite.
+    return null;
   }
 
   const [charLimit, msgLimit] = await Promise.all([

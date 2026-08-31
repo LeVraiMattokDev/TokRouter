@@ -14,6 +14,7 @@ import {
   getTeamMembership,
   grantTeamCredits,
   isInvitableRole,
+  isSpendPreference,
   isTeamRole,
   recordTeamAudit,
   redeemTeamInvite,
@@ -688,4 +689,27 @@ export async function sendTestEmailAction() {
     text: `Cet e-mail confirme que l'envoi SMTP fonctionne.\n\nÉmis le ${now}.`,
     html: `<p>Cet e-mail confirme que l'envoi SMTP fonctionne.</p><p>Émis le ${now}.</p>`,
   });
+}
+
+/**
+ * Choisir son fonds principal : la cagnotte de l'équipe ou son solde
+ * personnel. Chacun règle le sien — ce n'est pas une décision d'équipe, et le
+ * réglage ne donne accès à rien de plus que ce que le rôle autorise déjà.
+ */
+export async function setSpendFromAction(preference: string) {
+  const user = await requireUser();
+  const membership = await getTeamMembership(user.id);
+  if (!membership) throw new Error("NO_TEAM");
+  if (!isSpendPreference(preference)) throw new Error("INVALID_PREFERENCE");
+
+  await db
+    .update(teamMembers)
+    .set({ spendFrom: preference })
+    .where(
+      and(
+        eq(teamMembers.teamId, membership.teamId),
+        eq(teamMembers.userId, user.id),
+      ),
+    );
+  revalidateTeamViews();
 }

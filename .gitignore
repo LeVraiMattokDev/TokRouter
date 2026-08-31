@@ -51,3 +51,9 @@ next-env.d.ts
 # à chaque `db:push`. Le schéma versionné est src/db/schema.ts, et les
 # changements qui demandent du SQL explicite vivent dans migrations/.
 /drizzle/
+
+# runtime Node portable installé pour faire tourner les tests localement,
+# sans toucher à l'installation système. Purement local, jamais versionné.
+/.node-runtime/
+/.npm-cache/
+/node-v*-win-x64.zip
