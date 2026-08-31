@@ -196,12 +196,24 @@ export async function reviewTeamApplicationAction(
   return { teamId };
 }
 
-/** Candidature en cours ou décidée de la personne connectée, s'il y en a une. */
-export async function getMyTeamApplication(userId: string) {
+/**
+ * Candidature en cours ou décidée de la personne connectée, s'il y en a une.
+ *
+ * L'identifiant vient de la session, jamais d'un argument. Ce module porte
+ * `"use server"` : chacune de ses fonctions exportées est une route POST
+ * publique, appelable directement sans passer par la page qui l'utilise. Avec
+ * un `userId` en paramètre — ce qu'était la signature précédente — n'importe
+ * qui pouvait lire la candidature de n'importe quel compte (motivation,
+ * statut, décision) en fournissant son identifiant. Les deux appelants
+ * passaient déjà l'utilisateur de la session : la lire ici ne change rien pour
+ * eux et ferme l'accès direct.
+ */
+export async function getMyTeamApplication() {
+  const user = await requireUser();
   const [row] = await db
     .select()
     .from(teamApplications)
-    .where(eq(teamApplications.userId, userId))
+    .where(eq(teamApplications.userId, user.id))
     .orderBy(desc(teamApplications.createdAt))
     .limit(1);
   return row ?? null;
@@ -387,12 +399,25 @@ export async function removeMemberAction(targetUserId: string) {
 }
 
 /** `null` retire le plafond ; la valeur est en crédits. */
+/**
+ * Le plafond mensuel est un contrôle budgétaire, pas un réglage de confort :
+ * il décide combien de la cagnotte commune un membre peut dépenser. Il porte
+ * donc les mêmes garde-fous que `setMemberRoleAction`, qui manquaient ici.
+ *
+ * Sans le garde sur soi-même, un admin pouvait tout simplement effacer le
+ * plafond que le propriétaire venait de lui poser, et vider la cagnotte —
+ * la restriction ne tenait qu'à ce qu'il n'y pense pas. Sans les gardes sur la
+ * cible, il pouvait aussi plafonner le propriétaire (qui paie l'abonnement) ou
+ * un autre admin, ce qui transforme un outil de budget en moyen de blocage
+ * entre pairs.
+ */
 export async function setMemberCapAction(targetUserId: string, cap: number | null) {
   const { user, membership } = await requireTeamRole(teamCan.manageMembers);
   if (cap !== null && (!Number.isFinite(cap) || cap < 0)) throw new Error("INVALID_CAP");
+  if (targetUserId === user.id) throw new Error("CANNOT_CHANGE_OWN_CAP");
 
   const [target] = await db
-    .select({ id: teamMembers.id })
+    .select({ id: teamMembers.id, role: teamMembers.role })
     .from(teamMembers)
     .where(
       and(
@@ -402,6 +427,12 @@ export async function setMemberCapAction(targetUserId: string, cap: number | nul
     )
     .limit(1);
   if (!target) throw new Error("NOT_A_MEMBER");
+  // Le propriétaire porte la facture : personne ne lui coupe l'accès au fonds.
+  if (target.role === "owner") throw new Error("CANNOT_CAP_OWNER");
+  // Entre admins, seul le propriétaire tranche — même règle que pour les rôles.
+  if (target.role === "admin" && membership.role !== "owner") {
+    throw new Error("FORBIDDEN");
+  }
 
   await db
     .update(teamMembers)
