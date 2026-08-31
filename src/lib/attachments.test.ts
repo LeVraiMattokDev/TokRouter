@@ -105,3 +105,73 @@ describe("prepareAttachment - broad file support", () => {
     expect(result.extractedText).toContain("n'est pas extractible automatiquement");
   });
 });
+
+describe("prepareAttachment - archive bombs", () => {
+  /**
+   * Assez au-dessus du plafond par entrée (10 Mo) pour le déclencher à coup
+   * sûr, assez bas pour que *fabriquer* l'archive de test reste rapide : à
+   * 300 Mo, c'est la compression du test lui-même qui dépassait le délai, pas
+   * la lecture. Le rapport de compression reste celui d'une vraie bombe
+   * (~24 Ko sur le disque pour 24 Mo dépliés) ; le comportement à 400 Mo a été
+   * vérifié à la main — arrêt à 8 Mo en ~120 ms, tas stable sous 20 Mo.
+   */
+  const BOMB_BYTES = 24 * 1024 * 1024;
+
+  /**
+   * Une entrée très compressible : quelques dizaines de Ko sur le disque,
+   * plusieurs dizaines de Mo une fois dépliés. C'est la forme exacte d'une
+   * archive-bombe, et le seul test qui compte ici : le plafond doit être
+   * appliqué pendant la décompression, pas d'après la taille annoncée par
+   * l'archive — qui est choisie par la personne qui l'envoie.
+   */
+  async function bombFile(entryPath: string, fileName: string, mime = "") {
+    const zip = new JSZip();
+    zip.file(entryPath, "A".repeat(BOMB_BYTES));
+    const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+    // L'archive elle-même doit rester sous la limite de taille de pièce
+    // jointe, sinon c'est ce garde-fou-là qui répondrait, et le test ne
+    // prouverait rien sur la décompression.
+    expect(bytes.byteLength).toBeLessThan(20 * 1024 * 1024);
+    return new File([toArrayBuffer(bytes)], fileName, { type: mime });
+  }
+
+  it("refuses an XLSX whose sharedStrings.xml is a decompression bomb", async () => {
+    const file = await bombFile("xl/sharedStrings.xml", "bomb.xlsx");
+    await expect(prepareAttachment(file)).rejects.toThrow("DECOMPRESSED_FILE_TOO_LARGE");
+  });
+
+  it("refuses a DOCX whose document.xml is a decompression bomb", async () => {
+    const file = await bombFile("word/document.xml", "bomb.docx");
+    await expect(prepareAttachment(file)).rejects.toThrow("DECOMPRESSED_FILE_TOO_LARGE");
+  });
+
+  it("skips a bomb entry in a plain ZIP but still summarises the rest", async () => {
+    const zip = new JSZip();
+    zip.file("huge.txt", "A".repeat(BOMB_BYTES));
+    zip.file("src/index.js", "console.log('TokRouter');");
+    const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+    const result = await prepareAttachment(
+      new File([toArrayBuffer(bytes)], "project.zip", { type: "application/zip" }),
+    );
+    expect(result.extractedText).toContain("console.log");
+    expect(result.extractedText).not.toContain("AAAAAAAAAA");
+  });
+
+  it("still reads a legitimate spreadsheet through the capped reader", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "xl/sharedStrings.xml",
+      "<sst><si><t>Chiffre d'affaires</t></si><si><t>Marge</t></si></sst>",
+    );
+    zip.file(
+      "xl/worksheets/sheet1.xml",
+      '<worksheet><sheetData><row><c t="s"><v>0</v></c><c t="s"><v>1</v></c></row>' +
+        "<row><c><v>1200</v></c><c><v>340</v></c></row></sheetData></worksheet>",
+    );
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+    const result = await prepareAttachment(new File([toArrayBuffer(bytes)], "budget.xlsx"));
+    expect(result.extractedText).toContain("Chiffre d'affaires");
+    expect(result.extractedText).toContain("Marge");
+    expect(result.extractedText).toContain("1200");
+  });
+});
