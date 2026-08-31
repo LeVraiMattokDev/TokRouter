@@ -5,6 +5,7 @@ import * as schema from "@/db/schema";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { isEmailVerificationEnabled, sendEmail } from "./mailer";
+import { clientIp } from "./client-ip";
 
 const authBaseUrl =
   process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
@@ -71,31 +72,39 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (u) => {
-          // Get registration client IP address
           const reqHeaders = await headers();
-          const forwardedFor = reqHeaders.get("x-forwarded-for");
-          const ip = forwardedFor
-            ? forwardedFor.split(",")[0].trim()
-            : (reqHeaders.get("x-real-ip") || "127.0.0.1");
+          const ip = clientIp(reqHeaders);
 
-          // Registration rate limiting: max 3 accounts per 15 minutes per IP
-          const fifteenMinutesAgo = new Date();
-          fifteenMinutesAgo.setMinutes(fifteenMinutesAgo.getMinutes() - 15);
+          // Limite d'inscription : 3 comptes par IP toutes les 15 minutes.
+          //
+          // Sans adresse identifiable, la limite est simplement ignorée. Le
+          // repli précédent était la chaîne littérale « 127.0.0.1 », ce qui
+          // rangeait *toutes* les inscriptions dans le même compteur : dès le
+          // troisième compte, plus personne au monde ne pouvait s'inscrire, et
+          // la panne se réparait toute seule au bout de quinze minutes, donc
+          // sans jamais être diagnostiquée. Entre laisser passer quelques
+          // inscriptions non comptées et fermer l'inscription à tout le monde,
+          // c'est la disponibilité qui l'emporte — même arbitrage que pour la
+          // validation de configuration au démarrage (voir SECURITY.md).
+          if (ip) {
+            const fifteenMinutesAgo = new Date();
+            fifteenMinutesAgo.setMinutes(fifteenMinutesAgo.getMinutes() - 15);
 
-          const [row] = await db
-            .select({ count: sql<number>`count(*)::int` })
-            .from(schema.user)
-            .where(
-              and(
-                eq(schema.user.signupIp, ip),
-                gt(schema.user.createdAt, fifteenMinutesAgo)
-              )
-            );
+            const [row] = await db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(schema.user)
+              .where(
+                and(
+                  eq(schema.user.signupIp, ip),
+                  gt(schema.user.createdAt, fifteenMinutesAgo)
+                )
+              );
 
-          if (row && row.count >= 3) {
-            throw new APIError("BAD_REQUEST", {
-              message: "Too many accounts created from this IP address. Please wait 15 minutes.",
-            });
+            if (row && row.count >= 3) {
+              throw new APIError("BAD_REQUEST", {
+                message: "Too many accounts created from this IP address. Please wait 15 minutes.",
+              });
+            }
           }
 
           const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
