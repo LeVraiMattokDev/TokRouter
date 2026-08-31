@@ -14,12 +14,21 @@ export default function ForgotPasswordPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    await authClient.requestPasswordReset({
-      email: email.trim(),
-      redirectTo: "/reset-password",
-    });
-    setLoading(false);
-    setSent(true);
+    // L'écran de confirmation reste volontairement identique en cas d'échec :
+    // dire « cette adresse n'existe pas » transformerait ce formulaire en
+    // oracle permettant d'énumérer les comptes. Seul le bouton doit se
+    // débloquer, ce que le `finally` garantit même si l'appel rejette.
+    try {
+      await authClient.requestPasswordReset({
+        email: email.trim(),
+        redirectTo: "/reset-password",
+      });
+    } catch {
+      // Ignoré volontairement : voir ci-dessus.
+    } finally {
+      setLoading(false);
+      setSent(true);
+    }
   }
 
   return (

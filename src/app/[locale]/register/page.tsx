@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PasswordField } from "@/components/password-field";
 import { VerifyEmailNotice } from "@/components/verify-email-notice";
+import { safeNext } from "@/lib/safe-redirect";
 
 type FieldErrors = { name?: string; email?: string; password?: string };
 
@@ -26,6 +28,7 @@ export default function RegisterPage() {
   const t = useTranslations("auth");
   const locale = useLocale();
   const router = useRouter();
+  const nextAfterRegister = safeNext(useSearchParams().get("next"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,29 +68,39 @@ export default function RegisterPage() {
 
     setLoading(true);
     setServerError(null);
-    const { error } = await authClient.signUp.email({
-      name: name.trim(),
-      email: email.trim(),
-      password,
-    });
-    if (error) {
-      setLoading(false);
-      setServerError(error.message ?? t("registerError"));
-      return;
-    }
+    // Voir la page de connexion : sans ce `try`, un rejet réseau figeait le
+    // bouton sur son libellé de chargement sans jamais afficher d'erreur.
+    try {
+      const { error } = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        // `error.message` vient de Better Auth et n'est pas traduit : l'afficher
+        // tel quel mettait une phrase anglaise sur le site français. On ne le
+        // garde que pour un conflit d'adresse, le seul cas où il apprend
+        // quelque chose que notre message générique ne dit pas.
+        setServerError(error.status === 422 ? t("emailAlreadyUsed") : t("registerError"));
+        return;
+      }
 
-    // Quand la confirmation d'adresse est exigée, l'inscription réussit mais
-    // n'ouvre pas de session. Interroger la session plutôt qu'un drapeau
-    // d'environnement garde ce code juste dans les deux configurations, avec
-    // ou sans SMTP.
-    const { data: session } = await authClient.getSession();
-    setLoading(false);
-    if (!session) {
-      setAwaitingVerification(true);
-      return;
+      // Quand la confirmation d'adresse est exigée, l'inscription réussit mais
+      // n'ouvre pas de session. Interroger la session plutôt qu'un drapeau
+      // d'environnement garde ce code juste dans les deux configurations, avec
+      // ou sans SMTP.
+      const { data: session } = await authClient.getSession();
+      if (!session) {
+        setAwaitingVerification(true);
+        return;
+      }
+      router.push(nextAfterRegister);
+      router.refresh();
+    } catch {
+      setServerError(t("connectionError"));
+    } finally {
+      setLoading(false);
     }
-    router.push("/pricing");
-    router.refresh();
   }
 
   const hasErrors = Object.keys(errors).length > 0;

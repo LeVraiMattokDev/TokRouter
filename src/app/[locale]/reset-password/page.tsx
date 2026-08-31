@@ -30,17 +30,25 @@ function ResetPasswordForm() {
       return;
     }
     setLoading(true);
-    const { error: resetError } = await authClient.resetPassword({
-      newPassword: password,
-      token,
-    });
-    setLoading(false);
-    if (resetError) {
-      setError(t("resetPasswordInvalidToken"));
-      return;
+    // Sans ce `try`, un rejet réseau laissait le bouton figé sur son libellé
+    // de chargement, sans message — la personne ne pouvait ni réessayer ni
+    // comprendre, alors que son jeton de réinitialisation expire.
+    try {
+      const { error: resetError } = await authClient.resetPassword({
+        newPassword: password,
+        token,
+      });
+      if (resetError) {
+        setError(t("resetPasswordInvalidToken"));
+        return;
+      }
+      setDone(true);
+      setTimeout(() => router.push("/login"), 2000);
+    } catch {
+      setError(t("connectionError"));
+    } finally {
+      setLoading(false);
     }
-    setDone(true);
-    setTimeout(() => router.push("/login"), 2000);
   }
 
   if (!token) {
