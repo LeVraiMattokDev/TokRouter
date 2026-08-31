@@ -2,37 +2,56 @@ import { db } from "@/db";
 import { creditTransactions, user } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 
-/**
- * Ajoute des crédits à un utilisateur. `ref` (ex: id de facture Stripe)
- * garantit l'idempotence : un même ref n'est jamais crédité deux fois.
- */
-export async function grantCredits(opts: {
+/** Exécuteur de requêtes : la base elle-même, ou une transaction en cours. */
+type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0] | typeof db;
+
+export type GrantCreditsOptions = {
   userId: string;
   amount: number;
   type?: "grant" | "adjustment";
   description?: string;
   ref?: string;
-}) {
+};
+
+/**
+ * Écrit l'octroi dans un exécuteur donné, sans ouvrir de transaction.
+ *
+ * Existe pour que l'appelant puisse rattacher le crédit à **sa** transaction.
+ * L'attribution d'un code de réclamation en a besoin : sans cela, la
+ * réclamation était validée dans une transaction et le crédit accordé dans une
+ * autre, sur une connexion différente. Un incident entre les deux consommait
+ * définitivement le code — la contrainte d'unicité empêche toute nouvelle
+ * tentative — sans jamais créditer qui que ce soit.
+ */
+export async function grantCreditsWith(executor: Executor, opts: GrantCreditsOptions) {
   const { userId, amount, type = "grant", description, ref } = opts;
+  const inserted = await executor
+    .insert(creditTransactions)
+    .values({
+      userId,
+      amount: amount.toFixed(8),
+      type,
+      description,
+      ref,
+    })
+    .onConflictDoNothing({ target: creditTransactions.ref })
+    .returning({ id: creditTransactions.id });
+  if (inserted.length === 0) return; // ref déjà traité
+  await executor
+    .update(user)
+    .set({
+      creditBalance: sql`${user.creditBalance} + ${amount.toFixed(8)}`,
+    })
+    .where(eq(user.id, userId));
+}
+
+/**
+ * Ajoute des crédits à un utilisateur. `ref` (ex: id de facture Stripe)
+ * garantit l'idempotence : un même ref n'est jamais crédité deux fois.
+ */
+export async function grantCredits(opts: GrantCreditsOptions) {
   await db.transaction(async (tx) => {
-    const inserted = await tx
-      .insert(creditTransactions)
-      .values({
-        userId,
-        amount: amount.toFixed(8),
-        type,
-        description,
-        ref,
-      })
-      .onConflictDoNothing({ target: creditTransactions.ref })
-      .returning({ id: creditTransactions.id });
-    if (inserted.length === 0) return; // ref déjà traité
-    await tx
-      .update(user)
-      .set({
-        creditBalance: sql`${user.creditBalance} + ${amount.toFixed(8)}`,
-      })
-      .where(eq(user.id, userId));
+    await grantCreditsWith(tx, opts);
   });
 }
 

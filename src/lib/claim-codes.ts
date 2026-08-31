@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { creditClaimCodes, creditClaimRedemptions } from "@/db/schema";
-import { grantCredits } from "./credits";
+import { grantCreditsWith } from "./credits";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sans 0/O/1/I
 
@@ -80,16 +80,22 @@ export async function redeemClaimCode(
     if (updated.length === 0) {
       throw new ClaimCodeError("Ce code a atteint sa limite de réclamations.");
     }
+
+    // Le crédit fait partie de la **même** transaction que la réclamation.
+    // Accordé après coup, sur une connexion distincte, un incident entre les
+    // deux (coupure, redémarrage, indisponibilité de la base) laissait la
+    // réclamation enregistrée sans crédit — et la contrainte d'unicité
+    // interdisait ensuite toute nouvelle tentative : le code était consommé
+    // pour rien, sans recours possible côté utilisateur.
+    //
+    // `ref` garantit toujours l'idempotence en cas de reprise côté client.
+    await grantCreditsWith(tx, {
+      userId,
+      amount: Number(claimCode.credits),
+      description: `Code de réclamation ${claimCode.code}`,
+      ref: `claim:${claimCode.id}:${userId}`,
+    });
   });
 
-  const credits = Number(claimCode.credits);
-  // ref garantit l'idempotence même en cas de retry réseau côté client.
-  await grantCredits({
-    userId,
-    amount: credits,
-    description: `Code de réclamation ${claimCode.code}`,
-    ref: `claim:${claimCode.id}:${userId}`,
-  });
-
-  return { credits };
+  return { credits: Number(claimCode.credits) };
 }
