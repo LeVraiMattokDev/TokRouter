@@ -400,6 +400,7 @@
     "attachFileNoImages": "Joindre un fichier. Les images demandent un modèle compatible.",
     "imagesNotSupported": "{model} ne prend pas en charge les images. Les documents et fichiers texte restent acceptés.",
     "fileTooLarge": "Un fichier dépasse 20 Mo. La limite totale est de 40 Mo.",
+    "messageTooLong": "Message trop long. La version gratuite est limitée à {limit} caractères.",
     "filesTotalTooLarge": "La sélection dépasse 40 Mo au total. Certains fichiers n'ont pas été ajoutés.",
     "tooManyFiles": "Vous pouvez joindre 8 fichiers maximum par message.",
     "startStepAsk": "Décrivez simplement le résultat souhaité.",
@@ -489,7 +490,8 @@
     "deleteAccount": "Supprimer mon compte",
     "deleteAccountConfirm": "Confirmer la suppression",
     "deleteAccountExplain": "Votre compte sera désactivé immédiatement (déconnexion, clés API révoquées, abonnement annulé) puis définitivement supprimé après 14 jours. Contactez le support avant ce délai pour annuler la suppression.",
-    "deleteAccountDone": "Compte désactivé. Redirection…"
+    "deleteAccountDone": "Compte désactivé. Redirection…",
+    "deleteAccountBack": "Retour"
   },
   "admin": {
     "title": "Administration",

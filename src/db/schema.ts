@@ -42,18 +42,24 @@ export const user = pgTable("user", {
   stripeCustomerId: text("stripe_customer_id"),
 });
 
-export const session = pgTable("session", {
-  id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
-  token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-});
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  // Même raison que pour `account` : la session est relue par `user_id` à
+  // chaque requête authentifiée, et la cascade de suppression la parcourt.
+  (t) => [index("session_user_idx").on(t.userId)],
+);
 
 export const account = pgTable(
   "account",
@@ -86,7 +92,13 @@ export const account = pgTable(
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("account_issuer_account_id_idx").on(t.issuer, t.accountId)],
+  (t) => [
+    uniqueIndex("account_issuer_account_id_idx").on(t.issuer, t.accountId),
+    // Postgres n'indexe PAS automatiquement une clé étrangère. Sans cet index,
+    // chaque connexion (Better Auth lit le compte par `user_id`) et chaque
+    // suppression de compte parcourent toute la table.
+    index("account_user_idx").on(t.userId),
+  ],
 );
 
 export const verification = pgTable("verification", {
@@ -349,6 +361,9 @@ export const creditTransactions = pgTable(
     index("credit_tx_team_idx").on(t.teamId, t.createdAt),
     // Le plafond par membre se lit sur (équipe, membre, période).
     index("credit_tx_team_member_idx").on(t.teamId, t.userId, t.createdAt),
+    // Comme pour `usage_records`, la purge de rétention filtre sur la seule
+    // date : les index ci-dessus commencent tous par une autre colonne.
+    index("credit_tx_created_at_idx").on(t.createdAt),
   ],
 );
 
@@ -661,6 +676,16 @@ export const usageRecords = pgTable(
     index("usage_user_idx").on(t.userId, t.createdAt),
     index("usage_model_idx").on(t.modelId, t.createdAt),
     index("usage_team_idx").on(t.teamId, t.createdAt),
+    // Clé étrangère non indexée : Postgres n'en crée pas d'office. À chaque
+    // `DELETE FROM api_keys …` — révocation, suppression de compte, et surtout
+    // `verifyApiKey` qui purge les clés d'un compte non payant sur un chemin
+    // chaud — la contrainte `on delete set null` doit retrouver les lignes
+    // concernées, donc parcourir intégralement la plus grosse table du schéma.
+    index("usage_api_key_idx").on(t.apiKeyId),
+    // La purge de rétention filtre sur `created_at` **seul**
+    // (`maintenance.ts`) : aucun des index ci-dessus ne s'applique, leur
+    // première colonne étant l'utilisateur, le modèle ou l'équipe.
+    index("usage_created_at_idx").on(t.createdAt),
   ],
 );
 

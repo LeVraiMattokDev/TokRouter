@@ -139,7 +139,7 @@ export function ChatShell({
     const content = input.trim();
     if ((!content && files.length === 0) || streaming) return;
     if (!isPaying && input.length > freeTierCharLimit) {
-      setError(`Message trop long. La version gratuite est limitée à ${freeTierCharLimit} caractères.`);
+      setError(t("messageTooLong", { limit: freeTierCharLimit }));
       setErrorCode("message_too_long");
       return;
     }

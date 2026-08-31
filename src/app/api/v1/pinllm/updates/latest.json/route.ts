@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { pinllmReleases } from "@/db/schema";
+import { clientIp } from "@/lib/client-ip";
 import {
   compareReleaseVersions,
   isValidReleaseVersion,
@@ -23,8 +24,13 @@ export const dynamic = "force-dynamic";
  * l'updater interprète comme "à jour", jamais une erreur.
  */
 export async function GET(req: NextRequest) {
-  const forwardedFor = req.headers.get("x-forwarded-for");
-  const ip = forwardedFor ? forwardedFor.split(",")[0].trim() : (req.headers.get("x-real-ip") ?? "unknown");
+  // `clientIp` lit `X-Forwarded-For` par la droite : lire la valeur la plus à
+  // gauche revenait à laisser l'appelant choisir sa propre clé de compteur, et
+  // donc à contourner cette limite en changeant l'en-tête à chaque requête.
+  // Les appels sans adresse identifiable partagent un seau commun : c'est
+  // acceptable ici, contrairement à l'inscription, parce que la limite ne
+  // protège qu'un manifeste public et ne peut bloquer aucun compte.
+  const ip = clientIp(req.headers) ?? "unknown";
   const rateLimit = await checkPinllmUpdateRateLimit(`pinllm-update:${ip}`);
   if (!rateLimit.allowed) {
     return new Response(null, { status: 429, headers: rateLimitHeaders(rateLimit) });
