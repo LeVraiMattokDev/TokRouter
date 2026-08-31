@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { db } from "@/db";
-import {
-  creditTransactions,
-  teamInvites,
-  teamMembers,
-  user as userTable,
-} from "@/db/schema";
+import { teamInvites, teamMembers, user as userTable } from "@/db/schema";
 import { redirect } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/numbers";
 import { getSession } from "@/lib/session";
@@ -19,8 +14,10 @@ import {
   teamCan,
   type TeamRole,
 } from "@/lib/teams";
+import { getTeamStats } from "@/lib/team-stats";
 import { getPricingConfig } from "@/lib/pricing";
 import { TeamWorkspace } from "@/components/teams/team-workspace";
+import { TeamStats } from "@/components/teams/team-stats";
 import { TeamTopUp } from "@/components/teams/team-topup";
 import { ApplyTeamForm } from "@/components/teams/apply-team-form";
 
@@ -28,31 +25,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/**
- * Consommation du mois par membre, en une seule requête groupée.
- *
- * Appeler `monthlySpendForMember` par membre ferait N requêtes pour afficher
- * un tableau — le genre de détail qui ne se voit pas à trois membres et
- * devient visible à trente.
- */
-async function monthlySpendByMember(teamId: string): Promise<Map<string, number>> {
-  const start = new Date();
-  const monthStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
-  const rows = await db
-    .select({
-      userId: creditTransactions.userId,
-      spent: sql<string>`coalesce(sum(-${creditTransactions.amount}), 0)`,
-    })
-    .from(creditTransactions)
-    .where(
-      and(
-        eq(creditTransactions.teamId, teamId),
-        eq(creditTransactions.type, "usage"),
-        gte(creditTransactions.createdAt, monthStart),
-      ),
-    )
-    .groupBy(creditTransactions.userId);
-  return new Map(rows.map((r) => [r.userId, Number(r.spent)]));
+/** « 2026-08 » → « août 26 », dans la langue de la page. */
+function monthLabel(month: string, locale: string): string {
+  const [year, index] = month.split("-").map(Number);
+  if (!year || !index) return month;
+  return new Date(Date.UTC(year, index - 1, 1)).toLocaleDateString(locale, {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
 }
 
 export default async function TeamManagePage({
@@ -129,7 +110,10 @@ export default async function TeamManagePage({
   const canManageMembers = teamCan.manageMembers(membership.role);
   const canViewAudit = teamCan.viewAudit(membership.role);
 
-  const [rawMembers, spendByMember] = await Promise.all([
+  // La dépense par membre vient de `getTeamStats` : c'est la même requête que
+  // celle qui alimente les statistiques, donc le tableau des membres et le
+  // total affiché plus haut ne peuvent pas diverger.
+  const [rawMembers, stats] = await Promise.all([
     db
       .select({
         userId: teamMembers.userId,
@@ -143,8 +127,12 @@ export default async function TeamManagePage({
       .innerJoin(userTable, eq(teamMembers.userId, userTable.id))
       .where(eq(teamMembers.teamId, membership.teamId))
       .orderBy(teamMembers.createdAt),
-    monthlySpendByMember(membership.teamId),
+    getTeamStats(membership.teamId),
   ]);
+
+  // Le ledger ne contient que ceux qui ont dépensé ; un membre sans dépense
+  // doit quand même apparaître avec 0.
+  const spendByMember = new Map(stats.byMember.map((m) => [m.userId, m.spent]));
 
   // Les invitations en attente ne sont montrées qu'à qui peut les gérer.
   const invites = canManageMembers
@@ -171,9 +159,78 @@ export default async function TeamManagePage({
   const audit = canViewAudit ? await listTeamAudit(membership.teamId, 40) : [];
   const topupConfig = await getPricingConfig();
 
+  const statsPanel = (
+    <TeamStats
+      spentThisMonth={formatNumber(stats.spentThisMonth, locale, 2)}
+      requestsThisMonth={formatNumber(stats.requestsThisMonth, locale, 0)}
+      byMember={stats.byMember.map((m) => ({
+        userId: m.userId,
+        name: m.name,
+        email: m.email,
+        spent: m.spent,
+        spentLabel: formatNumber(m.spent, locale, 2),
+        requests: m.requests,
+        requestsLabel: formatNumber(m.requests, locale, 0),
+      }))}
+      byModel={stats.byModel.map((m) => ({
+        modelId: m.modelId,
+        requestsLabel: formatNumber(m.requests, locale, 0),
+        tokensLabel: formatNumber(m.promptTokens + m.completionTokens, locale, 0),
+        credits: m.credits,
+        creditsLabel: formatNumber(m.credits, locale, 2),
+      }))}
+      byMonth={stats.byMonth.map((m) => ({
+        month: m.month,
+        monthLabel: monthLabel(m.month, locale),
+        spent: m.spent,
+        spentLabel: formatNumber(m.spent, locale, 2),
+      }))}
+      labels={{
+        statsHeading: t("statsHeading"),
+        statsHint: t("statsHint"),
+        statsEmpty: t("statsEmpty"),
+        statSpent: t("statSpent"),
+        statRequests: t("statRequests"),
+        statsTrend: t("statsTrend"),
+        statsByMember: t("statsByMember"),
+        statsByModel: t("statsByModel"),
+        statsByModelHint: t("statsByModelHint"),
+        colMember: t("colMember"),
+        colModel: t("colModel"),
+        colMonth: t("colMonth"),
+        colSpent: t("colSpent"),
+        colRequests: t("colRequests"),
+        colTokens: t("colTokens"),
+        colCredits: t("colCredits"),
+      }}
+    />
+  );
+
+  const topUpPanel = teamCan.manageBilling(membership.role) ? (
+    <TeamTopUp
+      centsPerCredit={topupConfig.topupCentsPerCredit}
+      minEuros={topupConfig.topupMinEuros}
+      maxEuros={topupConfig.topupMaxEuros}
+      success={topup === "success"}
+      labels={{
+        topupHeading: t("topupHeading"),
+        topupHint: t("topupHint"),
+        topupAmount: t("topupAmount"),
+        topupRange: t("topupRange"),
+        topupYouGet: t("topupYouGet"),
+        topupSubmit: t("topupSubmit"),
+        topupSuccess: t("topupSuccess"),
+        genericError: t("genericError"),
+        connectionError: t("connectionError"),
+      }}
+    />
+  ) : null;
+
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
       <TeamWorkspace
+        stats={statsPanel}
+        topUp={topUpPanel}
         team={{
           name: membership.teamName,
           role: membership.role,
@@ -186,6 +243,7 @@ export default async function TeamManagePage({
           currentPeriodEnd: membership.currentPeriodEnd
             ? membership.currentPeriodEnd.toLocaleDateString(locale)
             : null,
+          spendFrom: membership.spendFrom,
         }}
         currentUserId={userId}
         members={rawMembers.map((m) => ({
@@ -262,6 +320,13 @@ export default async function TeamManagePage({
           leaveHint: t("leaveHint"),
           leave: t("leave"),
           leaveConfirm: t("leaveConfirm"),
+          spendFromHeading: t("spendFromHeading"),
+          spendFromHint: t("spendFromHint"),
+          spendFromTeam: t("spendFromTeam"),
+          spendFromTeamHint: t("spendFromTeamHint"),
+          spendFromPersonal: t("spendFromPersonal"),
+          spendFromPersonalHint: t("spendFromPersonalHint"),
+          spendFromFallback: t("spendFromFallback"),
           errorGeneric: t("errorGeneric"),
           errorForbidden: t("errorForbidden"),
           errorOwnerCannotLeave: t("errorOwnerCannotLeave"),
@@ -273,26 +338,6 @@ export default async function TeamManagePage({
           inviteAdmin: membership.role === "owner",
         }}
       />
-
-      {teamCan.manageBilling(membership.role) && (
-        <TeamTopUp
-          centsPerCredit={topupConfig.topupCentsPerCredit}
-          minEuros={topupConfig.topupMinEuros}
-          maxEuros={topupConfig.topupMaxEuros}
-          success={topup === "success"}
-          labels={{
-            topupHeading: t("topupHeading"),
-            topupHint: t("topupHint"),
-            topupAmount: t("topupAmount"),
-            topupRange: t("topupRange"),
-            topupYouGet: t("topupYouGet"),
-            topupSubmit: t("topupSubmit"),
-            topupSuccess: t("topupSuccess"),
-            genericError: t("genericError"),
-            connectionError: t("connectionError"),
-          }}
-        />
-      )}
     </main>
   );
 }

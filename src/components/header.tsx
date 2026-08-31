@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/lib/session";
+import { getTeamMembership } from "@/lib/teams";
 import { AccountDropdown } from "@/components/account-dropdown";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { SiteNavigation } from "@/components/site-navigation";
@@ -11,6 +12,10 @@ export async function Header({ locale }: { locale: string }) {
   const tNav = await getTranslations({ locale, namespace: "nav" });
   const session = await getSession();
   const fr = locale === "fr";
+
+  // L'entrée « Équipe » n'apparaît que s'il y en a une : sinon le lien mènerait
+  // à l'écran de candidature, ce qui n'est pas ce qu'on attend d'un raccourci.
+  const membership = session ? await getTeamMembership(session.user.id) : null;
 
   // Un seul menu déroulant, deux liens directs. Les pages Équipes, Local AI
   // et les ancres API/MCP restent atteignables depuis le pied de page et
@@ -53,7 +58,7 @@ export async function Header({ locale }: { locale: string }) {
           {session ? (
             <>
               <Link href="/chat" className="nb-btn bg-blue primary-nav-cta">{fr ? "Ouvrir le chat" : "Open chat"}</Link>
-              <AccountDropdown isAdmin={session.user.role === "admin"} translations={{ account: tNav("account"), settings: tNav("settings"), admin: tNav("admin"), logout: tNav("logout") }} />
+              <AccountDropdown isAdmin={session.user.role === "admin"} teamName={membership?.teamName ?? null} translations={{ account: tNav("account"), settings: tNav("settings"), admin: tNav("admin"), logout: tNav("logout"), team: tNav("team") }} />
             </>
           ) : (
             <>

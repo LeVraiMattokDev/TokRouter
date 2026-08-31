@@ -24,7 +24,8 @@
     "account": "My account",
     "apiKeys": "API keys",
     "support": "Support",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "team": "Team"
   },
   "landing": {
     "heroBadge": "New — Early Access",
@@ -421,7 +422,8 @@
     "exportFailed": "Export failed",
     "generatedFileReady": "{format} file ready",
     "generatedFileHelp": "TokRouter creates the file from the answer above.",
-    "downloadGeneratedFile": "Download {format}"
+    "downloadGeneratedFile": "Download {format}",
+    "teamPool": "Team pool"
   },
   "settings": {
     "title": "Settings",
@@ -773,6 +775,27 @@
     "contactPlaceholder": "First and last name",
     "seatsLabel": "Seats wanted (optional)",
     "seatsPlaceholder": "5",
-    "seatsHint": "This is the number of seats billed when the team opens. It stays adjustable afterwards: a join or a leave changes the invoice pro rata."
+    "seatsHint": "This is the number of seats billed when the team opens. It stays adjustable afterwards: a join or a leave changes the invoice pro rata.",
+    "statsHeading": "Statistics",
+    "statsHint": "Your team's usage: the current month, then the breakdown by member and by model.",
+    "statsEmpty": "No usage recorded yet.",
+    "statSpent": "Spent this month",
+    "statRequests": "Requests this month",
+    "statsTrend": "Spend by month",
+    "statsByMember": "By member",
+    "statsByModel": "By model",
+    "statsByModelHint": "Over the last 30 days, for current team members.",
+    "colModel": "Model",
+    "colMonth": "Month",
+    "colRequests": "Requests",
+    "colTokens": "Tokens",
+    "colCredits": "Credits",
+    "spendFromHeading": "Funding source",
+    "spendFromHint": "Choose who normally pays for your requests.",
+    "spendFromTeam": "The team pot",
+    "spendFromTeamHint": "Your requests are charged to the team's shared credit.",
+    "spendFromPersonal": "My personal balance",
+    "spendFromPersonalHint": "Your requests are charged to your own credit.",
+    "spendFromFallback": "The other source stays available as a fallback: if the one you picked cannot cover a request, it goes through on the other. This setting never blocks you."
   }
 }

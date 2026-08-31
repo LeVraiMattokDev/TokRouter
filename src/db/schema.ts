@@ -253,6 +253,17 @@ export const teamMembers = pgTable(
     role: text("role").notNull().default("member"), // owner | admin | member | viewer
     /** Plafond mensuel de consommation, en crédits. `null` = pas de plafond. */
     monthlyCapCredits: numeric("monthly_cap_credits", { precision: 16, scale: 8 }),
+    /**
+     * Sur quel fonds cette personne dépense en priorité : `team` (la cagnotte
+     * commune) ou `personal` (son propre solde).
+     *
+     * L'autre fonds reste un repli quand le premier ne peut pas payer, de
+     * sorte que le choix change qui paie d'habitude sans jamais bloquer
+     * quelqu'un qui a de quoi payer autrement. `team` par défaut : c'est le
+     * sens d'une offre d'équipe, le travail fait dans l'organisation est à sa
+     * charge.
+     */
+    spendFrom: text("spend_from").notNull().default("team"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [

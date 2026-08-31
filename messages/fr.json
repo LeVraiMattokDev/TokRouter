@@ -24,7 +24,8 @@
     "account": "Mon compte",
     "apiKeys": "Clés API",
     "support": "Support",
-    "documentation": "Documentation"
+    "documentation": "Documentation",
+    "team": "Équipe"
   },
   "landing": {
     "heroBadge": "Nouveau — Accès anticipé",
@@ -421,7 +422,8 @@
     "exportFailed": "Export impossible",
     "generatedFileReady": "Fichier {format} prêt",
     "generatedFileHelp": "TokRouter crée le fichier à partir de la réponse ci-dessus.",
-    "downloadGeneratedFile": "Télécharger le {format}"
+    "downloadGeneratedFile": "Télécharger le {format}",
+    "teamPool": "Cagnotte de l’équipe"
   },
   "settings": {
     "title": "Paramètres",
@@ -693,7 +695,7 @@
     "colJoined": "Arrivé le",
     "noCap": "aucun",
     "setCap": "Fixer",
-    "clearCap": "Retirer",
+    "clearCap": "Effacer",
     "capPlaceholder": "aucun",
     "remove": "Retirer",
     "removeConfirm": "Retirer ce membre de l’équipe ?",
@@ -773,6 +775,27 @@
     "contactPlaceholder": "Prénom et nom",
     "seatsLabel": "Sièges souhaités (facultatif)",
     "seatsPlaceholder": "5",
-    "seatsHint": "C’est le nombre de sièges qui sera facturé à l’ouverture. Il reste modifiable ensuite : une arrivée ou un départ ajuste la facture au prorata."
+    "seatsHint": "C’est le nombre de sièges qui sera facturé à l’ouverture. Il reste modifiable ensuite : une arrivée ou un départ ajuste la facture au prorata.",
+    "statsHeading": "Statistiques",
+    "statsHint": "La consommation de l'équipe : le mois en cours, puis le détail par membre et par modèle.",
+    "statsEmpty": "Aucune consommation enregistrée pour l'instant.",
+    "statSpent": "Dépensé ce mois-ci",
+    "statRequests": "Requêtes ce mois-ci",
+    "statsTrend": "Dépense par mois",
+    "statsByMember": "Par membre",
+    "statsByModel": "Par modèle",
+    "statsByModelHint": "Sur les 30 derniers jours, pour les membres actuels de l'équipe.",
+    "colModel": "Modèle",
+    "colMonth": "Mois",
+    "colRequests": "Requêtes",
+    "colTokens": "Jetons",
+    "colCredits": "Crédits",
+    "spendFromHeading": "Fonds utilisé",
+    "spendFromHint": "Choisissez qui paie vos requêtes d'habitude.",
+    "spendFromTeam": "La cagnotte de l'équipe",
+    "spendFromTeamHint": "Vos requêtes sont débitées du crédit partagé de l'équipe.",
+    "spendFromPersonal": "Mon solde personnel",
+    "spendFromPersonalHint": "Vos requêtes sont débitées de votre propre crédit.",
+    "spendFromFallback": "L'autre fonds reste un repli : si celui que vous avez choisi ne peut pas payer, la requête passe quand même sur l'autre. Ce réglage ne vous bloque jamais."
   }
 }

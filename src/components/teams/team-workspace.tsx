@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
 import {
   createTeamInviteAction,
@@ -10,8 +10,9 @@ import {
   revokeTeamInviteAction,
   setMemberCapAction,
   setMemberRoleAction,
+  setSpendFromAction,
 } from "@/lib/team-actions";
-import { isTeamRole, type TeamRole } from "@/lib/team-roles";
+import { isTeamRole, type SpendPreference, type TeamRole } from "@/lib/team-roles";
 
 type Member = {
   userId: string;
@@ -36,6 +37,14 @@ type Capabilities = {
   inviteAdmin: boolean;
 };
 
+/**
+ * Panneau d'équipe.
+ *
+ * Quatre groupes, dans cet ordre : l'état de l'équipe (solde, plan, recharge),
+ * puis les statistiques, puis les membres et invitations, puis les réglages.
+ * `stats` et `topUp` sont des emplacements : la page décide de leur contenu,
+ * ce composant décide seulement de leur place dans la lecture.
+ */
 export function TeamWorkspace({
   team,
   members,
@@ -44,6 +53,8 @@ export function TeamWorkspace({
   labels,
   can,
   currentUserId,
+  stats,
+  topUp,
 }: {
   team: {
     name: string;
@@ -55,6 +66,7 @@ export function TeamWorkspace({
     status: string;
     active: boolean;
     currentPeriodEnd: string | null;
+    spendFrom: SpendPreference;
   };
   members: Member[];
   invites: Invite[];
@@ -62,6 +74,8 @@ export function TeamWorkspace({
   labels: Labels;
   can: Capabilities;
   currentUserId: string;
+  stats?: ReactNode;
+  topUp?: ReactNode;
 }) {
   return (
     <div className="space-y-6">
@@ -103,6 +117,10 @@ export function TeamWorkspace({
         </div>
       </section>
 
+      {topUp}
+
+      {stats}
+
       <MembersSection
         members={members}
         labels={labels}
@@ -112,6 +130,12 @@ export function TeamWorkspace({
 
       {can.manageMembers && <InvitesSection invites={invites} labels={labels} can={can} />}
 
+      {/* Réglages. Un `viewer` ne peut rien dépenser : lui proposer de choisir
+          un fonds serait un réglage sans effet, on ne l'affiche donc pas. */}
+      {team.role !== "viewer" && (
+        <SpendFromSection current={team.spendFrom} labels={labels} />
+      )}
+
       {can.viewAudit && <AuditSection audit={audit} labels={labels} />}
 
       {can.manageTeam ? (
@@ -120,6 +144,91 @@ export function TeamWorkspace({
         <LeaveSection labels={labels} />
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+/**
+ * Choix du fonds.
+ *
+ * Le point à faire passer : ce réglage désigne qui paie **d'habitude**. L'autre
+ * fonds reste un repli — il ne bloque jamais quelqu'un qui a de quoi payer
+ * autrement. Sans cette phrase, le choix se lit comme une restriction.
+ */
+function SpendFromSection({ current, labels }: { current: SpendPreference; labels: Labels }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [value, setValue] = useState<SpendPreference>(current);
+
+  async function choose(next: SpendPreference) {
+    if (next === value || busy) return;
+    const previous = value;
+    setValue(next);
+    setBusy(true);
+    setError(null);
+    try {
+      await setSpendFromAction(next);
+      router.refresh();
+    } catch {
+      setValue(previous);
+      setError(labels.errorGeneric);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const options: { key: SpendPreference; title: string; hint: string }[] = [
+    { key: "team", title: labels.spendFromTeam, hint: labels.spendFromTeamHint },
+    { key: "personal", title: labels.spendFromPersonal, hint: labels.spendFromPersonalHint },
+  ];
+
+  return (
+    <section className="nb-card p-5">
+      <div className="mb-4">
+        <h2 className="font-semibold">{labels.spendFromHeading}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted">{labels.spendFromHint}</p>
+      </div>
+
+      <fieldset className="grid gap-3 sm:grid-cols-2" disabled={busy}>
+        <legend className="sr-only">{labels.spendFromHeading}</legend>
+        {options.map((option) => {
+          const selected = value === option.key;
+          return (
+            <label
+              key={option.key}
+              className={`nb-flat cursor-pointer p-4 ${
+                selected ? "border-accent bg-accent-wash" : ""
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="spend-from"
+                  value={option.key}
+                  checked={selected}
+                  onChange={() => void choose(option.key)}
+                  className="accent-[var(--accent)]"
+                />
+                <span className="text-sm font-medium">{option.title}</span>
+              </span>
+              <span className="mt-1.5 block text-xs leading-relaxed text-muted">
+                {option.hint}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+
+      <p className="mt-3 text-xs leading-relaxed text-muted">{labels.spendFromFallback}</p>
+
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-medium text-red">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

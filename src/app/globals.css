@@ -88,6 +88,17 @@
 }
 
 @theme inline {
+  /* Noms canoniques : c'est avec ceux-là qu'on écrit du CSS neuf. Les alias
+     historiques en dessous restent exposés pour les composants déjà écrits. */
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-ink: var(--accent-ink);
+  --color-surface: var(--surface);
+  --color-inset: var(--inset);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
   --color-paper: var(--paper);
   --color-card: var(--card);
   --color-ink: var(--ink);

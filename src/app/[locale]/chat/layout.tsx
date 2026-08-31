@@ -15,6 +15,7 @@ import {
   getSession,
   getUserWithBalance,
 } from "@/lib/session";
+import { getTeamMembership, resolveSpendingAccount } from "@/lib/teams";
 import { DeleteConversationButton } from "@/components/delete-conversation-button";
 import { LogoutButton } from "@/components/logout-button";
 
@@ -37,12 +38,18 @@ export default async function ChatLayout({
   const { isPaying } = await getAccessStatus(userId);
 
   const t = await getTranslations("chat");
+
   const tNav = await getTranslations("nav");
   const tSettings = await getTranslations("settings");
   const user = await getUserWithBalance(userId);
+  // Raccourci vers le panneau d'équipe, seulement s'il y en a une.
+  const membership = await getTeamMembership(userId);
+  // Qui paie réellement : afficher « Version Gratuite » à quelqu'un dont
+  // l'équipe paie serait faux, et l'inviterait à s'abonner pour rien.
+  const funding = await resolveSpendingAccount(userId, isPaying);
 
   let freeTierMsgsLeft = 5;
-  if (!isPaying) {
+  if (funding.kind === "free") {
     const startOfToday = new Date();
     startOfToday.setUTCHours(0, 0, 0, 0);
     const [row] = await db
@@ -129,7 +136,19 @@ export default async function ChatLayout({
           ))}
         </nav>
         <div className="app-sidebar-footer border-t border-ink p-3 text-sm">
-          {!isPaying ? (
+          {funding.kind === "team" && membership ? (
+            <Link
+              href="/teams/manage"
+              className="app-quota-badge"
+              title={membership.teamName}
+            >
+              <span>
+                {t("teamPool")} :{" "}
+                {formatNumber(membership.creditBalance, locale, 2)}
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ) : funding.kind === "free" ? (
             <Link
               href="/pricing"
               className="app-quota-badge"
@@ -151,6 +170,11 @@ export default async function ChatLayout({
             </Link>
           )}
           <nav aria-label={tNav("account")} className="app-sidebar-account">
+            {membership && (
+              <Link href="/teams/manage" title={membership.teamName}>
+                {tNav("team")}
+              </Link>
+            )}
             <Link href="/settings">{tNav("settings")}</Link>
             {isAdmin && <Link href="/admin">{tNav("admin")}</Link>}
             <LogoutButton label={tNav("logout")} />
