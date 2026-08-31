@@ -8,6 +8,7 @@ import { isDevMode } from "./dev-mode";
 import { getSession, isAdmin, requireUser } from "./session";
 import { getStripe } from "./stripe";
 import { plans } from "@/db/schema";
+import { syncTeamSubscriptionQuantity } from "@/lib/team-billing";
 import {
   createTeamInvite,
   getTeamMembership,
@@ -16,7 +17,6 @@ import {
   isTeamRole,
   recordTeamAudit,
   redeemTeamInvite,
-  syncTeamSeats,
   teamCan,
   type InvitableRole,
   type TeamRole,
@@ -114,7 +114,7 @@ export async function leaveTeamAction() {
     .where(
       and(eq(teamMembers.teamId, membership.teamId), eq(teamMembers.userId, user.id)),
     );
-  await syncTeamSeats(membership.teamId);
+  await syncTeamSubscriptionQuantity(membership.teamId);
   await recordTeamAudit({
     teamId: membership.teamId,
     actorId: user.id,
@@ -249,7 +249,7 @@ export async function removeMemberAction(targetUserId: string) {
         eq(teamMembers.userId, targetUserId),
       ),
     );
-  await syncTeamSeats(membership.teamId);
+  await syncTeamSubscriptionQuantity(membership.teamId);
   await recordTeamAudit({
     teamId: membership.teamId,
     actorId: user.id,
@@ -353,6 +353,10 @@ export async function joinTeamAction(code: string) {
 
   const result = await redeemTeamInvite(trimmed, user.id);
   if (result.ok) {
+    // Le siège supplémentaire est facturé au prorata. La fonction absorbe
+    // ses propres erreurs : un incident Stripe ne doit pas empêcher
+    // quelqu'un de rejoindre une équipe où il vient d'être invité.
+    await syncTeamSubscriptionQuantity(result.teamId);
     await recordTeamAudit({
       teamId: result.teamId,
       actorId: user.id,
@@ -510,3 +514,32 @@ export async function setPlanKindAction(planId: string, kind: string) {
   revalidatePath("/pricing");
 }
 
+
+/**
+ * Souscrire une offre d'équipe. Réservé au propriétaire : c'est lui qui est
+ * facturé, et `teamCan.manageBilling` le dit déjà.
+ *
+ * Renvoie l'URL de paiement Stripe, ou `null` en mode développement où
+ * l'équipe est activée directement — sans quoi la fonctionnalité serait
+ * inessayable sans compte Stripe.
+ */
+export async function startTeamSubscriptionAction(planId: string) {
+  const { user, membership } = await requireTeamRole(teamCan.manageBilling);
+
+  const { startTeamCheckout } = await import("./team-billing");
+  const { url } = await startTeamCheckout({
+    teamId: membership.teamId,
+    planId,
+    actorId: user.id,
+    appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+  });
+
+  await recordTeamAudit({
+    teamId: membership.teamId,
+    actorId: user.id,
+    action: "team.subscription_started",
+    target: planId,
+  });
+  revalidateTeamViews();
+  return { url };
+}
