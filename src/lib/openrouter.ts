@@ -276,7 +276,44 @@ export async function checkModelAndBalance(
     );
   }
   const { getAccessStatus } = await import("./session");
-  const { isPaying, balance } = await getAccessStatus(userId);
+  const { canSpendFromTeam } = await import("./teams");
+  const [{ isPaying, balance }, teamDecision] = await Promise.all([
+    getAccessStatus(userId),
+    canSpendFromTeam(userId),
+  ]);
+
+  // L'équipe paie en priorité : si sa cagnotte couvre la requête, le solde
+  // personnel n'a pas à être consulté.
+  if (teamDecision?.allowed) return null;
+
+  // L'équipe existe mais ne peut pas payer. On explique laquelle des trois
+  // causes s'applique, sinon le message « crédits insuffisants » enverrait
+  // un membre plafonné recharger un solde qui n'est pas en cause. On ne
+  // refuse toutefois que si la personne n'a pas de quoi payer elle-même.
+  if (teamDecision && !isPaying) {
+    if (teamDecision.reason === "cap_reached") {
+      return openAiError(
+        402,
+        "Your monthly team spending cap is reached. Ask a team admin to raise it.",
+        "insufficient_credits",
+      );
+    }
+    if (teamDecision.reason === "role_cannot_spend") {
+      return openAiError(
+        403,
+        "Your team role does not allow spending the shared credit pool.",
+        "subscription_required",
+      );
+    }
+    return openAiError(
+      402,
+      teamDecision.reason === "team_inactive"
+        ? "Your team subscription is not active. Ask the team owner to renew it."
+        : "Your team has no credits left. Ask a team admin to top up the shared pool.",
+      "insufficient_credits",
+    );
+  }
+
   if (!isPaying) {
     if (!model.freeTierAccess) {
       return openAiError(
@@ -426,6 +463,7 @@ export async function recordUsageAndDebit(opts: {
   // le solde, y compris sur un modèle à accès gratuit consommé par un
   // utilisateur payant — même règle que pour les abonnés aujourd'hui.
   const { getAccessStatus } = await import("./session");
+  const { debitTeamCredits, resolveSpendingAccount } = await import("./teams");
   const [{ isPaying }, [model]] = await Promise.all([
     getAccessStatus(userId),
     db
@@ -434,7 +472,22 @@ export async function recordUsageAndDebit(opts: {
       .where(eq(models.id, modelId))
       .limit(1),
   ]);
-  if (isPaying || !model?.freeTierAccess) {
+
+  // Le payeur est redéterminé selon la même règle que le contrôle d'accès,
+  // pour que la cagnotte débitée soit celle qui a autorisé la requête.
+  const account = await resolveSpendingAccount(userId, isPaying);
+
+  if (account.kind === "team") {
+    await debitTeamCredits({
+      teamId: account.teamId,
+      userId,
+      amount: credits,
+      description: `${source}:${modelId}`,
+    });
+    return;
+  }
+
+  if (account.kind === "user" || !model?.freeTierAccess) {
     await debitCredits({
       userId,
       amount: credits,

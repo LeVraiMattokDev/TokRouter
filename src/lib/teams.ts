@@ -170,6 +170,34 @@ export async function canSpendFromTeam(userId: string): Promise<TeamSpendDecisio
 }
 
 /**
+ * Qui paie cette requête ?
+ *
+ * Une requête ne peut pas être débitée deux fois : il faut donc **un seul**
+ * payeur, désigné avant l'appel et réutilisé au moment du débit. Résoudre à
+ * nouveau après la réponse exposerait à changer d'avis en cours de route (un
+ * plafond franchi entre-temps, par exemple) et à débiter une autre cagnotte
+ * que celle qui a autorisé la requête.
+ *
+ * L'équipe paie en priorité : c'est le sens d'une offre d'équipe, le travail
+ * fait dans l'organisation est à sa charge. Le solde personnel sert de repli
+ * quand l'équipe ne peut pas payer — impayée, à sec, ou plafond du membre
+ * atteint — pour ne bloquer personne qui a de quoi payer autrement.
+ */
+export type SpendingAccount =
+  | { kind: "team"; teamId: string }
+  | { kind: "user" }
+  | { kind: "free" };
+
+export async function resolveSpendingAccount(
+  userId: string,
+  personalIsPaying: boolean,
+): Promise<SpendingAccount> {
+  const decision = await canSpendFromTeam(userId);
+  if (decision?.allowed) return { kind: "team", teamId: decision.teamId };
+  return personalIsPaying ? { kind: "user" } : { kind: "free" };
+}
+
+/**
  * Débite la cagnotte commune en gardant trace de qui a consommé.
  *
  * Comme `debitCredits`, le solde peut passer légèrement en négatif : le débit
