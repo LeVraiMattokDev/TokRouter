@@ -160,6 +160,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Deuxième passage sur la limite de la version gratuite, maintenant que le
+  // texte des pièces jointes est extrait : c'est lui qui part réellement au
+  // modèle, et il n'était compté nulle part (voir `checkFreeTierPromptLength`).
+  // Placé avant l'écriture du message pour ne pas persister un tour refusé.
+  const { checkFreeTierPromptLength } = await import("@/lib/limits");
+  const promptTooLong = await checkFreeTierPromptLength(
+    userId,
+    promptMessageContent(content, extractedAttachments),
+    "web",
+  );
+  if (promptTooLong) return promptTooLong;
+
   const displayContent =
     content.trim() ||
     `Fichier${extractedAttachments.length > 1 ? "s" : ""} joint${extractedAttachments.length > 1 ? "s" : ""}: ${extractedAttachments
