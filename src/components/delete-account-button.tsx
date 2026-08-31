@@ -11,6 +11,7 @@ export function DeleteAccountButton({
     deleteAccountConfirm: string;
     deleteAccountExplain: string;
     deleteAccountDone: string;
+    deleteAccountBack: string;
     genericError: string;
   };
 }) {
@@ -51,7 +52,7 @@ export function DeleteAccountButton({
             disabled={step === "loading"}
             className="nb-btn text-sm"
           >
-            ← Retour
+            ← {labels.deleteAccountBack}
           </button>
         </div>
         {error && <p className="text-xs font-medium text-red">{error}</p>}

@@ -318,6 +318,7 @@ claude`}
             deleteAccountConfirm: t("deleteAccountConfirm"),
             deleteAccountExplain: t("deleteAccountExplain"),
             deleteAccountDone: t("deleteAccountDone"),
+            deleteAccountBack: t("deleteAccountBack"),
             genericError: t("genericError"),
           }}
         />
