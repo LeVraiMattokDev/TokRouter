@@ -197,7 +197,7 @@ export async function POST(req: NextRequest) {
     // tout en accordant les crédits immédiatement. `always_invoice` facture la
     // différence maintenant ; `error_if_incomplete` annule l'opération si le
     // paiement échoue ou demande une action qui n'est pas encore terminée.
-    await stripe.subscriptions.update(sub.stripeSubscriptionId, {
+    const updated = await stripe.subscriptions.update(sub.stripeSubscriptionId, {
       items: [{ id: itemId, price: newPlan.stripePriceId }],
       proration_behavior: isUpgrade ? "always_invoice" : "none",
       payment_behavior: isUpgrade ? "error_if_incomplete" : "allow_incomplete",
@@ -228,7 +228,25 @@ export async function POST(req: NextRequest) {
       );
       const prorated = (newCredits - oldCredits) * (remainingDays / totalDays);
       if (prorated > 0) {
-        const ref = `change:${sub.stripeSubscriptionId}:${newPlan.id}:${Math.floor(Date.now() / 1000)}`;
+        // `ref` doit identifier **l'événement facturé**, jamais l'instant de
+        // l'appel. La version précédente y intercalait
+        // `Math.floor(Date.now() / 1000)` : la clé changeait à chaque seconde,
+        // la contrainte d'unicité sur `credit_transactions.ref` ne pouvait donc
+        // jamais jouer, et deux appels rapprochés — double-clic, reprise après
+        // un délai d'attente, aller-retour entre deux offres — accordaient le
+        // prorata autant de fois qu'ils étaient émis, pour un seul débit Stripe.
+        //
+        // La facture créée par `always_invoice` est la bonne ancre : une par
+        // prorata réellement facturé. À défaut, on retombe sur une clé stable
+        // pour la période en cours, ce qui suffit à rendre un second appel
+        // inopérant — c'est la propriété qui compte.
+        const invoiceId =
+          typeof updated.latest_invoice === "string"
+            ? updated.latest_invoice
+            : updated.latest_invoice?.id;
+        const ref = invoiceId
+          ? `change:${invoiceId}`
+          : `change:${sub.stripeSubscriptionId}:${newPlan.id}:${end.getTime()}`;
         await grantCredits({
           userId,
           amount: prorated,
