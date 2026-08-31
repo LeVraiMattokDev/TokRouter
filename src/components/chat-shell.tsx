@@ -14,7 +14,6 @@ export type ModelOption = {
   name: string;
   category: string | null;
   supportsImages: boolean;
-  canGenerateImages: boolean;
 };
 
 /** N'importe quel format d'image (PNG, JPEG, WEBP, GIF…) : le tri se fait
@@ -63,7 +62,6 @@ export function ChatShell({
   const [model, setModel] = useState(resolvedModel);
   const [input, setInput] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [imageGeneration, setImageGeneration] = useState(false);
   const [draggingFiles, setDraggingFiles] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +80,6 @@ export function ChatShell({
   }, {});
 
   const modelSupportsImages = models.find((m) => m.id === model)?.supportsImages ?? false;
-  const canGenerateImages = models.find((m) => m.id === model)?.canGenerateImages ?? false;
 
   // Persiste le modèle choisi
   function handleModelChange(next: string) {
@@ -94,7 +91,6 @@ export function ChatShell({
     if (!models.find((m) => m.id === next)?.supportsImages) {
       setFiles((current) => current.filter((f) => !isImageFile(f)));
     }
-    if (!models.find((m) => m.id === next)?.canGenerateImages) setImageGeneration(false);
   }
 
   // Ajoute des fichiers sélectionnés, en retirant les images si le modèle
@@ -180,7 +176,6 @@ export function ChatShell({
       if (convIdRef.current) formData.set("conversationId", convIdRef.current);
       formData.set("model", model);
       formData.set("content", content);
-      formData.set("imageGeneration", String(imageGeneration));
       for (const file of filesToSend) formData.append("files", file);
 
       const res = await fetch("/api/chat", {
@@ -569,17 +564,6 @@ export function ChatShell({
               )}
             </div>
             <div className="app-chat-tools flex flex-wrap items-center gap-2 border-t border-ink/20 px-1 pt-2">
-              <span className="text-xs font-medium text-muted">{t("toolsLabel")}</span>
-              <button
-                type="button"
-                disabled={!canGenerateImages || streaming}
-                onClick={() => setImageGeneration((value) => !value)}
-                aria-pressed={imageGeneration}
-                className={`nb-tag text-xs disabled:cursor-not-allowed disabled:opacity-40 ${imageGeneration ? "bg-yellow" : "bg-paper"}`}
-                title={canGenerateImages ? t("imageModeHelp") : t("imageModeUnavailable")}
-              >
-                {imageGeneration ? t("imageModeOn") : t("imageMode")}
-              </button>
               {/* Glisser-déposer : sans objet sur un écran tactile. */}
               <span className="hidden text-xs text-muted sm:inline">{t("dropFilesHint")}</span>
             </div>
